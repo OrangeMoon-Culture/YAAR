@@ -1,0 +1,25 @@
+# YAAR 主板 Rev A
+
+工程验证样机。两版均使用自有协议与相同的电气引脚，板框和走线各自独立。
+
+| 工程 | 名义板框 | 图纸 | 装配资料 |
+|---|---|---|---|
+| [AK50](AK50/AK50.kicad_pro) | 50 × 100 mm | [原理图](AK50/AK50.kicad_sch) · [PCB](AK50/AK50.kicad_pcb) | [BOM](AK50/BOM.csv) · [贴装](AK50/placement.csv) · [针脚](AK50/pins.csv) · [盘中孔](AK50/via_fill.csv) |
+| [EF47](EF47/EF47.kicad_pro) | 47 × 120 mm | [原理图](EF47/EF47.kicad_sch) · [PCB](EF47/EF47.kicad_pcb) | [BOM](EF47/BOM.csv) · [贴装](EF47/placement.csv) · [针脚](EF47/pins.csv) · [盘中孔](EF47/via_fill.csv) |
+
+保留 `library/` 和两个工程的相对位置。在 KiCad 10 打开 `.kicad_pro`，所有符号及封装随仓库提供。尺寸来自参考周边标称外廓。装配采用外叠结构，兼容性须用实际卡片、卡套和线束复核。F 为电子元件面，B 朝卡片，按键左右以从 B 看为准。贴装 CSV 原点在 F 面板框左上角，向右、向下为正，B 面焊盘先沿局部 X 轴镜像再逆时针旋转。核对首脚坐标后再转换为贴片机坐标。
+
+## 制造约束
+
+- 六层 1.20 mm，依次为 F、GND、SYS、信号及 3V3 铺铜、GND、B。外铜 35 µm，内铜 18 µm。叠层名义厚度见板内 stackup，工厂需回传实际可制叠层。板顶天线净空区所有层禁走铜，外壳、线束、电池、背夹、挂扣和金属油墨均须避开。
+- 最小线宽线距 0.15 mm，孔至异网铜 0.20 mm，孔到孔 0.25 mm，铜到板边 0.30 mm。普通通孔 0.50/0.25 mm，两面盖油。U2 和 U4 散热焊盘共六个盘中孔必须树脂填孔、平整并电镀盖铜，板内逐孔标识。核对钢网分窗、阻焊桥和 USB-C 金属化长槽。四个直径 2.1 mm 孔不镀铜。
+- J1 为 5 V 受电接口，无数据。J2 必须使用有保护板的定制 1S 电池组，针脚依次为正极、NTC1、NTC2、负极。两只独立 10 kΩ 负温度系数热敏电阻分别回到负极并与同一电芯热接触。不得以固定电阻代用。首次上电使用限流电源和电池模拟器。J3 接带驱动电路的 3.3 V SPI 黑白屏模块。J4 为振动电机焊线。
+- J1 的两个外侧地焊盘靠定位孔一端各收短 0.04 mm，留出孔到铜间距。SMT 装配前按所购物料实测定位，尤其检查 E73 子型号、USB-C、侧键和 JST 线序。指示灯及十颗共阳 RGB 在 B 面。
+
+## 可重复验证
+
+在仓库根目录，用 Python 3.11+、sexpdata 和可执行的 `kicad-cli` 运行 `python hardware/source/verify.py`。也可用 `--kicad` 指定可执行文件路径。检查项目包含原生 ERC、重填区 DRC、原理图一致性、导出网表、所有有编号焊盘位置与方向、跨层通孔和专用散热孔。最近一次结果见 [kicad.txt](../verification/kicad.txt)。
+
+修改电路或布局时先编辑 [parts.py](source/parts.py)。手工关键回路和出线要求在 [route_input.py](source/route_input.py)，其余走线由 [router.cpp](source/router.cpp) 搜索并固化在各板的 routes.txt 中。Linux/WSL 上 `bash hardware/source/reroute.sh` 会覆盖走线清单。用 `python hardware/source/verify.py --generate` 重建临时加工前版本并验证，操作会覆盖原理图、PCB 和装配表，手工编辑前先另存分支。改动后须重新检查回流路径、温升、电压裕量和装配。
+
+文件检查合格只说明在所列规则下通过。上板前仍需物料、工艺、机械、热和电源复审。本仓库未提供实物测试或认证结论。

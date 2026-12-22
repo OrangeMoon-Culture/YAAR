@@ -1,0 +1,163 @@
+"""Manual high di/dt loops and machine-readable routing constraints."""
+from parts import BOARDS, ROOT, component_map, mounts
+from cad import write,project,num,xy
+from collections import Counter
+import sys
+
+def create(model):
+    d=component_map(model)
+    w,h=BOARDS[model]
+    m=w/2
+    base=[f'B {xy(w,h)}',f'K {xy(m-13,0)} {xy(m+13,3.60)}']
+    for x,y in mounts(model):base.append(f'O {xy(x,y)} 2.3')
+    routed=set()
+    sig=[]
+    fixed=[]
+    def run(net,width,points,layer=0):
+        for u,v in zip(points,points[1:]):
+            x,y=origin
+            a,b=x+u[0],y+u[1]
+            c,e=x+v[0],y+v[1]
+            assert min(abs(c-a),abs(e-b),abs(abs(c-a)-abs(e-b)))<.00001,(net,u,v)
+            fixed.append(f'T {net} {layer} {num(width)} {xy(a,b)} {xy(c,e)}')
+    def via(net,*points):
+        for a,b in points:fixed.append(f'V {net} {xy(origin[0]+a,origin[1]+b)}')
+    def done(text):
+        for ref in text.split():
+            p,n=ref.split('.')
+            assert any(v.number==n and v.net for v in d[p].pads),ref
+            routed.add(ref)
+    # Booster. The middle section of SW escapes between pads 3 and 4.
+    origin=d['U9'].x,d['U9'].y
+    run('SW',.28,[(.8,0),(0,0),(0,.9)])
+    run('SW',.49,[(0,.9),(1.2,2.1),(1.2,4.1)])
+    run('VLED',.27,[(.7,-.5),(1.3,-.5),(1.7,-.9)])
+    run('VLED',.44,[(1.7,-.9),(2.6,-1.8),(2.6,-2.1)])
+    run('VLED',.20,[(.7,-2.4),(2.6,-2.4),(2.6,-2.1)])
+    run('VLED',.30,[(2.6,-1.8),(3.5,-1.8),(4.5,-.8)])
+    run('GND',.27,[(.7,.5),(1.3,.5),(1.7,.9)])
+    run('GND',.44,[(1.7,.9),(4.5,.9)])
+    for x in (2.2,3.1):
+        run('GND',.38,[(x,.9),(x,2.)])
+        via('GND',(x,2.))
+    run('FB',.17,[(-.8,-.5),(-.8,-2.4)])
+    run('FB',.17,[(-2,-1.6),(-1.6,-1.6),(-.8,-2.4)])
+    run('SYS',.27,[(-.7,.5),(-1.7,.5)])
+    run('SYS',.45,[(-1.7,.5),(-3.3,.5)])
+    run('SYS',.48,[(-1.7,.5),(-1.7,1.4),(-1.2,1.9),(-1.2,4.1)])
+    via('SYS',(-1.7,1.4),(-3.3,1.9))
+    run('SYS',.42,[(-3.3,.5),(-3.3,1.9)])
+    for x in (-6.7,-5.9):
+        run('GND',.42,[(x,.5),(x,1.9)])
+        via('GND',(x,1.9))
+    done('U9.1 U9.3 U9.4 U9.5 U9.6 L1.1 L1.2 C26.1 C26.2 C27.1 C27.2 C28.1 C28.2 R39.2 R40.1 R40.2')
+    # Power-path IC. Two exposed-pad vias, epoxy filled and plated over.
+    origin=d['U2'].x,d['U2'].y
+    via('GND',(-.4,0),(.4,0))
+    done('U2.17')
+    for delta,net,cy in [(-1,'BAT',1.5),(1,'SYS',2.3)]:
+        for oy in (-.3,.3):
+            run(net,.20,[(1.4*delta,oy),(2.1*delta,oy)])
+        run(net,.32,[(2.1*delta,-.3),(2.1*delta,.3)])
+        if delta<0:run(net,.40,[(-2.1,.3),(-3.3,cy),(-4,cy)])
+        else:run(net,.40,[(2.1,.3),(4.1,cy),(4.2,cy)])
+    via('SYS',(2.8,1.0),(5.6,2.3))
+    run('SYS',.40,[(4.2,2.3),(5.6,2.3)])
+    run('VBUS',.2,[(.8,-1.4),(.8,-2.),(1.6,-2.8)])
+    run('VBUS',.35,[(1.6,-2.8),(3.4,-2.8)])
+    run('ISET',.16,[(-.8,-1.4),(-.8,-1.9),(-1.7,-2.8)])
+    run('TMR',.16,[(.2,-1.4),(.2,-2.5),(-.1,-2.8)])
+    done('U2.2 U2.3 U2.10 U2.11 U2.13 U2.14 U2.16 C16.1 C19.1 C17.1 C18.1 R18.1 R19.1')
+    run('USB_HIGH',.16,[(-.8,1.4),(-.8,1.9),(-1.4,2.5),(-1.4,2.8)])
+    run('PG_N',.16,[(.3,1.4),(.3,2.8)])
+    run('CHG_N',.16,[(1.4,.8),(1.6,.8),(2.,1.2),(2.,2.8)])
+    done('U2.5 R22.1 U2.7 R23.1 U2.9 R24.1')
+    # LP5030. Place VCAP and current set-point at the IC. Kelvin return to GND.
+    origin=d['U4'].x,d['U4'].y
+    for x in (-.8,.8):via('GND',(x,-1.2),(x,1.2))
+    for x in (-1.8,1.4,1.8,1.0):
+        dx=max(-1.2,min(1.2,x))
+        run('GND',.16,[(x,-2.9),(x,-2.4),(dx,-2.4+abs(dx-x)),(dx,-1.6)] if x!=dx
+            else [(x,-2.9),(x,-1.6)])
+    run('VCAP',.16,[(-1.4,-2.9),(-1.4,-3.4),(-1.6,-3.6),(-2.3,-3.6),(-3.,-4.3)])
+    run('IREF',.16,[(-1,-2.9),(-1,-3.9),(-1.5,-4.4)])
+    run('SYS',.16,[(.6,-2.9),(.6,-3.4),(1.4,-4.2)])
+    run('SYS',.30,[(1.4,-4.2),(3.7,-4.2),(3.9,-4.4)])
+    via('SYS',(1.3,-5.1))
+    run('SYS',.24,[(1.4,-4.2),(1.4,-5.0),(1.3,-5.1)])
+    done('U4.37 U4.38 U4.39 U4.40 U4.44 U4.45 U4.46 U4.47 C10.1 C11.1 C12.1 R14.1')
+    for n,x,vx in [('LIGHT_EN',-.6,-1.3),('SCL',-.2,-.2),('SDA',.2,.9)]:
+        run(n,.15,[(x,-2.9),(x,-6.8),(vx,-7.5)])
+        via(n,(vx,-7.5))
+    done('U4.41 U4.42 U4.43')
+    # Guard each outer LED fanout from the adjacent escape vias.
+    for pad in d['U4'].pads[:30]:
+        x,y=round(pad.x,1),round(pad.y,1)
+        u,v=(x,3.55) if pad.y>2.8 else ((3.1 if x>0 else -3.1),y)
+        if v==3.55:v=3.5
+        if x>2.3:
+            k=round(y/.4)
+            start=3.1+.6*k
+            end=6.9
+            run(pad.net,.15,[(x,y),(start,y),(end,y+start-end)])
+            via(pad.net,(end,y+start-end))
+        elif x<-2.3 and y<0:
+            k=round((y+2.4)/.4)
+            end=-6.6
+            start=end+.6*k
+            run(pad.net,.15,[(x,y),(start,y)]+([(end,y+start-end)] if k else []))
+            via(pad.net,(end,y+start-end))
+        elif x<-2.3:
+            k=round(y/.4)
+            start=-3.3+.1*k
+            end=-7.1+.7*k
+            b=6.5+.7*(k%2)
+            run(pad.net,.15,[(x,y),(start,y),(end,y+start-end),(end,b)])
+            via(pad.net,(end,b))
+        else:run(pad.net,.15,[(x,y),(u,v)])
+        done('U4.'+pad.number)
+    origin=d['U6'].x,d['U6'].y
+    run('SDA',.15,[(-.8,.8),(-1.5,.8)])
+    run('SCL',.15,[(-.8,-.8),(-1.2,-.8),(-1.9,-1.5)])
+    via('SDA',(-1.5,.8))
+    via('SCL',(-1.9,-1.5))
+    done('U6.4 U6.1')
+    run('+3V3',.18,[(-.8,-.2),(-.8,.2)])
+    run('+3V3',.18,[(.8,-.2),(.8,-.8)])
+    run('GND',.18,[(.2,.8),(.8,.8),(.8,.2)])
+    run('GND',.2,[(.8,.2),(1.5,.2)])
+    run('+3V3',.2,[(-.8,-.2),(-1.5,-.2)])
+    run('+3V3',.2,[(.8,-.8),(1.5,-.8)])
+    via('GND',(1.5,.2))
+    via('+3V3',(-1.5,-.2),(1.5,-.8))
+    done('U6.2 U6.3 U6.9 U6.10 U6.6 U6.7 U6.8')
+    # I2C trunk is on B, with a continuous In4 reference. The two drops to U1 attach to this tree.
+    origin=0,0
+    yt=d['U4'].y-7.5
+    run('SCL',.15,[(7.6,28.5),(12.0,28.5),(17.3,33.8),(17.3,yt-1.1),(m-1.3,yt-1.1),(m-.2,yt)],2)
+    run('SDA',.15,[(8.,30.8),(11.5,30.8),(16.3,35.6),(16.3,yt+1.5),(m-.6,yt+1.5),(m+.9,yt)],2)
+    # Cores in the adjacent layers are not used as nets to route between IC pins.
+    base.extend(fixed)
+    count=Counter()
+    for c in d.values():
+        for p in c.absolute():
+            name=c.ref+'.'+(p.number or 'NPTH')
+            lay=(-1 if p.net else -2) if p.drill else c.side*2
+            base.append(f'P {name} {lay} {xy(p.x,p.y)} {xy(p.w,p.h)} {p.net or "NC"} {int(name in routed)}')
+            if p.net and name not in routed:count[p.net]+=1
+    priority=('GND SYS +3V3 MOTION SDA SCL LIGHT_EN EPD_BUSY EPD_RST EPD_DC EPD_CS EPD_SCK EPD_MOSI '
+              'CC_A CC_B USB_IN VBUS CE_N PG_N CHG_N ILIM USB_HIGH BAT TS NTC2 SWDIO SWDCLK RESET_N '
+              'KEY_L KEY_R HAPTIC VMOT MOTOR_N PACK+ EPD_V COLD_IN HOT_IN T_OK T_BIAS VBAT_SENSE '
+              'CC_A_ADC CC_B_ADC').split()
+    priority.extend(sorted(set(count)-set(priority)))
+    widths={'PACK+':.4,'BAT':.35,'VLED':.30,'VBUS':.32,'USB_IN':.34,'CC_A':.2,'CC_B':.2,
+            'VMOT':.32,'MOTOR_N':.32,'EPD_V':.25,'GND':.25,'SYS':.35,'+3V3':.25}
+    for n in priority:
+        if n in count:base.append(f'N {n} {num(widths.get(n,.15))} {int(n in ("GND","SYS","+3V3"))}')
+    write(ROOT/'.work/route'/f'{model}.in','\n'.join(base))
+    return fixed
+
+if __name__=='__main__':
+    for m in BOARDS:
+        f=create(m)
+        if '--manual-only' in sys.argv:write(project(m)/'routes.txt','\n'.join(f))

@@ -1,0 +1,342 @@
+"""Dimensions in mm, F side = electronics/back, B side = optics facing the insert.
+Pad coordinates use the top view, +y down. No KiCad installation is needed to edit.
+"""
+from dataclasses import dataclass, field, replace
+from math import hypot
+import csv, json, re
+from pathlib import Path
+BASE=Path(__file__).resolve().parents[1]
+ROOT=BASE.parent
+BOARDS={'AK50':(50.,100.),'EF47':(47.,120.)}
+@dataclass
+class Pad:
+    number:str
+    x:float
+    y:float
+    w:float
+    h:float
+    net:str=''
+    pin:str=''
+    drill:tuple=()
+    shape:str='rect'
+    paste:bool=True
+    def __post_init__(self):
+        self.number=str(self.number)
+        if not self.pin:self.pin=self.number
+        if self.drill:self.paste=False
+@dataclass
+class Part:
+    ref:str
+    value:str
+    part:str
+    pkg:str
+    group:str
+    x:float
+    y:float
+    body:tuple
+    pads:list=field(default_factory=list)
+    side:int=0
+    rot:int=0
+    note:str=''
+    def relative(self):
+        for p in self.pads:
+            x,y,w,h=p.x,p.y,p.w,p.h
+            dx,dy=p.drill or (0,0)
+            if self.side:y=-y
+            for _ in range((self.rot//90)%4):
+                x,y,w,h,dx,dy=y,-x,h,w,dy,dx
+            yield replace(p,x=round(x,4),y=round(y,4),w=w,h=h,drill=(dx,dy) if dx else ())
+    def absolute(self):
+        for p in self.relative():
+            yield replace(p,x=round(p.x+self.x,4),y=round(p.y+self.y,4))
+    def bounds(self):
+        a,b=self.body[:2]
+        if self.rot%180:a,b=b,a
+        return self.x-a/2,self.y-b/2,self.x+a/2,self.y+b/2
+    def connect(self, nets, names=()):
+        for p in self.pads:
+            if not p.number:continue
+            p.net=nets[p.number] if isinstance(nets,dict) else nets[int(p.number)-1]
+            if names:p.pin=names[p.number] if isinstance(names,dict) else names[int(p.number)-1]
+def chip(pkg):
+    # center-to-center/2, solder pad x,y and body x,y,z
+    x,w,h,*body={
+      '0402':(.49,.56,.62,1,.5,.5),
+      '0603':(.80,.90,.96,1.6,.8,.8),
+      '0805':(.975,1.05,1.4,2,1.25,1.25),
+      '1206':(1.5,1.25,1.85,3.2,1.6,1.6),
+      'SOD-123':(1.65,1.1,1.25,2.7,1.6,1.2),
+      'DPY':(.375,.45,.60,1,.6,.55)
+    }[pkg]
+    return tuple(body),[Pad(1,-x,0,w,h),Pad(2,x,0,w,h)]
+def sot(n,dck=False):
+    x,p,w,h=(.95,.65,.8,.4) if dck else (1.1,.95,1.1,.6)
+    pads=[Pad(1,-x,-p,w,h),Pad(2,-x,p if n==3 else 0,w,h)]
+    if n==3:pads.append(Pad(3,x,0,w,h))
+    else:
+        pads.append(Pad(3,-x,p,w,h))
+        pads.append(Pad(4,x,p,w,h))
+        if n==6:pads.append(Pad(5,x,0,w,h))
+        pads.append(Pad(n,x,-p,w,h))
+    return ((1.25,2.0,1.1) if dck else (1.65,2.92,1.2)),pads
+def qfn(big):
+    # TI RJV0046A and RGT0016 exposed-pad land patterns.
+    nx,ny,p,x,y,l,w,a,b=(10,13,.4,2.425,2.925,.55,.2,2.8,3.8) if big else (4,4,.5,1.4,1.4,.60,.24,1.68,1.68)
+    pads=[]
+    def add(i,j,u,v):pads.append(Pad(len(pads)+1,round(i,4),round(j,4),u,v))
+    for i in range(ny):add(-x,p*(i-(ny-1)/2),l,w)
+    for i in range(nx):add(p*(i-(nx-1)/2),y,w,l)
+    for i in range(ny):add(x,p*((ny-1)/2-i),l,w)
+    for i in range(nx):add(p*((nx-1)/2-i),-y,w,l)
+    add(0,0,a,b);pads[-1].paste=False
+    return ((5,6,1) if big else (3,3,1)),pads
+# Pin 1 is the first signal on the left when the ceramic antenna points north.
+# Re-expressed from Ebyte mechanical drawing and nominal pad centres (Pcb_E73).
+MODULE_PINS='P1.11 P1.10 P0.03/A1 P0.28/A4 GND P1.13 P0.02/A0 P0.29/A5 P0.31/A7 P0.30/A6 XL1 P0.26 XL2 P0.06 P0.05/A3 P0.08 P1.09 P0.04/A2 VCC P0.12 GND P0.07 VDDH GND DCCH RESET VBUS P0.15 D- P0.17 D+ P0.20 P0.13 P0.22 P0.24 P1.00 SWDIO P1.02 SWDCLK P1.04 NFC1 P1.06 NFC2'.split()
+SIGNALS={1:'KEY_R',2:'MOTION',3:'CC_A_ADC',4:'CC_B_ADC',5:'GND',6:'USB_HIGH',7:'VBAT_SENSE',
+         8:'PG_N',9:'LED_BLUE',10:'LED_AMBER',12:'SDA',14:'SCL',15:'LED_GREEN',16:'LIGHT_EN',
+         17:'CHG_N',18:'HAPTIC',19:'+3V3',20:'PAPER_EN',21:'GND',22:'EPD_BUSY',23:'+3V3',
+         24:'GND',26:'RESET_N',28:'EPD_RST',30:'EPD_DC',32:'EPD_CS',33:'EPD_SCK',
+         35:'EPD_MOSI',37:'SWDIO',39:'SWDCLK',40:'KEY_L'}
+def module():
+    pads=[]
+    for i in range(1,44):
+        if i<=10:x,y,w,h=-6.5,-5.03+(i-1)*1.27,2,.8
+        elif i<=25:
+            if i%2:x,y,w,h=-4.445+(i-11)*.635,9,.8,2
+            else:x,y,w,h=-3.81+(i-12)*.635,6.7,.8,1.2
+        elif i==26:x,y,w,h=6.5,6.4,2,.8
+        elif i%2:x,y,w,h=6.5,5.13-(i-27)*.635,2,.8
+        else:x,y,w,h=4.2,4.495-(i-28)*.635,1.2,.8
+        pads.append(Pad(i,round(x,3),round(y,3),w,h,SIGNALS.get(i,''),MODULE_PINS[i-1]))
+    return (13,18,3),pads
+def lsensor():
+    pads=[]
+    for i in range(4):
+        pads.extend([Pad(i+1,-.7625,-.75+i*.5,.375,.35),
+                     Pad(i+7,.7625,.75-i*.5,.375,.35)])
+    for i in range(2):
+        pads.extend([Pad(i+5,-.25+.5*i,.7625,.35,.375),
+                     Pad(i+11,.25-.5*i,-.7625,.35,.375)])
+    return (2,2,.7),sorted(pads,key=lambda p:int(p.number))
+def usb():
+    pads=[]
+    # USB4105 16 contacts, one combined land for each outer pair.
+    for i,x in enumerate([-3.2,-2.4,-1.75,-1.25,-.75,-.25,.25,.75,1.25,1.75,2.4,3.2]):
+        pin=['A1/B12','A4/B9','B8','A5','B7','A6','A7','B6','A8','B5','A9/B4','A12/B1'][i]
+        net=['GND','USB_IN','','CC_A','','','','','','CC_B','USB_IN','GND'][i]
+        # Trim 40 um off the toe of the two outer GND lands for 0.20 mm to the locating drill.
+        peg=abs(x)>3
+        pads.append(Pad(i+1,x,-3.70 if peg else -3.68,.60 if abs(x)>2 else .3,1.11 if peg else 1.15,net,pin))
+    for i,k in enumerate([-1,1]):
+        pads.append(Pad('',k*2.89,-2.605,.65,.65,drill=(.65,.65),shape='circle'))
+        pads.append(Pad(13+i*2,k*4.32,-3.105,1,2.1,'GND','SHIELD',(.6,1.7),'oval'))
+        pads.append(Pad(14+i*2,k*4.32,1.075,1,1.8,'GND','SHIELD',(.6,1.4),'oval'))
+    return (8.94,7.35,3.31),pads
+def rgb():
+    return (3.2,2.8,2.1),[Pad(1,-1.25,-.7,1,.8),Pad(2,-1.25,.7,1,.8),Pad(3,1.25,.7,1,.8),Pad(4,1.25,-.7,1,.8)]
+def line(n,pitch,w,h,paste=False,shape='rect'):
+    return (n*pitch,h,.1),[Pad(i+1,(i-(n-1)/2)*pitch,0,w,h,shape=shape,paste=paste) for i in range(n)]
+
+def switch():
+    p=[Pad(i+1,x,y,1.4,1.05) for i,(x,y) in enumerate([(-1.8,-.72),(1.8,-.72),(-1.8,.72),(1.8,.72)])]
+    return (3.5,2.9,1.35),p
+def jst(n):
+    a=(n-1)/2
+    p=[Pad(i+1,i-a,-2,.6,1.55) for i in range(n)]
+    for i,x in enumerate([-a-1.3,a+1.3]):p.append(Pad(n+1+i,x,1.875,1.2,1.8))
+    return (n+2.,4.5,2.9),p
+
+def design(model):
+    W,H=BOARDS[model];M=W/2
+    parts=[]
+    group='Radio'
+    def add(ref,val,mpn,pkg,geometry,x,y,nets=None,names=(),rot=0,side=0,note=''):
+        p=Part(ref,val,mpn,pkg,group,x,y,*geometry,side=side,rot=rot,note=note)
+        if nets:p.connect(nets,names)
+        assert len([i for i in parts if i.ref==p.ref])==0,ref
+        parts.append(p)
+        return p
+    def R(num,r,x,y,a,b,rot=0,pkg='0603',note=''):
+        parts_rc=''.join(r.upper().split())
+        thermal=num in (25,26,27,28)
+        tol=' 0.1%' if thermal else ' 1%'
+        code='Yageo RT0603BRD07' if thermal else 'Yageo RC'+pkg+'FR-07'
+        return add('R'+str(num),r+tol,code+parts_rc+'L', 'R_'+pkg,chip(pkg),x,y,
+                   [a,b],('1','2'),rot,note=note)
+    def C(num,c,x,y,v,rot=0,pkg='0603',low='GND',note=''):
+        cap={
+         ('100n','0603'):('Murata GRM188R71H104KA93D','50V X7R'),
+         ('10n','0603'):('Murata GRM188R71H103KA01D','50V X7R'),
+         ('1n','0603'):('Murata GRM1885C1H102JA01D','50V C0G'),
+         ('1u','0603'):('Murata GRM188R71C105KA12D','16V X7R'),
+         ('4u7','0805'):('Murata GRM21BR71C475KA73L','16V X7R'),
+         ('10u','0805'):('Murata GRM21BR71A106KE51L','10V X7R'),
+         ('22u','1206'):('Murata GRM31CR71A226KE15L','10V X7R'),
+        }[c,pkg]
+        return add('C'+str(num),c+' '+cap[1],cap[0],'C_'+pkg,chip(pkg),x,y,[v,low],('1','2'),rot,note=note)
+    def mos(n,x,y,gate,src,drain,rot=0,p=False):
+        v='AO3401A' if p else 'AO3400A'
+        return add('Q'+str(n),v,'AOS '+v,'SOT23',sot(3),x,y,[gate,src,drain],['G','S','D'],rot)
+    def ldo(n,x,y,v,rot=0):
+        vout='3V3' if v=='+3V3' else '3V0'
+        mpn='TPS7A20'+('33' if v=='+3V3' else '30')+'PDBVR'
+        return add('U'+str(n),vout+' LDO','TI '+mpn,'SOT23-5',sot(5),x,y,['SYS','GND','SYS','',v],['IN','GND','EN','NC','OUT'],rot,note=mpn)
+    def tvs(n,x,y,net,rot=0):
+        add('D'+str(n),'ESD 5V5','TI TPD1E10B06DPYR','DPY',((1,.6,.45),[Pad(1,-.35,0,.3,.5),Pad(2,.35,0,.3,.5)]),
+            x,y,[net,'GND'],['IO','GND'],rot)
+    def land(n,x,y,net,diam=1.1):
+        add('TP'+str(n),net,'PCB test land','TP_'+str(diam).replace('.','_'),line(1,diam,diam,diam,False,'circle'),x,y,[net],['TP'])
+    add('U1','E73-2G4M08S1C','Ebyte E73-2G4M08S1C','E73_S1C',module(),M,9.3,note='Ceramic antenna north. Not S1CX.')
+    C(1,'100n',M+.5,20.6,'+3V3')
+    C(2,'10u',M+3.9,20.7,'+3V3',pkg='0805')
+    R(1,'10k',M+10.1,16,'RESET_N','+3V3')
+    for n,k in enumerate(['+3V3','SWDIO','GND','SWDCLK','RESET_N']):
+        land(1+n,W-6,8+n*2,k,1.25)
+    R(2,'3k3',M-5.5,20.6,'SDA','+3V3')
+    R(3,'3k3',M-2.5,20.6,'SCL','+3V3')
+    R(4,'1M',M-10.1,11.0,'VBAT_SENSE','BAT')
+    R(5,'470k',M-10.1,12.6,'VBAT_SENSE','GND')
+    C(3,'100n',M-10.1,14.2,'VBAT_SENSE')
+    land(6,M-10.9,16.1,'VBAT_SENSE')
+    group='Controls'
+    # Viewed through the insert from B, the physical left button lies at positive X on F.
+    for n,net,x,rot in [(1,'KEY_L',W-1.6,90),(2,'KEY_R',1.6,270)]:
+        sign=1 if n==2 else -1
+        add('SW'+str(n),'LEFT' if n==1 else 'RIGHT','Panasonic EVQP7A01P','EVQP7A',switch(),x,21.5,
+            [net,net,'GND','GND'],['A','A2','B','B2'],rot)
+        R(5+n,'100k',x+sign*3.7,20.1,net,'+3V3')
+        C(3+n,'10n',x+sign*3.7,21.7,net)
+        tvs(10+n,x+sign*3.5,23.2,net)
+    add('U6','LIS2DW12','ST LIS2DW12TR','LGA12',lsensor(),9.5,30,
+        ['SCL','+3V3','+3V3','SDA','','GND','GND','GND','+3V3','+3V3','','MOTION'],
+        ['SCL','CS','SA0','SDA','NC','GND','RES','GND','VDD','VDDIO','INT2','INT1'])
+    C(6,'100n',12.3,29.2,'+3V3',rot=90)
+    C(7,'1u',13.9,29.2,'+3V3',rot=90)
+    R(8,'100k',9.1,27.5,'MOTION','GND')
+    group='Paper'
+    X=W-10
+    add('J3','PAPER 8P','JST SM08B-SRSS-TB(LF)(SN)','SH8',jst(8),X,33,
+        ['EPD_V','GND','EPD_DIN','EPD_CLK','EPD_CS','EPD_DC','EPD_RST','EPD_BUSY','GND','GND'],
+        ['3V3','GND','DIN','CLK','CS','DC','RST','BUSY','SH1','SH2'])
+    add('U7','TPS22919','TI TPS22919DCKR','SC70-6',sot(6,True),X-3.5,25.6,
+        ['+3V3','GND','PAPER_EN','','EPD_V','EPD_V'],['VIN','GND','ON','NC','QOD','VOUT'])
+    C(8,'1u',X-6.2,25.6,'+3V3',rot=90)
+    C(9,'4u7',X-.6,25.6,'EPD_V',rot=90,pkg='0805')
+    R(9,'100k',X-4.8,28,'PAPER_EN','GND')
+    R(10,'47',X-1.6,28.2,'EPD_MOSI','EPD_DIN')
+    R(11,'47',X+1.5,28.2,'EPD_SCK','EPD_CLK')
+    R(12,'47k',X+2.1,25.6,'EPD_CS','EPD_V',rot=90)
+    R(13,'100k',X+4,25.6,'EPD_BUSY','GND',rot=90)
+    group='Lights'
+    Y=round(.43*H,1)
+    lpins=['OUT'+str(i) for i in range(30)]+['NC']*6+['GND','ADDR0','ADDR1','VCC','SDA','SCL','EN','IREF','VCAP','GND','EP']
+    lnet=['L'+str(i//3)+k for i in range(0,30,3) for k in 'RGB']+['']*6+['GND','GND','GND','SYS','SDA','SCL','LIGHT_EN','IREF','VCAP','GND','GND']
+    add('U4','LP5030','TI LP5030RJVR','RJV46',qfn(True),M,Y,lnet,lpins)
+    C(10,'1u',M+2.2,Y-5.2,'SYS',rot=90)
+    C(11,'1u',M-3.0,Y-5.2,'VCAP',rot=90)
+    R(14,'14k7',M-1.5,Y-5.2,'IREF','GND',rot=90,note='5 mA/channel nominal')
+    R(15,'100k',M-5.1,Y-4.6,'LIGHT_EN','GND',rot=90)
+    C(12,'100n',M+3.9,Y-5.2,'SYS',rot=90)
+    for i in range(10):
+        y=13+(H-30)/4*(i if i<5 else 9-i)
+        x=5.5 if i<5 else W-5.5
+        add('D'+str(i+1),'RGB CA','Cree CLV1A-FKB-CkmqrNRFHBB79353','PLCC4',rgb(),x,y,
+           [f'L{i}R','VLED',f'L{i}B',f'L{i}G'],['K_RED','A','K_BLUE','K_GREEN'],side=1)
+    group='Haptics'
+    X=W-9;Y=H-34
+    ldo(8,X,Y,'VMOT')
+    C(13,'4u7',X-3,Y,'SYS',rot=90,pkg='0805')
+    C(14,'10u',X+3,Y,'VMOT',rot=90,pkg='0805')
+    mos(1,X-2,Y+5,'GATE_M','GND','MOTOR_N')
+    R(16,'330',X-5.5,Y+4,'HAPTIC','GATE_M')
+    R(17,'100k',X-5.5,Y+5.7,'GND','GATE_M')
+    add('D13','Schottky','Diodes Inc. B5819W-7-F','SOD-123',chip('SOD-123'),X+2,Y+5,
+        ['VMOT','MOTOR_N'],['K','A'],rot=90)
+    add('J4','ERM 3V','Precision Microdrives 310-103','ERM2',line(2,2.54,1.65,2.25),X,Y-4.1,
+        ['VMOT','MOTOR_N'],['RED+','BLACK-'],note='Solder lead wires. Adhere motor to frame.')
+    C(15,'100n',X-4,Y-4.1,'VMOT',low='MOTOR_N')
+    group='Power'
+    add('J2','1S DUAL NTC','JST SM04B-SRSS-TB(LF)(SN)','SH4',jst(4),7.8,H-34,
+        ['PACK+','TS','NTC2','GND','GND','GND'],['PACK+','NTC1','NTC2','PACK-','SH1','SH2'],rot=180)
+    add('F2','0.75A PTC','Littelfuse 1206L075WR','F_1206',chip('1206'),8,H-29.4,['PACK+','BAT'])
+    x=M-1.5;y=H-16.7
+    add('U2','BQ24074','TI BQ24074RGTR','RGT16',qfn(False),x,y,
+        ['TS','BAT','BAT','CE_N','USB_HIGH','GND','PG_N','GND','CHG_N','SYS','SYS','ILIM','VBUS','TMR','','ISET','GND'],
+        ['TS','BAT1','BAT2','CE','EN2','EN1','PGOOD','VSS','CHG','OUT1','OUT2','ILIM','IN','TMR','ITERM','ISET','EP'])
+    C(16,'4u7',x+1.6,y-3.8,'VBUS',rot=90,pkg='0805')
+    C(17,'22u',x-4,y,'BAT',rot=90,pkg='1206')
+    C(18,'22u',x+4.2,y+.8,'SYS',rot=90,pkg='1206')
+    C(19,'100n',x+3.4,y-3.6,'VBUS',rot=90)
+    R(18,'4k42',x-1.7,y-3.6,'ISET','GND',rot=90)
+    R(19,'68k1',x-.1,y-3.6,'TMR','GND',rot=90)
+    R(20,'4k75',x+5.7,y-2.9,'ILIM','GND')
+    R(21,'47k',x-4.2,y+3.4,'SYS','CE_N')
+    R(22,'100k',x-1.4,y+3.6,'USB_HIGH','GND',rot=270)
+    R(23,'47k',x+.3,y+3.6,'PG_N','+3V3',rot=270)
+    R(24,'47k',x+2,y+3.6,'CHG_N','+3V3',rot=270)
+    ldo(3,7.8,H-20,'+3V3')
+    C(20,'10u',4.6,H-20,'SYS',rot=90,pkg='0805')
+    C(21,'10u',11,H-20,'+3V3',rot=90,pkg='0805')
+    land(7,5,H-24,'SYS');land(8,8,H-24,'BAT');land(9,11,H-24,'PG_N')
+    group='Thermal'
+    x=W-9;y=H-17.5
+    add('U5','TPS3700','TI TPS3700DDCR','SOT23-6',sot(6),x,y,
+        ['T_OK','GND','HOT_IN','COLD_IN','+3V3','T_OK'],['OUTA','GND','INA+','INB-','VDD','OUTB'])
+    C(22,'100n',x+2.95,y,'+3V3',rot=90)
+    mos(2,x-5,y-6.4,'T_OK','GND','CE_N')
+    mos(3,x,y-6.4,'PG_N','+3V3','T_BIAS',p=True)
+    R(25,'10k',x+3.2,y-6.4,'T_BIAS','NTC2',rot=90)
+    R(26,'649k',x-2.3,y+3.1,'NTC2','HOT_IN')
+    R(27,'147k',x+.9,y+3.1,'HOT_IN','COLD_IN')
+    R(28,'174k',x+3.8,y+3.1,'COLD_IN','GND',rot=90)
+    R(29,'47k',x-2.3,y-3.45,'T_OK','T_BIAS')
+    R(30,'1M',x+1,y-3.45,'T_OK','GND')
+    C(23,'100n',x-5.6,y-3.45,'T_OK')
+    land(10,x-.8,y+5.1,'T_OK');land(11,x+2,y+5.1,'NTC2');land(12,M-8.1,H-16.6,'TS')
+    group='USB'
+    add('J1','USB-C 5V','GCT USB4105-GF-A-120','USB4105',usb(),M,H-3.1,note='Power sink only; no USB data / PD')
+    add('F1','0.50A PTC','Littelfuse 1206L050/15YR','F_1206',chip('1206'),M-8,H-8.6,['USB_IN','VBUS'],rot=180)
+    tvs(14,M-3.6,H-8.65,'USB_IN')
+    for i,k in enumerate([-1,1]):
+        cc='CC_A' if i==0 else 'CC_B'
+        tvs(15+i,M+1.3*k,H-8.5,cc)
+        R(31+i,'5k1',M+k*1.7,H-10.1,cc,'GND')
+        R(33+i,'47k',M+8*k,H-5.4,cc,cc+'_ADC')
+        C(24+i,'1n',M+8*k,H-3.7,cc+'_ADC')
+    land(13,M+7,H-9.2,'VBUS')
+    group='Indicators'
+    for i,(net,r,led,mpn,x) in enumerate([
+        ('CHG_N','1k5','RED','Kingbright APHHS1608SURCK',W-9.5),
+        ('LED_BLUE','1k','BLUE','Kingbright APHHS1608QBC/D',W-13),
+        ('LED_GREEN','1k','GREEN','Kingbright APHHS1608ZGC',13),
+        ('LED_AMBER','2k2','AMBER','Kingbright APHHS1608SYCK',9.5)]):
+        add('D'+str(17+i),led,mpn,'LED_0603',chip('0603'),x,H-6,[net,'AN_'+led],['K','A'],rot=90,side=1)
+        R(35+i,r,(M-12.1 if i==2 else (M-15.0 if i==3 else x)),H-9.2,'+3V3','AN_'+led,rot=270)
+    group='Boost'
+    boost(add,R,C,land,M,round(.43*H,1))
+    return parts
+
+
+def boost(add,R,C,land,M,Y):
+    # TI SLVSF14B sections 8 and 10. Orient the inductor south of U9.
+    x,y=10,Y
+    add('U9','TPS61023','TI TPS61023DRLR','DRL6',
+        ((1.2,1.6,.6),[Pad(i+1,a,b,.67,.30) for i,(a,b) in enumerate([
+            (-.74,-.5),(-.74,0),(-.74,.5),(.74,.5),(.74,0),(.74,-.5)])]),
+        x,y,['FB','LIGHT_EN','SYS','GND','SW','VLED'],['FB','EN','VIN','GND','SW','VOUT'])
+    add('L1','1uH','Coilcraft XEL4030-102MEC','XEL4030',((4.3,4.3,3.1),
+        [Pad(1,-1.185,0,.98,3.4),Pad(2,1.185,0,.98,3.4)]),x,y+4.1,['SYS','SW'])
+    C(26,'22u',x+2.55,y-.65,'VLED',270,'1206')
+    C(27,'22u',x-4.8,y+.55,'SYS',180,'1206')
+    C(28,'100n',x+4.45,y,'VLED',270)
+    R(39,'100k',x-2.8,y-1.65,'GND','FB')
+    R(40,'698k',x-.1,y-2.4,'FB','VLED',note='4.75 V nominal in PWM')
+    land(14,x+5.9,y-1.15,'VLED')
+
+def mounts(model):
+    w,h=BOARDS[model]
+    return [(x,y) for x in (3.3,w-3.3) for y in (4.2,h-3.3)]
+
+def component_map(model):
+    return {p.ref:p for p in design(model)}
