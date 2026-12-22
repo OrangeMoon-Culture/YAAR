@@ -1,0 +1,4 @@
+PASS debounce, boot-held keys, all chord/double-press boundaries, release at 1999/2000ms, timer wrap
+PASS all 12974404 ordered CC pairs from -1 to 3600mV and 4096 ADC codes
+PASS 1000 qualify/downgrade cycles, role swap, missing PGOOD, late/invalid sample
+TOTAL 12995462 assertions

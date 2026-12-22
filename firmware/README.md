@@ -1,0 +1,67 @@
+# 两版主板固件
+
+控制器为 E73-2G4M08S1C / nRF52840。基于 [Zephyr 4.4.3](https://github.com/zephyrproject-rtos/zephyr/tree/v4.4.3)、[对应清单](https://github.com/zephyrproject-rtos/zephyr/blob/v4.4.3/west.yml)及其 [MCUboot 固定版本](https://github.com/zephyrproject-rtos/mcuboot/tree/6d3b3d2c38ab20c242e5b9abb04d050086383eb2)。两块板分别编译、签名，板型写入签名覆盖的自定义 TLV 0xa0。工程样机保留 SWD 维修能力。签名保护升级路径，不能阻止能操作调试口的人读取或重刷整片芯片。
+
+## Windows 构建
+
+在仓库根目录用 PowerShell 和 Python 3.13。脚本只向本地缓存和独立临时目录写文件。已在包含中文的路径上构建。首次下载约 460 MB，校验 [SHA-256 清单](../tools/deps.lock.json)，解包和构建需额外磁盘空间。GitHub 生成归档有可能重新压缩，摘要变化时请核实来源。不要跳过校验。
+
+```powershell
+py -3.13 -m venv .work/venv
+$py = (Resolve-Path .work/venv/Scripts/python.exe).Path
+& $py -m pip install -r tools/requirements.txt -r client/requirements.txt
+& $py tools/fetch_sdk.py --arm-windows
+./tools/build_windows.ps1 -Dev
+& $py tools/check_boards.py
+& $py -m unittest tests.test_factory
+```
+
+- `-Dev` 首次生成两枚 P-256 开发签名私钥，保存在受忽略的 `.work/signing-dev`。后续升级必须保留原私钥。`-Keys` 可改用 ASCII 路径下由维护者保管的 `AK50.pem` 与 `EF47.pem`。正式签名体系还需受控生成、备份、授权和泄露恢复流程。请勿公开私钥、设备归属码和含密钥的烧录文件。
+- 在相同的工具链和密钥下可加 `-Incremental`。可指定 `-Board AK50` 或 `-Board EF47`。`-FirmwareVersion 1.0.1` 同时控制状态版本、应用版本与 MCUboot 版本。升级必须比设备当前版本新。对外提供的版本号对应唯一源码修订。
+- 临时 ASCII 构建目录位置记录在 `.work/stageroot`。Zephyr 依赖为物理副本，依赖更新后使用 `-RefreshDependencies`。其中 `.work/venv`、`.work/tools` 和开发签名目录是指向仓库缓存的联接。清理时先确认联接目标，勿跟随联接删除源目录。
+- Linux 可使用 `python tools/fetch_sdk.py`、GNU Arm Embedded 14.3.rel1 的 arm-none-eabi 工具链目录环境变量 `GNUARMEMB_TOOLCHAIN_PATH`、系统 dtc、同一 Python 环境及 `python tools/build_firmware.py --dev`。未在 Linux 交叉编译整套镜像。Linux 主机 C 测试在 Ubuntu WSL 运行。
+- 已有 west 工程可指向 `ZEPHYR_BASE`，所需模块和目录以清单为准。使用缓存时支持 `--offline`、`--verify-only`。Windows 脚本默认从 `.work/z` 读源码。它不需要写用户全局 Python 或系统 PATH。
+
+## 分配一块板
+
+每套未配发的包在 `.work/images/1.0.0/板型/`。`factory.hex` 包含 MCUboot 和已签名应用，尚无设备归属码。`update.bin` 仅用于升级已配发设备。`public.der` 是引导验签公钥。`manifest.json` 含型号和文件摘要。应从可信渠道获取整套文件。用同目录公钥验签只能保证内部一致性。
+
+```powershell
+& $py tools/provision.py .work/images/1.0.0/AK50 --verify
+& $py tools/provision.py .work/images/1.0.0/AK50
+```
+
+第二条命令在 `.work/units/唯一编号/` 创建私密的 `unit.hex`、`owner.json` 与 `owner.png`。每板执行一次。归属二维码不含网址。两份凭据文件只交给该板持有人，保存在有访问控制的磁盘，勿把二维码贴在可被拍摄的位置。写入需使用正确接线的 SWD 和本机专用的 `unit.hex`。工具不自动擦除、不自动烧板。全片擦除会丢失记录和原归属，请先备份。USB-C 没有数据通路。首次上电和 SWD 的硬件前提见[电路说明](../docs/02-电路依据与验证边界.md)。
+
+| 地址，结束地址不含在内 | 容量 | 用途 |
+|---|---|---|
+| 0x00000～0x10000 | 64 KiB | MCUboot |
+| 0x10000～0x72000 | 392 KiB | 主应用，头部 512 B，末页留给交换尾标 |
+| 0x72000～0xD5000 | 396 KiB | 备份与升级，第一扇区作为交换空间，升级从 0x73000 开始 |
+| 0xD5000～0xFF000 | 168 KiB | 64 KiB × 2 日志、两页各双副本图像、两页设置 |
+| 0xFF000～0x100000 | 4 KiB | 应用只读。前 16 B 归属码、YAAR、格式、型号、两个零字节、CRC32，共 28 B |
+
+## 板上行为
+
+- [主循环](app/src/main.c)独占业务状态、Flash 和待办任务。[蓝牙](app/src/ble.c)仅在回调里收短消息、切换连接标志和返回已完成的结果。被动扫描队列 80 条，超过 500 ms 的积压丢弃并统计。右短按开放连接 90 秒，未完成认证时限 30 秒，已认证空闲 180 秒后断开。断开后应用待生效设置。见[协议](../docs/03-设备协议与本地备份.md)。
+- [按键](core/controls.c)采用外部上拉，24 ms 去抖，320 ms 双击窗口，180 ms 双键窗口，2 秒长按，开机时已按下的键需先释放。长按右键切换雷达，长按左键切换同频，组队时任一长按退出。双键长按暂停或恢复。雷达左短按进入 15 秒自愿贴贴。组队时左短按集合、左双击已到、双键短按合照、右双击等我。其他模式下双键短按记书签、右双击开关提醒，左双击请求翻页。
+- 省电雷达利用 LIS2DW12 的运动中断，静置 120 秒后把扫描窗口占比从 6.25% 降到 2%，活动或按键后恢复。普通雷达固定 25%，贴贴期间临时提高。没有记录运动轨迹。使用校准的片内低频 RC。模组[内部原理图第 7 页](https://xonstorage.z8.web.core.windows.net/pdf/ebyte_e732g4m08s1c_sup12manufacturerlinknew.pdf#page=7)中 DCC 已配 L1 与 L2，对应 REG1 DC/DC。外引的 DCCH 不使用。
+- [电源采样](app/src/power.c)使用 12 位 SAADC，增益 1/6，采集时间 40 µs，4 次过采样。启动先等待 220 ms。电池读数仅用于分级与保护，不等同于库仑电量计。在未接 USB 且电压不高于 3.52 V 时降亮和禁振，三次不高于 3.38 V 或一次低于 3.16 V 暂停，插电后恢复。电池包自身的保护电路仍必需。
+- CC 判定用 10 ms 目标间隔，持续 60 ms 才放行。TIMER3 比较事件通过 PPI 直连 GPIOTE CLR，34 ms 未续期退回低档，超过 4 ms 的陈旧采样不能续期。[硬件定时](app/src/guard.c)独立于主循环，TIMER4 为马达设置 110 ms 截止。保留 BLE 已用通道。资源申请失败不放行。依据 [USB Type-C 2.4 的 tSinkAdj](https://e2e.ti.com/cfs-file/__key/communityserver-discussions-components-files/196/USB-Type_2D00_C-Spec-R2.4-_2D00_-October-2024.pdf#page=227)预留软件余量。需测实板从 CC 变化到实际输入电流回落的总延迟，时钟失效、器件故障与 MCU 引脚卡高不在此保证内。
+- [电子纸](app/src/display.c)只兼容规定的完整 V2 模块，点阵每行从左到右，先高位，1 表示白色。写卡、显示是两次独立操作。首次使用可立即完整刷新，两次刷新至少相隔 180 秒，重启发现有卡片时也先等待。低于 3.75 V 暂缓，使用时按日维护。未观察到 BUSY 高低过程不报成功。绘制结束后深睡、挂起 SPI、释放输出并断电。面板断电保持图像。马达和全刷不与灯环同时启动。
+- [升级](core/image.c)先核对地址、头、板型、版本、被信任密钥标识，再发起 MCUboot 测试启动。MCUboot 在启动时执行签名验证。启动通过 12 秒观察窗且电池不低于 3.5 V，无关键故障再确认。看门狗在交换期间由 MCUboot 喂入。回滚只覆盖试运行窗口内未确认的固件，不能救回损坏的引导区或不兼容的持久数据迁移。
+
+## 复核
+
+主机测试需 GCC。Windows 通过 WSL 执行下列步骤。0.9.0 是为了验证升级而构建的签名测试基线，两个版本必须用相同板型的同一枚签名密钥。
+
+```powershell
+wsl -d Ubuntu -- bash tests/native.sh
+./tools/build_windows.ps1 -Dev -FirmwareVersion 0.9.0
+./tools/build_windows.ps1 -Dev -FirmwareVersion 1.0.0
+& $py tools/check_boards.py
+& $py -m unittest tests.test_factory
+wsl -d Ubuntu -- bash tests/boot.sh
+```
+
+[交叉检查](../verification/firmware.txt)解析真实生成的设备树、Kconfig 和 ELF，并对照硬件实际连接表。[MCUboot 测试](../verification/boot.txt)把未经改写的 bootutil、TinyCrypt 和 ASN.1 源码编进 Linux 主机程序，使用模拟 NOR 和真实签名包，验证试启动、确认、回滚、拒绝错误镜像和每次擦写完成后的掉电点。它模拟分区状态，不能代替 nRF52840 上的指令执行、擦写中途掉压、抖动、BLE 配对、持续功耗、温升和 RF 实测。签名含随机量，文件哈希和长度会因重新构建而变化。

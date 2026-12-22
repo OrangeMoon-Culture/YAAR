@@ -34,6 +34,10 @@ static int finish(uint32_t size,uint32_t crc){
 }
 static void cancel(void){at=limit=0;}
 static struct ep_nvm nv={flashdata,NULL,put,erase};
+int fixture_owner(const uint8_t *page,unsigned model){
+ uint8_t out[16];
+ return y_owner_read(page,model,out)&&!memcmp(out,page,16);
+}
 void fixture_init(int (*mac)(const uint8_t *,size_t,const uint8_t *,size_t,uint8_t *)){
  memset(flashdata,255,sizeof flashdata);fail=0;
  port=(struct y_port){mac,begin,write_fw,finish,cancel};

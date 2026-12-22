@@ -1,0 +1,68 @@
+import hashlib
+import json
+import shutil
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+import zlib
+
+from intelhex import IntelHex
+from cryptography.exceptions import InvalidSignature
+from tools.provision import issue, validate, OWNER_PAGE
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = ROOT / ".work/images/1.0.0"
+
+
+@unittest.skipUnless((BASE / "EF47/manifest.json").is_file(), "Build local images first")
+class TestFactory(unittest.TestCase):
+    def test_per_board(self):
+        issued = set()
+        with TemporaryDirectory() as root:
+            for model, number in [("AK50", 1), ("EF47", 2)]:
+                for _ in range(2):
+                    private = issue(BASE / model, Path(root))
+                    meta = json.loads((private / "owner.json").read_text())
+                    self.assertNotIn(meta["owner"], issued)
+                    self.assertIn(model, meta["serial"])
+                    issued.add(meta["owner"])
+                    self.assertTrue((private / "owner.png").read_bytes().startswith(b"\x89PNG"))
+                    device = IntelHex(str(private / "unit.hex"))
+                    record = device.gets(OWNER_PAGE, 28)
+                    self.assertEqual(record[:16].hex(), meta["owner"])
+                    self.assertEqual(record[16:24], b"YAAR" + bytes((1, number, 0, 0)))
+                    self.assertEqual(zlib.crc32(record[:24]), int.from_bytes(record[24:], "little"))
+                    self.assertEqual(device.segments()[-1], (OWNER_PAGE, OWNER_PAGE + 28))
+                    image = (BASE / model / "update.bin").read_bytes()
+                    self.assertEqual(device.gets(0x10000, len(image)), image)
+                    self.assertNotIn(record[:16], image)
+
+    def test_damaged_signature_and_bad_factory_address(self):
+        with TemporaryDirectory() as root:
+            folder = Path(root) / "build"
+            for test in ("signature", "address", "mixed", "wrong_board"):
+                shutil.copytree(BASE / "AK50", folder, dirs_exist_ok=True)
+                meta = json.loads((folder / "manifest.json").read_text())
+                if test == "address":
+                    hexfile = IntelHex(str(folder / "factory.hex"))
+                    hexfile[0xFF000] = 1
+                    hexfile.write_hex_file(str(folder / "factory.hex"))
+                    meta["factory_sha256"] = hashlib.sha256(
+                        (folder / "factory.hex").read_bytes()
+                    ).hexdigest()
+                elif test == "mixed":
+                    shutil.copy(BASE / "EF47/public.der", folder)
+                elif test == "wrong_board":
+                    meta["model"] = "EF47"
+                else:
+                    image = bytearray((folder / "update.bin").read_bytes())
+                    image[-1] ^= 1
+                    (folder / "update.bin").write_bytes(image)
+                    meta["update_sha256"] = hashlib.sha256(image).hexdigest()
+                (folder / "manifest.json").write_text(json.dumps(meta))
+                with self.assertRaises((ValueError, InvalidSignature)):
+                    validate(folder)
+
+
+if __name__ == "__main__":
+    unittest.main()

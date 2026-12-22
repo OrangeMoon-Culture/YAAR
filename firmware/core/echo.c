@@ -5,7 +5,8 @@ _Static_assert((EP_MAP&(EP_MAP-1))==0 && EP_MAP>EP_CAP,"open addressing");
 const struct ep_profile ep_profiles[]={
  [EP_OFF]={0,0,0},[EP_PASSIVE]={640,0,0},[EP_ECO]={320,640,40},
  [EP_NORMAL]={180,320,80},[EP_BURST]={100,160,116},
- [EP_SQUAD_RX]={120,224,104},[EP_SYNC_RX]={160,480,80},[EP_CONTROL]={120,0,0}
+ [EP_SQUAD_RX]={120,224,104},[EP_SYNC_RX]={160,480,80},[EP_CONTROL]={120,0,0},
+ [EP_REST]={480,1600,32}
 };
 static const uint8_t zero[6]={0};
 void ep_put16(uint8_t *b,uint16_t v){b[0]=(uint8_t)v;b[1]=(uint8_t)(v>>8);}
@@ -117,7 +118,8 @@ unsigned ep_profile_id(const struct ep *s){
  case EP_RADAR:
   if(s->count==EP_CAP||s->io_fault)return EP_PASSIVE;
   if(s->boosting||s->armed)return EP_BURST;
-  return (s->cfg.options&EP_ECONOMY)?EP_ECO:EP_NORMAL;
+  if(!(s->cfg.options&EP_ECONOMY))return EP_NORMAL;
+  return s->stationary?EP_REST:EP_ECO;
  case EP_TEAM:return EP_SQUAD_RX;
  case EP_SYNC:return s->cfg.effect==EP_SOLID?EP_PASSIVE:EP_SYNC_RX;
  default:return EP_PASSIVE;

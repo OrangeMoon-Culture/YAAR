@@ -24,6 +24,13 @@ static bool decode(struct ep_config *c,const uint8_t *b){
  *c=(struct ep_config){b[0]&15,b[0]>>4,b[1],b[2],ep_get16(b+3),b[5],b[6],ep_get16(b+7),ep_get16(b+9)};
  return ep_valid_config(c);
 }
+bool y_owner_read(const uint8_t page[28],unsigned model,uint8_t owner[16]){
+ memset(owner,0,16);
+ if(!page||model<1||model>2||memcmp(page+16,"YAAR",4)||page[20]!=1||page[21]!=model||
+    page[22]||page[23]||ep_get32(page+24)!=ep_crc(0,page,24)||
+    uniform(page,16,0)||uniform(page,16,255))return false;
+ memcpy(owner,page,16);return true;
+}
 void y_init(struct y_device *d,struct ep *s,struct ep_nvm *n,struct y_port port,
             uint8_t model,const uint8_t owner[16]){
  memset(d,0,sizeof(*d));d->port=port;d->s=s;d->n=n;d->model=model;
@@ -82,7 +89,7 @@ static void abort_job(struct y_device *d){
  d->job=Y_IDLE;d->pos=0;d->size=0;wipe(d->paper,sizeof d->paper);
 }
 void y_close(struct y_device *d){
- d->closed=true;d->authenticated=false;wipe(d->nonce,16);abort_job(d);
+ d->closed=true;d->authenticated=false;d->test=0;wipe(d->nonce,16);abort_job(d);
  ep_link(d->s,false);
  if(d->send_after&&d->s->bound)ep_send(d->s,d->send_after);
  d->send_after=0;
@@ -170,7 +177,7 @@ static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,u
  }
  if(op==Y_TEST){
   if(n!=1||p[0]>4)return Y_ARGUMENT;
-  d->test=p[0];return Y_OK;
+  d->test=p[0];d->test_at=s->now;return Y_OK;
  }
  if(op==Y_BIND){
   if(s->bound||s->count||n||s->io_fault)return Y_STATE;

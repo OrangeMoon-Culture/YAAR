@@ -19,7 +19,7 @@ enum ep_option {
 enum ep_kind { EP_NEAR=1, EP_TOUCH, EP_SQUAD, EP_LIGHTHOUSE, EP_MARK, EP_TIMER };
 enum ep_signal { EP_CALL=1, EP_READY, EP_PHOTO, EP_WAIT };
 enum ep_button { EP_LEFT, EP_RIGHT, EP_LEFT_LONG, EP_RIGHT_LONG, EP_BOTH, EP_BOTH_LONG, EP_DOUBLE, EP_RIGHT_DOUBLE };
-enum ep_id { EP_OFF, EP_PASSIVE, EP_ECO, EP_NORMAL, EP_BURST, EP_SQUAD_RX, EP_SYNC_RX, EP_CONTROL };
+enum ep_id { EP_OFF, EP_PASSIVE, EP_ECO, EP_NORMAL, EP_BURST, EP_SQUAD_RX, EP_SYNC_RX, EP_CONTROL, EP_REST };
 enum ep_ind { EP_DARK, EP_BLUE, EP_GREEN, EP_AMBER };
 enum ep_action { EP_W_PAGE=1, EP_W_LINK=2, EP_W_SAVE=4, EP_W_FORGET=8 };
 struct ep_config {
@@ -68,7 +68,7 @@ struct ep {
  uint8_t haptic, relay_pos, touch_count, guard_state, low_count, relay_allowance;
  uint8_t trend, strong_streak, alert_repeats, peer_ack;
  int8_t filtered;
- bool bound, connected, valid_time, usb, low, asleep, io_fault;
+ bool bound, connected, valid_time, usb, low, asleep, io_fault, stationary;
  bool armed, boosting, targeting, confirmed, reminding, alert, tone, locating;
  bool timer_on, guard_armed, feedback, team_rx, book, boost_used, tone_used;
  struct ep_slot close[8];

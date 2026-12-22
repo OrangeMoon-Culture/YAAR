@@ -6,9 +6,11 @@
 #define YAAR_INFO 76
 #define YAAR_IMAGE_LIMIT (0x62000u-0x1000u)
 #define YAAR_AGE 1800u
+#ifndef YAAR_MAJOR
 #define YAAR_MAJOR 1
 #define YAAR_MINOR 0
 #define YAAR_PATCH 0
+#endif
 #define YAAR_FORMAT 1
 enum y_op {
  Y_AUTH=1, Y_INFO, Y_CLOCK, Y_BIND, Y_CONFIG, Y_LOCATE, Y_TIMER, Y_CALL,
@@ -24,7 +26,7 @@ enum y_job { Y_IDLE, Y_PAPER_JOB, Y_FW_JOB };
 enum y_screen { Y_NONE, Y_WAITING, Y_DRAWING, Y_DONE, Y_PANEL_FAILURE, Y_NEED_POWER };
 enum y_fault {
  YF_SENSOR=1, YF_LED=2, YF_ADC=4, YF_PANEL=8, YF_STORE=16, YF_RADIO=32, YF_KEY=64,
- YF_OTA=128, YF_OVERRUN=256, YF_WATCHDOG=512, YF_TIME=1024
+ YF_OTA=128, YF_OVERRUN=256, YF_WATCHDOG=512, YF_TIME=1024, YF_GUARD=2048
 };
 struct y_port {
  int (*mac)(const uint8_t *,size_t,const uint8_t *,size_t,uint8_t[32]);
@@ -41,9 +43,10 @@ struct y_device {
  uint8_t job,job_page,send_after,test,attempts;
  uint8_t paper[EP_PAPER_BYTES];
  uint16_t faults;
- uint32_t seq,size,pos,crc,desired,last_slot,drops;
+ uint32_t seq,size,pos,crc,desired,last_slot,drops,test_at;
  bool ready,authenticated,reboot,closed,released;
 };
+bool y_owner_read(const uint8_t page[28],unsigned model,uint8_t owner[16]);
 void y_init(struct y_device *,struct ep *,struct ep_nvm *,struct y_port,uint8_t,const uint8_t[16]);
 int y_restore(struct y_device *);
 int y_persist(struct y_device *);

@@ -1,0 +1,11 @@
+boards:
+  - name: yaar_ak50
+    full_name: YAAR AK50
+    vendor: others
+    socs:
+      - name: nrf52840
+  - name: yaar_ef47
+    full_name: YAAR EF47
+    vendor: others
+    socs:
+      - name: nrf52840

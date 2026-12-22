@@ -7,6 +7,8 @@
 ## 入口
 
 - [场景、产品调研与通信方案选型](docs/01-产品调研与取舍.md)
+- [AK50 与 EF47 的 KiCad 工程](hardware/README.md) 和 [电路核算](docs/02-电路依据与验证边界.md)
+- [板上固件、签名和烧录包生成](firmware/README.md) 与 [MCUboot 验证](verification/boot.txt)
 - [共用状态机与帧处理](firmware/core/echo.c) 和 [灯效](firmware/core/lights.c)
 - [控制协议和电脑端离线备份](docs/03-设备协议与本地备份.md) 与 [传输和重试测试](verification/link.txt)
 - [确定性测试](tests/core.c) 与 [运行记录](verification/core.txt)

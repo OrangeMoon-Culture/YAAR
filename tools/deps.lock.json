@@ -1,0 +1,68 @@
+[
+  {
+    "archive": "zephyr.tgz",
+    "path": "z/zephyr",
+    "sha256": "f6a80a31bd2762526e52876d90d38499d71aefe0cf449f1d3a14a991dd49748b",
+    "url": "https://codeload.github.com/zephyrproject-rtos/zephyr/tar.gz/refs/tags/v4.4.3"
+  },
+  {
+    "archive": "mods/cmsis.tgz",
+    "path": "z/modules/hal/cmsis",
+    "sha256": "425f802d1a4e7c962738572cd193fb41dfa1e83e1b75469f8f3f2158a7168e2b",
+    "url": "https://codeload.github.com/zephyrproject-rtos/cmsis/tar.gz/512cc7e895e8491696b61f7ba8066b4a182569b8"
+  },
+  {
+    "archive": "mods/cmsis_6.tgz",
+    "path": "z/modules/hal/cmsis_6",
+    "sha256": "2abdac3b892f0c9786bd15fc18728aa05463d919df726f9a837ed51457975bd3",
+    "url": "https://codeload.github.com/zephyrproject-rtos/CMSIS_6/tar.gz/30a859f44ef8ab4dc8f84b03ed586fd16ccf9d74"
+  },
+  {
+    "archive": "mods/hal_nordic.tgz",
+    "path": "z/modules/hal/nordic",
+    "sha256": "c703178d22574273f4341d731d0656933238db95a19efff6f9004d33c3f9b0d4",
+    "url": "https://codeload.github.com/zephyrproject-rtos/hal_nordic/tar.gz/44fd3d44b15cb75f80a25b4679f91d2787e28664"
+  },
+  {
+    "archive": "mods/mbedtls.tgz",
+    "path": "z/modules/crypto/mbedtls",
+    "sha256": "7f3a576443622698cd4307bbbbc3024c0d4223085916316e77e4aacdd6ce23e7",
+    "url": "https://codeload.github.com/zephyrproject-rtos/mbedtls/tar.gz/098e120afb51877ed814bdc04443890ae12e0642"
+  },
+  {
+    "archive": "mods/mcuboot.tgz",
+    "path": "z/bootloader/mcuboot",
+    "sha256": "37e0d9c9d90abf2b65c49b93401e1b4d44805295d9f5788bca83526864aeaa5b",
+    "url": "https://codeload.github.com/zephyrproject-rtos/mcuboot/tar.gz/6d3b3d2c38ab20c242e5b9abb04d050086383eb2"
+  },
+  {
+    "archive": "mods/picolibc.tgz",
+    "path": "z/modules/lib/picolibc",
+    "sha256": "894468ec46d62f23cff955eb7452557aef972a59f68bc3316f02118279b6b309",
+    "url": "https://codeload.github.com/zephyrproject-rtos/picolibc/tar.gz/01254932e8e81085817ed61fd858648584ffe37c"
+  },
+  {
+    "archive": "mods/segger.tgz",
+    "path": "z/modules/debug/segger",
+    "sha256": "c33603042787c3564695f0a922309e7d49f3afdc1501c838c46c9318a0dba5d7",
+    "url": "https://codeload.github.com/zephyrproject-rtos/segger/tar.gz/50892fdbcf2f570e67baa72b8894a66b16946f72"
+  },
+  {
+    "archive": "mods/tf-psa-crypto.tgz",
+    "path": "z/modules/crypto/tf-psa-crypto",
+    "sha256": "09d8b8a3d1e7fb05e44637e0a5f968f4a3b8ed244e29cea14e510806760ff093",
+    "url": "https://codeload.github.com/zephyrproject-rtos/tf-psa-crypto/tar.gz/fa92349590a54959ee2efc21b668e5afdb144726"
+  },
+  {
+    "archive": "mods/zcbor.tgz",
+    "path": "z/modules/lib/zcbor",
+    "sha256": "fee37702ee328cb2cb8dfe56877f7697dc2355baa452672c2cd5ec118270db31",
+    "url": "https://codeload.github.com/zephyrproject-rtos/zcbor/tar.gz/9164bd18dcd88ff9d9ef98279501fc1093571017"
+  },
+  {
+    "archive": "armverified.zip",
+    "path": "tools/arm",
+    "sha256": "864c0c8815857d68a1bbba2e5e2782255bb922845c71c97636004a3d74f60986",
+    "url": "https://developer.arm.com/-/media/Files/downloads/gnu/14.3.rel1/binrel/arm-gnu-toolchain-14.3.rel1-mingw-w64-x86_64-arm-none-eabi.zip"
+  }
+]

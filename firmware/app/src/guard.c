@@ -1,0 +1,78 @@
+/* nRF52840 hardware-enforced active-high leases. Dedicated TIMER3/4, the SoC
+ * PPI allocator (includes BLE exclusions) and Zephyr's shared GPIOTE allocator.
+ * A wedged main thread cannot leave a high-current request or haptic on forever.
+ */
+#include "board.h"
+#include <zephyr/drivers/gpio/gpio_nrf.h>
+#include <nrfx_gpiote.h>
+#include <hal/nrf_timer.h>
+#include <helpers/nrfx_gppi.h>
+
+BUILD_ASSERT(!DT_NODE_HAS_STATUS(DT_NODELABEL(timer3),okay));
+BUILD_ASSERT(!DT_NODE_HAS_STATUS(DT_NODELABEL(timer4),okay));
+BUILD_ASSERT(Y_CC_LEASE_MS*11/10+6<60);
+BUILD_ASSERT(Y_MOTOR_LEASE_MS<500);
+
+struct lease {
+ const struct gpio_dt_spec gpio;
+ NRF_TIMER_Type *timer;
+ nrfx_gpiote_t *gpiote;
+ nrfx_gppi_handle_t path;
+ unsigned abs_pin;
+ bool ready,running;
+};
+static struct lease charge={.gpio=PIN(usb_high),.timer=NRF_TIMER3};
+static struct lease motor={.gpio=PIN(motor),.timer=NRF_TIMER4};
+
+static int build(struct lease *l,unsigned duration){
+ if(!gpio_is_ready_dt(&l->gpio)||gpio_pin_configure_dt(&l->gpio,GPIO_OUTPUT_INACTIVE))return -EIO;
+ l->abs_pin=l->gpio.pin+(l->gpio.port==DEVICE_DT_GET(DT_NODELABEL(gpio1))?32u:0u);
+ l->gpiote=gpio_nrf_gpiote_by_port_get(l->gpio.port);
+ if(!l->gpiote)return -ENODEV;
+ uint8_t channel;
+ if(nrfx_gpiote_channel_alloc(l->gpiote,&channel))return -ENOMEM;
+ const nrfx_gpiote_output_config_t output={.drive=NRF_GPIO_PIN_S0S1,
+     .input_connect=NRF_GPIO_PIN_INPUT_DISCONNECT,.pull=NRF_GPIO_PIN_NOPULL};
+ const nrfx_gpiote_task_config_t task={.task_ch=channel,.polarity=NRF_GPIOTE_POLARITY_LOTOHI,
+     .init_val=NRF_GPIOTE_INITIAL_VALUE_LOW};
+ if(nrfx_gpiote_output_configure(l->gpiote,l->abs_pin,&output,&task))return -EIO;
+ nrfx_gpiote_out_task_enable(l->gpiote,l->abs_pin);
+ nrfx_gpiote_clr_task_trigger(l->gpiote,l->abs_pin);
+ nrf_timer_task_trigger(l->timer,NRF_TIMER_TASK_STOP);
+ nrf_timer_mode_set(l->timer,NRF_TIMER_MODE_TIMER);
+ nrf_timer_bit_width_set(l->timer,NRF_TIMER_BIT_WIDTH_16);
+ nrf_timer_prescaler_set(l->timer,7); /* 16MHz / 128 = 125 ticks/ms */
+ nrf_timer_shorts_set(l->timer,NRF_TIMER_SHORT_COMPARE0_CLEAR_MASK);
+ nrf_timer_cc_set(l->timer,NRF_TIMER_CC_CHANNEL0,125u*duration);
+ uint32_t event=nrf_timer_event_address_get(l->timer,NRF_TIMER_EVENT_COMPARE0);
+ uint32_t clear=nrfx_gpiote_clr_task_address_get(l->gpiote,l->abs_pin);
+ if(nrfx_gppi_conn_alloc(event,clear,&l->path))return -ENOMEM;
+ nrfx_gppi_conn_enable(l->path);
+ l->ready=true;
+ return 0;
+}
+static bool arm(struct lease *l,bool on,uint32_t sampled){
+ if(!l->ready)return false;
+ unsigned irq=irq_lock();
+ /* Do not renew a lease on an ADC sample delayed by flash activity. */
+ if(on&&k_uptime_get_32()-sampled<=4){
+  nrf_timer_task_trigger(l->timer,NRF_TIMER_TASK_CLEAR);
+  nrf_timer_task_trigger(l->timer,NRF_TIMER_TASK_START);
+  nrfx_gpiote_set_task_trigger(l->gpiote,l->abs_pin);
+  l->running=true;
+ }else if(l->running){
+  nrfx_gpiote_clr_task_trigger(l->gpiote,l->abs_pin);
+  nrf_timer_task_trigger(l->timer,NRF_TIMER_TASK_STOP);
+  l->running=false;
+ }
+ irq_unlock(irq);
+ return l->running;
+}
+int guards_init(void){
+ int a=build(&charge,Y_CC_LEASE_MS);
+ int b=build(&motor,Y_MOTOR_LEASE_MS);
+ return a?a:b;
+}
+bool guard_charge(bool ok,uint32_t sampled){return arm(&charge,ok,sampled);}
+void guard_haptic(bool active){(void)arm(&motor,active,k_uptime_get_32());}
+void guard_shutdown(void){guard_charge(false,0);guard_haptic(false);}

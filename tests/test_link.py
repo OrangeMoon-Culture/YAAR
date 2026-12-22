@@ -29,6 +29,16 @@ class TestLink(unittest.IsolatedAsyncioTestCase):
             await self.s.call(op, body)
         self.assertEqual(ctx.exception.code, code)
 
+    async def test_owner_page(self):
+        page = KEY + b"YAAR" + bytes([1, 1, 0, 0])
+        page += u32(crc(page))
+        self.assertTrue(self.b.hw.fixture_owner(page, 1))
+        self.assertFalse(self.b.hw.fixture_owner(page, 2))
+        for i in range(28):
+            self.assertFalse(self.b.hw.fixture_owner(page[:i] + bytes([255]) * (28 - i), 1))
+            changed = page[:i] + bytes([page[i] ^ 1]) + page[i + 1 :]
+            self.assertFalse(self.b.hw.fixture_owner(changed, 1))
+
     async def test_handshake(self):
         await self.owner()
         self.assertEqual(

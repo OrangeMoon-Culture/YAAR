@@ -1,0 +1,88 @@
+/* 1.54" B/W V2, 200 x 200. OTP full update. Treat an absent BUSY high pulse
+ * as a fault: a disconnected daughter board reads low through R13, not "done".
+ */
+#include "panel.h"
+void panel_init(struct y_panel *p,struct y_panel_ops ops,uint32_t now,bool previously_used){
+ *p=(struct y_panel){.ops=ops,.refresh=now,.waited=!previously_used};
+}
+bool panel_can_refresh(struct y_panel *p,uint32_t now){
+ if(now-p->refresh>=Y_REFRESH_MIN)p->waited=true;
+ return p->stage==Y_PANEL_OFF&&p->waited;
+}
+static void go(struct y_panel *p,enum panel_stage stage,uint32_t now){
+ p->stage=stage;p->t=now;
+}
+void panel_stop(struct y_panel *p){
+ if(p->stage!=Y_PANEL_OFF)(void)p->ops.power(false);
+ p->stage=Y_PANEL_OFF;p->image=NULL;
+}
+int panel_start(struct y_panel *p,uint32_t now,const uint8_t *page){
+ if(!page||!panel_can_refresh(p,now))return -1;
+ p->image=page;p->refresh=now;p->waited=false;p->seen_busy=false;p->used=0;
+ go(p,Y_RAIL,now);
+ if(p->ops.power(true)){panel_stop(p);return -1;}
+ return 0;
+}
+static int init_waveform(struct y_panel *p){
+ static const uint8_t settings[][6]={
+  {0x01,3,199,0,1}, /* 200 gates */
+  {0x11,1,1},       /* X+, Y- */
+  {0x44,2,0,24},{0x45,4,199,0,0,0},
+  {0x3c,1,1},{0x18,1,0x80},{0x22,1,0xb1},{0x20,0},
+ };
+ for(size_t i=0;i<sizeof settings/sizeof settings[0];i++){
+  const uint8_t *s=settings[i];
+  if(p->ops.command(s[0],s+2,s[1]))return -1;
+ }
+ return 0;
+}
+static int op(struct y_panel *p,uint8_t cmd,uint8_t value){
+ return p->ops.command(cmd,&value,1);
+}
+int panel_poll(struct y_panel *p,uint32_t now){
+ if(p->stage==Y_PANEL_OFF)return 0;
+ uint32_t dt=now-p->t;
+ int busy=p->ops.busy();
+ if(busy<0||dt>10000u)goto fail;
+ switch(p->stage){
+ case Y_RAIL:
+  if(dt<25)return 0;
+  if(p->ops.reset())goto fail;
+  go(p,Y_RESET,now);break;
+ case Y_RESET:
+  if(dt<25||busy)return 0;
+  if(p->ops.command(0x12,NULL,0))goto fail;
+  go(p,Y_SOFT,now);break;
+ case Y_SOFT:
+  if(dt<15||busy)return 0;
+  if(init_waveform(p))goto fail;
+  go(p,Y_WAVE,now);break;
+ case Y_WAVE:
+  if(dt<15||busy)return 0;
+  if(op(p,0x4e,0)||p->ops.command(0x4f,(uint8_t[]){199,0},2)||p->ops.command(0x24,NULL,0))goto fail;
+  go(p,Y_SEND_DATA,now);break;
+ case Y_SEND_DATA:
+  if(p->ops.send(p->image+p->used,200))goto fail;
+  p->used+=200;
+  if(p->used==EP_PAPER_BYTES){
+   if(op(p,0x22,0xc7)||p->ops.command(0x20,NULL,0))goto fail;
+   go(p,Y_DISPLAY,now);
+  }
+  break;
+ case Y_DISPLAY:
+  if(busy){p->seen_busy=true;return 0;}
+  if(!p->seen_busy){if(dt>500)goto fail;return 0;}
+  if(op(p,0x10,1))goto fail;
+  go(p,Y_SLEEP,now);break;
+ case Y_SLEEP:
+  if(dt<110)return 0;
+  p->refresh=now;
+  panel_stop(p);return 1;
+ default:goto fail;
+ }
+ return 0;
+fail:
+ p->refresh=now;
+ panel_stop(p);
+ return -1;
+}

@@ -1,0 +1,6 @@
+PASS AK50 Rev A: 16 GPIO maps+polarities, 4 active/sleep bus pins, 3 ADC channels, RESET + SWD
+PASS AK50: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions
+AK50: boot 25700/65536 B, unsigned app 194660/401408 B including header space, allocated RAM sections 108116/262144 B
+PASS EF47 Rev A: 16 GPIO maps+polarities, 4 active/sleep bus pins, 3 ADC channels, RESET + SWD
+PASS EF47: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions
+EF47: boot 25700/65536 B, unsigned app 194660/401408 B including header space, allocated RAM sections 108116/262144 B

@@ -7,6 +7,12 @@ gcc "${flags[@]}" firmware/core/echo.c firmware/core/lights.c tests/core.c -o .w
 .work/test/core | tee verification/core.txt
 gcc "${flags[@]}" firmware/core/echo.c firmware/core/nvm.c tests/nvm.c -o .work/test/nvm
 .work/test/nvm | tee verification/flash.txt
+gcc "${flags[@]}" firmware/core/controls.c tests/controls.c -o .work/test/controls
+.work/test/controls | tee verification/controls.txt
+gcc "${flags[@]}" firmware/core/panel.c tests/panel.c -o .work/test/panel
+.work/test/panel | tee verification/panel.txt
+gcc "${flags[@]}" firmware/core/image.c firmware/core/echo.c tests/images.c -o .work/test/images
+.work/test/images | tee verification/images.txt
 gcc -fPIC -shared -std=c11 -g -O1 -fsanitize=undefined -fno-sanitize-recover=all -Wall -Wextra -Werror \
  -Ifirmware/core firmware/core/echo.c firmware/core/nvm.c firmware/core/link.c tests/session_fixture.c -o .work/test/session.so
 python3 -m unittest -v tests.test_link 2>&1 | tee .work/test/link.log

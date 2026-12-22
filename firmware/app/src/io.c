@@ -1,0 +1,91 @@
+#include "board.h"
+#include <string.h>
+static const struct gpio_dt_spec left=PIN(key_l),right=PIN(key_r),movement=PIN(motion),cable=PIN(pg);
+static const struct gpio_dt_spec indicator[]={PIN(led_blue),PIN(led_green),PIN(led_amber)};
+static struct gpio_callback callbacks[4];
+static struct y_buttons buttons;
+static bool tx_power,io_ready;
+static unsigned shown;
+
+static uint8_t keys(void){
+ return (gpio_pin_get_dt(&left)>0)|((gpio_pin_get_dt(&right)>0)<<1);
+}
+static void wake(const struct device *dev,struct gpio_callback *cb,uint32_t flags){
+ ARG_UNUSED(dev);ARG_UNUSED(flags);
+ if(cb==&callbacks[3])motion_trigger();
+ k_sem_give(&y_wake);
+}
+static int irq(unsigned i,const struct gpio_dt_spec *pin,gpio_flags_t mode){
+ if(!gpio_is_ready_dt(pin)||gpio_pin_configure_dt(pin,GPIO_INPUT))return -ENODEV;
+ gpio_init_callback(&callbacks[i],wake,BIT(pin->pin));
+ if(gpio_add_callback(pin->port,&callbacks[i]))return -EIO;
+ return gpio_pin_interrupt_configure_dt(pin,mode);
+}
+int io_init(void){
+ for(unsigned i=0;i<ARRAY_SIZE(indicator);i++){
+  if(!gpio_is_ready_dt(&indicator[i])||gpio_pin_configure_dt(&indicator[i],GPIO_OUTPUT_INACTIVE))
+   return -EIO;
+ }
+ if(irq(0,&left,GPIO_INT_EDGE_BOTH)||irq(1,&right,GPIO_INT_EDGE_BOTH)
+    ||irq(2,&cable,GPIO_INT_EDGE_BOTH))return -EIO;
+ if(guards_init())badge.faults|=YF_GUARD;
+ if(lights_init())badge.faults|=YF_LED;
+ if(!motion_init()||irq(3,&movement,GPIO_INT_EDGE_TO_ACTIVE))badge.faults|=YF_SENSOR;
+ y_keys_init(&buttons,keys(),k_uptime_get_32());
+ io_ready=true;
+ return 0;
+}
+void io_keys(uint32_t now){
+ int event=y_keys_step(&buttons,keys(),now);
+ if(event>=0){
+  motion_trigger();
+  ep_press(&pass,(unsigned)event);
+ }
+ pass.stationary=!(badge.faults&YF_SENSOR)&&!io_moving(now);
+}
+static void show(unsigned value){
+ if(shown==value)return;
+ for(unsigned i=0;i<ARRAY_SIZE(indicator);i++)gpio_pin_set_dt(&indicator[i],value==i+1);
+ shown=value;
+}
+void io_render(struct ep_output *o){
+ if(badge.test&&(pass.now-badge.test_at>3000||pass.asleep||pass.low))badge.test=0;
+ if(badge.test){
+  memset(o->pixel,0,sizeof o->pixel);
+  o->motor=0;
+  if(badge.test<=3){
+   for(unsigned i=0;i<EP_PIXELS;i++)o->pixel[i][badge.test-1]=72;
+  }else if(pass.now-badge.test_at<85)o->motor=1;
+ }
+ if(badge.faults&(YF_KEY|YF_GUARD|YF_ADC|YF_STORE|YF_RADIO))o->indicator=EP_AMBER;
+ if(radio_control_active()&&!pass.connected)o->indicator=pass.now%500<250?EP_BLUE:EP_DARK;
+ if(pass.asleep)o->indicator=EP_DARK;
+ show(o->indicator);
+ /* Reserve the supply for the display, battery recovery, OTA, or motor in that order.
+  * The brief dark interval also prevents a cold boost start alongside motor inrush. */
+ tx_power=pass.asleep||paper_busy()||badge.job==Y_FW_JOB||pass.battery<3500;
+ if(tx_power)o->motor=0;
+ if(o->motor||tx_power){
+  lights_off();guard_haptic(o->motor!=0);
+ }else{
+  guard_haptic(false);
+  if(lights_render(&o->pixel[0][0]))badge.faults|=YF_LED;
+ }
+}
+uint32_t io_next_wait(void){
+ if(pass.usb)return 5;
+ if(pass.asleep)return 5000;
+ if(y_keys_active(&buttons))return 6;
+ if(pass.tone||pass.connected||badge.test||pass.confirmed||paper_busy())return 15;
+ if(pass.alert||pass.armed||pass.targeting||pass.locating||pass.cfg.mode==EP_SYNC
+    ||pass.cfg.mode==EP_TEAM||pass.cfg.mode==EP_ANCHOR||pass.reminding||pass.feedback)return 40;
+ if(pass.low||!pass.bound||radio_control_active()||pass.cfg.mode==EP_RADAR)return 70;
+ if(pass.timer_on)return 220;
+ return 1000;
+}
+void io_off(void){
+ guard_shutdown();
+ lights_off();
+ paper_shutdown();
+ if(io_ready)show(EP_DARK);
+}
