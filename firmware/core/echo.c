@@ -59,7 +59,7 @@ uint32_t ep_time(const struct ep *s){return s->valid_time?s->wall+(s->now-s->wal
 bool ep_valid_config(const struct ep_config *c){
  return c && c->mode<=EP_ANCHOR&&c->effect<=EP_SOLID&&c->team<=9999&&
      c->timer_min>=1&&c->timer_min<=180&&c->color<8&&c->brightness>=1&&
-     (c->mode!=EP_ANCHOR||c->anchor!=0);
+     (c->mode!=EP_TEAM||c->team!=0)&&(c->mode!=EP_ANCHOR||c->anchor!=0);
 }
 static void apply(struct ep *s,const struct ep_config *c){
  if(c->mode==EP_TEAM&&s->cfg.mode!=EP_TEAM)s->return_mode=s->cfg.mode==EP_SYNC?EP_SYNC:EP_BEACON;

@@ -1,0 +1,274 @@
+#include "link.h"
+#include <string.h>
+
+static int uniform(const uint8_t *p,size_t n,uint8_t a){
+ uint8_t v=0;
+ while(n--)v|=*p++^a;
+ return v==0;
+}
+static bool same(const uint8_t *p,const uint8_t *q,size_t n){
+ volatile uint8_t diff=0;
+ while(n--)diff|=*p++^*q++;
+ return !diff;
+}
+static void wipe(void *p,size_t n){
+ volatile uint8_t *b=p;
+ while(n--)*b++=0;
+}
+static void encode(uint8_t b[11],const struct ep_config *c){
+ b[0]=(uint8_t)((c->effect<<4)|c->mode);b[1]=c->brightness;b[2]=c->options;
+ ep_put16(b+3,c->team);b[5]=c->topics;b[6]=c->color;
+ ep_put16(b+7,c->timer_min);ep_put16(b+9,c->anchor);
+}
+static bool decode(struct ep_config *c,const uint8_t *b){
+ *c=(struct ep_config){b[0]&15,b[0]>>4,b[1],b[2],ep_get16(b+3),b[5],b[6],ep_get16(b+7),ep_get16(b+9)};
+ return ep_valid_config(c);
+}
+void y_init(struct y_device *d,struct ep *s,struct ep_nvm *n,struct y_port port,
+            uint8_t model,const uint8_t owner[16]){
+ memset(d,0,sizeof(*d));d->port=port;d->s=s;d->n=n;d->model=model;
+ d->ready=(model==1||model==2)&&owner&&port.mac&&!uniform(owner,16,0)&&!uniform(owner,16,255);
+ if(d->ready)memcpy(d->owner,owner,16);
+ else d->faults|=YF_KEY;
+ d->last_slot=UINT32_MAX;
+}
+int y_restore(struct y_device *d){
+ if(!d->ready)return -1;
+ const uint8_t *v=ep_load(d->n,EP_SETTINGS,32);
+ d->cards=(ep_load(d->n,EP_CARD0,EP_PAPER_BYTES)?1:0)|(ep_load(d->n,EP_CARD1,EP_PAPER_BYTES)?2:0);
+ if(!v)return 0;
+ struct ep_config c;
+ if(v[0]!=YAAR_FORMAT||v[1]!=d->model||v[2]>1||v[3]>1||!decode(&c,v+20))return -1;
+ d->s->bound=v[2];d->panel=v[3];memcpy(d->salt,v+4,16);d->s->page=v[31]&1;
+ d->s->cfg=d->s->pending=c;
+ if(!d->s->bound&&ep_retire_previous(d->n,EP_SETTINGS))return -1;
+ if(d->s->bound&&uniform(d->salt,16,0))return -1;
+ return 0;
+}
+int y_persist(struct y_device *d){
+ struct ep *s=d->s;
+ uint8_t r[32]={YAAR_FORMAT,d->model,s->bound,d->panel};
+ memcpy(r+4,d->salt,16);encode(r+20,s->connected?&s->pending:&s->cfg);r[31]=s->page;
+ if(ep_save(d->n,EP_SETTINGS,r,32)){d->faults|=YF_STORE;return -1;}
+ return 0;
+}
+int y_rotate(struct y_device *d){
+ struct ep *s=d->s;
+ if(!d->ready||!s->bound||!s->valid_time)return 0;
+ uint32_t slot=ep_time(s)/YAAR_AGE;
+ if(d->last_slot==slot)return 0;
+ /* Give an ongoing exchange a short grace period, never freeze an identity for a crowd. */
+ if(d->last_slot!=UINT32_MAX&&ep_time(s)%YAAR_AGE<30&&(s->armed||s->targeting||s->confirmed))return 0;
+ uint8_t msg[20]={'S','E','E','D'},frame[7]={'E','I','D'},seed[32],m[32];
+ memcpy(msg+4,d->salt,16);ep_put32(frame+3,slot);
+ int rc=d->port.mac(d->owner,16,msg,sizeof msg,seed);
+ if(!rc)rc=d->port.mac(seed,32,frame,sizeof frame,m);
+ wipe(seed,sizeof seed);
+ if(rc||uniform(m,6,0)){d->faults|=YF_KEY;return -1;}
+ ep_identity(s,m);d->last_slot=slot;
+ return 1;
+}
+void y_open(struct y_device *d,const uint8_t nonce[16],uint8_t hello[20]){
+ d->seq=0;d->authenticated=false;d->attempts=0;d->send_after=0;d->closed=false;d->released=false;
+ if(!d->ready||!nonce||uniform(nonce,16,0)||uniform(nonce,16,255)){
+  d->closed=true;memset(hello,0,20);return;
+ }
+ memcpy(d->nonce,nonce,16);
+ hello[0]=0x79;hello[1]=YAAR_FORMAT;hello[2]=d->model;hello[3]=0;
+ memcpy(hello+4,nonce,16);ep_link(d->s,true);
+}
+static void abort_job(struct y_device *d){
+ if(d->job==Y_FW_JOB&&d->port.cancel)d->port.cancel();
+ d->job=Y_IDLE;d->pos=0;d->size=0;wipe(d->paper,sizeof d->paper);
+}
+void y_close(struct y_device *d){
+ d->closed=true;d->authenticated=false;wipe(d->nonce,16);abort_job(d);
+ ep_link(d->s,false);
+ if(d->send_after&&d->s->bound)ep_send(d->s,d->send_after);
+ d->send_after=0;
+}
+/* Standard HMAC-SHA256 supplied by the platform. Different request and reply domains.
+ * The sequence number is implicit on writes to leave room at ATT_MTU=23. */
+static int tag(struct y_device *d,uint8_t role,const uint8_t *b,size_t n,uint8_t out[32]){
+ uint8_t msg[25+YAAR_RX]={'Y','A',YAAR_FORMAT,d->model,role};
+ if(n>YAAR_RX)return -1;
+ memcpy(msg+5,d->nonce,16);ep_put32(msg+21,d->seq);memcpy(msg+25,b,n);
+ return d->port.mac(d->owner,16,msg,25+n,out);
+}
+static void status(struct y_device *d,uint8_t *b){
+ struct ep *s=d->s;
+ memset(b,0,YAAR_INFO);
+ b[0]=YAAR_FORMAT;b[1]=d->model;b[2]=YAAR_MAJOR;b[3]=YAAR_MINOR;b[4]=YAAR_PATCH;
+ b[5]=s->bound|(s->usb<<1)|(s->low<<2)|(s->valid_time<<3)|(s->io_fault<<4)|
+      (d->charging<<5)|(d->usb_high<<6)|(d->reboot<<7);
+ ep_put16(b+6,s->battery);ep_put16(b+8,s->count);ep_put32(b+10,s->generation);
+ ep_put32(b+14,ep_digest(s));ep_put32(b+18,ep_time(s));memcpy(b+22,s->id,6);
+ memcpy(b+28,d->salt,16);encode(b+44,&s->pending);
+ b[55]=d->cards|(s->page<<2)|(d->panel<<3);
+ ep_put16(b+56,d->faults);
+ uint32_t elapsed=s->now-s->timer_at;
+ if(s->timer_on&&s->timer_ms>elapsed)ep_put32(b+58,s->timer_ms-elapsed);
+ ep_put32(b+62,YAAR_IMAGE_LIMIT);
+ b[66]=d->job;b[67]=d->screen;ep_put32(b+68,d->pos);ep_put32(b+72,d->drops);
+}
+static bool supply(const struct ep *s){return s->battery>=3750||(s->usb&&s->battery>=3500);}
+static int transfer(struct y_device *d,uint8_t op,const uint8_t *p,unsigned n,uint8_t *b,unsigned *len){
+ struct ep *s=d->s;
+ if(op==Y_ABORT){abort_job(d);return Y_OK;}
+ if(op==Y_PAPER||op==Y_UPGRADE){
+  if(d->job||d->screen==Y_DRAWING)return Y_BUSY;
+  if(op==Y_PAPER){
+   if(n!=5||p[0]>1)return Y_ARGUMENT;
+   d->job_page=p[0];d->desired=ep_get32(p+1);d->size=EP_PAPER_BYTES;d->job=Y_PAPER_JOB;
+  }else{
+   if(n!=9||p[0]!=d->model||!d->port.begin||!d->port.write||!d->port.finish)return Y_ARGUMENT;
+   if(!supply(s))return Y_POWER;
+   uint32_t size=ep_get32(p+1);
+   if(size<512||size>YAAR_IMAGE_LIMIT)return Y_IMAGE;
+   if(d->port.begin(size))return Y_IO;
+   d->size=size;d->desired=ep_get32(p+5);d->job=Y_FW_JOB;
+  }
+  d->pos=0;d->crc=0;return Y_OK;
+ }
+ if(op==Y_PUT||op==Y_SEND){
+  if(d->job!=(op==Y_PUT?Y_PAPER_JOB:Y_FW_JOB))return Y_STATE;
+  if(!n||n>d->size-d->pos)return Y_ARGUMENT;
+  if(op==Y_PUT)memcpy(d->paper+d->pos,p,n);
+  else{
+   if(!supply(s)){abort_job(d);return Y_POWER;}
+   if(d->port.write(p,n)){d->faults|=YF_OTA;abort_job(d);return Y_IO;}
+  }
+  d->crc=ep_crc(d->crc,p,n);d->pos+=n;ep_put32(b,d->pos);*len=4;
+  return Y_OK;
+ }
+ if(op==Y_SAVE||op==Y_APPLY){
+  if(d->job!=(op==Y_SAVE?Y_PAPER_JOB:Y_FW_JOB)||d->pos!=d->size||n)return Y_STATE;
+  if(d->crc!=d->desired){abort_job(d);return Y_CRC;}
+  if(op==Y_APPLY){
+   if(!supply(s)){abort_job(d);return Y_POWER;}
+   if(d->port.finish(d->size,d->crc)){d->faults|=YF_OTA;abort_job(d);return Y_IMAGE;}
+   d->job=Y_IDLE;d->reboot=true;
+  }else{
+   if(ep_save(d->n,(enum ep_file)d->job_page,d->paper,EP_PAPER_BYTES)){
+    abort_job(d);d->faults|=YF_STORE;return Y_IO;
+   }
+   d->cards|=1u<<d->job_page;
+  }
+  abort_job(d);return Y_OK;
+ }
+ return Y_UNKNOWN;
+}
+
+static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,uint8_t *b,unsigned *len){
+ struct ep *s=d->s;
+ if((op==Y_INFO||op==Y_LOCATE||op==Y_ABORT)&&n)return Y_ARGUMENT;
+ if(op==Y_INFO){status(d,b);*len=YAAR_INFO;return Y_OK;}
+ if(d->reboot||d->released)return Y_BUSY;
+ if(op==Y_CLOCK){
+  if(n!=4||ep_get32(p)<1704067200u||ep_get32(p)>=4102444800u)return Y_ARGUMENT;
+  ep_clock(s,ep_get32(p));return y_rotate(d)<0?Y_IO:Y_OK;
+ }
+ if(op==Y_TEST){
+  if(n!=1||p[0]>4)return Y_ARGUMENT;
+  d->test=p[0];return Y_OK;
+ }
+ if(op==Y_BIND){
+  if(s->bound||s->count||n||s->io_fault)return Y_STATE;
+  memcpy(d->salt,d->nonce,16);s->bound=true;d->last_slot=UINT32_MAX;
+  if(y_persist(d)){s->bound=false;wipe(d->salt,16);return Y_IO;}
+  return y_rotate(d)<0?Y_IO:Y_OK;
+ }
+ if(!s->bound)return Y_STATE;
+ if(op==Y_ABORT||op==Y_PAPER||op==Y_PUT||op==Y_SAVE||op==Y_UPGRADE||op==Y_SEND||op==Y_APPLY)
+  return transfer(d,(uint8_t)op,p,n,b,len);
+ if(d->job!=Y_IDLE)return Y_BUSY;
+ switch(op){
+ case Y_CONFIG:{
+  struct ep_config old=s->pending,next;
+  if(n!=11||!decode(&next,p)||!ep_configure(s,&next))return Y_ARGUMENT;
+  if(y_persist(d)){s->pending=old;return Y_IO;}
+  return Y_OK;
+ }
+ case Y_LOCATE:ep_locate(s);return Y_OK;
+ case Y_TIMER:
+  if(n!=1||p[0]>180)return Y_ARGUMENT;
+  ep_timer(s,p[0]);return Y_OK;
+ case Y_CALL:
+  if(n!=1||p[0]<EP_CALL||p[0]>EP_WAIT||s->pending.mode!=EP_TEAM||!s->pending.team)return Y_ARGUMENT;
+  d->send_after=p[0];return Y_OK;
+ case Y_READ:{
+  if(n!=3||!p[2]||p[2]>10)return Y_ARGUMENT;
+  unsigned i=ep_get16(p);
+  if(i>=s->count)return Y_ARGUMENT;
+  unsigned total=p[2]<s->count-i?p[2]:s->count-i;
+  *len=total*20;memcpy(b,s->records+i,*len);return Y_OK;
+ }
+ case Y_ACK:
+  if(n!=10||!s->count)return Y_ARGUMENT;
+  if(ep_get32(p)!=s->generation||ep_get16(p+4)!=s->count||ep_get32(p+6)!=ep_digest(s))
+    return Y_CONFLICT;
+  if(!ep_commit(s,s->generation,s->count,ep_get32(p+6)))return Y_IO;
+  return Y_OK;
+ case Y_RELEASE:{
+  if(n!=4||memcmp(p,"DROP",4)||s->count||s->io_fault||d->screen==Y_DRAWING)return Y_CONFLICT;
+  if(ep_forget(d->n,EP_CARD0)||ep_forget(d->n,EP_CARD1))return Y_IO;
+  d->cards=d->panel=d->send_after=0;d->screen=Y_NONE;s->page=0;
+  struct ep_config old=s->pending;uint8_t salt[16];memcpy(salt,d->salt,16);
+  s->bound=false;wipe(d->salt,16);
+  s->pending=(struct ep_config){EP_BEACON,EP_HEART,90,EP_HAPTIC|EP_REDUCE_FLASH,0,0,0,25,0};
+  if(y_persist(d)){s->bound=true;s->pending=old;memcpy(d->salt,salt,16);return Y_IO;}
+  ep_timer(s,0);d->last_slot=UINT32_MAX;d->released=true;
+  if(ep_retire_previous(d->n,EP_SETTINGS)){d->faults|=YF_STORE;return Y_IO;}
+  return Y_OK;
+ }
+ case Y_SHOW:{
+  if(n!=1||p[0]>1)return Y_ARGUMENT;
+  if(!d->panel||!(d->cards&(1<<p[0]))||d->screen==Y_DRAWING)return Y_STATE;
+  uint8_t prev=s->page;s->page=p[0];
+  if(y_persist(d)){s->page=prev;return Y_IO;}
+  d->screen=Y_WAITING;s->actions|=EP_W_PAGE;return Y_OK;
+ }
+ case Y_PANEL:{
+  if(n!=1||p[0]>1||d->screen==Y_DRAWING)return Y_ARGUMENT;
+  uint8_t prev=d->panel;d->panel=p[0];
+  if(y_persist(d)){d->panel=prev;return Y_IO;}
+  if(!d->panel)d->screen=Y_NONE;
+  return Y_OK;
+ }
+ case Y_ERASE:
+  if(n!=1||p[0]>1||d->screen==Y_DRAWING)return Y_ARGUMENT;
+  if(ep_forget(d->n,(enum ep_file)p[0]))return Y_IO;
+  d->cards&=~(1<<p[0]);return Y_OK;
+ case Y_PAGE_READ:{
+  if(n!=3||p[0]>1)return Y_ARGUMENT;
+  unsigned offset=ep_get16(p+1);
+  if(offset>=EP_PAPER_BYTES)return Y_ARGUMENT;
+  const uint8_t *img=ep_load(d->n,(enum ep_file)p[0],EP_PAPER_BYTES);
+  if(!img)return Y_STATE;
+  *len=EP_PAPER_BYTES-offset>200?200:EP_PAPER_BYTES-offset;
+  memcpy(b,img+offset,*len);return Y_OK;
+ }
+ default:return Y_UNKNOWN;
+ }
+}
+size_t y_handle(struct y_device *d,const uint8_t *data,size_t n,uint8_t out[YAAR_TX]){
+ out[0]=0xe0;out[1]=Y_ACCESS;
+ if(!d->ready||d->closed||!d->s->connected||d->seq==UINT32_MAX)return 2;
+ uint8_t digest[32];
+ const size_t tail=d->authenticated?8u:16u;
+ if(n>YAAR_RX||n<=tail||(!d->authenticated&&(n!=17||data[0]!=Y_AUTH))||
+    tag(d,1,data,n-tail,digest)||!same(digest,data+n-tail,tail)){
+  if(++d->attempts>=3)d->closed=true;
+  wipe(digest,sizeof digest);return 2;
+ }
+ unsigned len=0;
+ out[0]=data[0];ep_put32(out+2,d->seq);
+ if(!d->authenticated){d->authenticated=true;out[1]=Y_OK;}
+ else out[1]=(uint8_t)dispatch(d,data[0],data+1,(unsigned)(n-tail-1),out+6,&len);
+ if(len>YAAR_TX-22||tag(d,2,out,len+6,digest)){
+  d->closed=true;out[0]=0xe0;out[1]=Y_IO;wipe(digest,sizeof digest);return 2;
+ }
+ memcpy(out+len+6,digest,16);wipe(digest,sizeof digest);
+ d->seq++;
+ return len+22;
+}

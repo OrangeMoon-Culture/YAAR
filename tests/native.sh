@@ -7,3 +7,7 @@ gcc "${flags[@]}" firmware/core/echo.c firmware/core/lights.c tests/core.c -o .w
 .work/test/core | tee verification/core.txt
 gcc "${flags[@]}" firmware/core/echo.c firmware/core/nvm.c tests/nvm.c -o .work/test/nvm
 .work/test/nvm | tee verification/flash.txt
+gcc -fPIC -shared -std=c11 -g -O1 -fsanitize=undefined -fno-sanitize-recover=all -Wall -Wextra -Werror \
+ -Ifirmware/core firmware/core/echo.c firmware/core/nvm.c firmware/core/link.c tests/session_fixture.c -o .work/test/session.so
+python3 -m unittest -v tests.test_link 2>&1 | tee .work/test/link.log
+sed -E 's/in [0-9.]+s//;s/[[:space:]]+$//' .work/test/link.log > verification/link.txt

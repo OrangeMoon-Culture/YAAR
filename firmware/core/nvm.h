@@ -25,5 +25,6 @@ int ep_mount(struct ep_log *,struct ep_nvm,struct ep *);
 int ep_purge_log(struct ep_log *);
 int ep_save(struct ep_nvm *,enum ep_file,const void *,size_t);
 const uint8_t *ep_load(const struct ep_nvm *,enum ep_file,size_t);
+int ep_retire_previous(struct ep_nvm *,enum ep_file);
 int ep_forget(struct ep_nvm *,enum ep_file);
 #endif

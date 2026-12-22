@@ -1,0 +1,286 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import base64
+import json
+import hmac
+from client.archive import save_offline
+from client.ble import Transport
+import hashlib
+import random
+import unittest
+from client.protocol import Session, Config, ProtocolError, DeviceError, Op, crc, eid, records, u32
+from tests.board_fixture import Board, KEY
+
+NOW = 1_800_000_006
+
+
+class TestLink(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.b = Board()
+        self.s = self.b.connect()
+
+    async def owner(self):
+        self.assertFalse((await self.s.login(NOW)).bound)
+        await self.s.call(Op.BIND)
+        self.assertTrue((await self.s.info()).bound)
+
+    async def rejects(self, op, body, code):
+        with self.assertRaises(DeviceError) as ctx:
+            await self.s.call(op, body)
+        self.assertEqual(ctx.exception.code, code)
+
+    async def test_handshake(self):
+        await self.owner()
+        self.assertEqual(
+            self.b.frames[0].hex(),
+            "01"
+            + hmac.digest(
+                KEY, b"YA\x01\x01\x01" + bytes(range(12)) + u32(1) + u32(0) + b"\x01", "sha256"
+            )[:16].hex(),
+        )
+        self.assertEqual((await self.s.info()).config, Config())
+        for _ in range(3):
+            self.assertEqual(self.b.request(self.b.frames[0]), b"\xe0\x02")
+        self.assertTrue(self.b.hw.fixture_closed())
+        with self.assertRaises(ProtocolError):
+            await self.s.info()
+        self.b.close()
+        self.s = self.b.connect()
+        self.assertEqual(self.b.request(self.b.frames[0]), b"\xe0\x02")
+        self.assertTrue((await self.s.login(NOW)).bound)
+        self.b.close()
+        with self.assertRaises(ProtocolError):
+            await Session(self.b.open(), KEY[::-1], self.b.exchange).login(NOW)
+        with self.assertRaises(ValueError):
+            Session(self.b.open(), bytes(16), self.b.exchange)
+
+    async def test_interrupted_reply(self):
+        await self.owner()
+        for cut in ("truncate", "changed", "stale", "lost"):
+            self.b.close()
+            s = self.b.connect()
+            await s.login(NOW)
+
+            async def interrupt(frame):
+                reply = self.b.request(frame)
+                if cut == "truncate":
+                    return reply[:22]
+                if cut == "changed":
+                    return reply[:9] + bytes([reply[9] ^ 1]) + reply[10:]
+                if cut == "stale":
+                    return stale
+                raise TimeoutError
+
+            stale = await self.b.exchange(bytes(17))
+            s._exchange = interrupt
+            with self.assertRaises((ProtocolError, TimeoutError)):
+                await s.info()
+            before = len(self.b.frames)
+            with self.assertRaises(ProtocolError):
+                await s.info()
+            self.assertEqual(len(self.b.frames), before)
+
+    async def test_bind_and_restore(self):
+        await self.s.login(NOW)
+        await self.rejects(Op.CONFIG, Config().pack(), 4)
+        self.b.hw.fixture_fail(1)
+        await self.rejects(Op.BIND, b"", 6)
+        self.assertFalse((await self.s.info()).bound)
+        self.b.hw.fixture_fail(0)
+        await self.s.call(Op.BIND)
+        state = await self.s.info()
+        seed = self.s.seed(state)
+        self.assertEqual(eid(seed, NOW), state.identity)
+        self.assertNotIn("salt", state.public())
+        self.assertEqual(state.image_limit, 0x61000)
+        await self.s.call(Op.CLOCK, u32(NOW + 1800))
+        self.assertEqual((await self.s.info()).identity, eid(seed, NOW + 1800))
+        await self.rejects(Op.CLOCK, u32(0), 3)
+        await self.rejects(Op.BIND, b"", 4)
+        await self.rejects(Op.CONFIG, b"\x04" + Config().pack()[1:], 3)
+        await self.rejects(Op.CONFIG, b"\x05" + Config().pack()[1:], 3)
+        await self.rejects(Op.CONFIG, b"\xff" * 11, 3)
+        cfg = Config(mode=4, team=2468, options=22, topics=65, color=5, timer=40, brightness=244)
+        self.b.hw.fixture_fail(1)
+        await self.rejects(Op.CONFIG, cfg.pack(), 6)
+        self.assertEqual((await self.s.info()).config, state.config)
+        self.b.hw.fixture_fail(0)
+        await self.s.call(Op.CONFIG, cfg.pack())
+        self.assertEqual(self.b.hw.fixture_mode(), 1)
+        self.assertEqual((await self.s.info()).config, cfg)
+        await self.s.call(Op.CALL, b"\x03")
+        self.b.close()
+        self.assertEqual(self.b.hw.fixture_mode(), 4)
+        self.b.boot()
+        self.s = self.b.connect()
+        state = await self.s.login(NOW + 1850)
+        self.assertEqual(state.config, cfg)
+        self.assertEqual(eid(seed, NOW + 1850), state.identity)
+        await self.s.call(Op.RELEASE, b"DROP")
+        await self.rejects(Op.BIND, b"", 9)
+        self.b.close()
+        self.b.boot()
+        self.s = self.b.connect()
+        await self.owner()
+        self.assertNotEqual(seed, self.s.seed(await self.s.info()))
+
+    async def test_durable_ack(self):
+        await self.owner()
+        self.b.close()
+        for i in range(28):
+            self.b.hw.fixture_event(3000 * i)
+        self.b.boot()
+        self.s = self.b.connect()
+        snap = await self.s.login(NOW + 100)
+        self.assertEqual(snap.count, 28)
+        await self.rejects(Op.RELEASE, b"DROP", 5)
+        for pos in (0, 4, 6):
+            stale = bytearray(snap.snapshot)
+            stale[pos] ^= 1
+            await self.rejects(Op.ACK, bytes(stale), 5)
+        info, raw = await self.s.download()
+        self.assertEqual(crc(raw), info.digest)
+        self.assertEqual([r["epoch"] for r in records(raw)], list(range(NOW, NOW + 84, 3)))
+        log = {}
+
+        async def save(batch):
+            data = base64.b64decode(batch["data"])
+            receipt = {k: batch[k] for k in ("unit", "generation", "count", "crc")}
+            receipt["sha256"] = hashlib.sha256(data).hexdigest()
+            log[(batch["unit"], batch["generation"])] = data
+            return receipt
+
+        async def bad_receipt(batch):
+            return {**await save(batch), "count": 0}
+
+        with self.assertRaises(ProtocolError):
+            await self.s.sync(bad_receipt)
+        self.b.close()
+        self.b.boot()
+        self.s = self.b.connect()
+        self.assertEqual((await self.s.login(NOW + 200)).snapshot, snap.snapshot)
+        self.b.hw.fixture_fail(1)
+        with self.assertRaises(DeviceError):
+            await self.s.sync(save)
+        self.assertEqual((await self.s.info()).count, 28)
+        self.b.hw.fixture_fail(0)
+        self.assertEqual(await self.s.sync(save), 28)
+        self.assertEqual(len(log), 1)
+        self.assertEqual(await self.s.sync(save), 0)
+        self.b.close()
+        self.b.boot()
+        self.s = self.b.connect()
+        state = await self.s.login(NOW + 300)
+        self.assertEqual((state.generation, state.count), (snap.generation + 1, 0))
+
+    async def test_offline_copy_and_safe_retry(self):
+        await self.owner()
+        self.b.close()
+        self.b.hw.fixture_event(9000)
+        self.s = self.b.connect()
+        await self.s.login(NOW + 12)
+        with TemporaryDirectory() as folder:
+
+            async def persist(batch):
+                return save_offline(batch, Path(folder))
+
+            self.assertEqual(await self.s.sync(persist, clear=False), 1)
+            self.assertEqual((await self.s.info()).count, 1)
+            self.assertEqual(await self.s.sync(persist, clear=False), 1)
+            [path] = Path(folder).iterdir()
+            body = path.read_bytes()
+            self.assertEqual(json.loads(body)["rows"][0]["epoch"], NOW + 9)
+            path.write_bytes(body[:100])
+            with self.assertRaises(OSError):
+                await self.s.sync(persist)
+            self.assertEqual((await self.s.info()).count, 1)
+            path.write_bytes(body)
+            self.assertEqual(await self.s.sync(persist), 1)
+            self.assertEqual((await self.s.info()).count, 0)
+
+    async def test_busy_att(self):
+        b = self.b
+
+        class Radio:
+            async def write_gatt_char(self, char, frame, response):
+                assert response
+                self.wait = True
+                self.result = b.request(bytes(frame))
+
+            async def read_gatt_char(self, char, use_cached):
+                assert not use_cached
+                if self.wait:
+                    self.wait = False
+                    return b"\0"
+                return self.result
+
+        self.s._exchange = Transport(Radio(), object()).exchange
+        await self.owner()
+        self.assertEqual(len(b.frames), 5)
+
+    async def test_two_cards_and_minimum_mtu(self):
+        await self.owner()
+        a = random.Random(42).randbytes(5000)
+        b = bytes(i ^ 255 for i in a)
+        await self.s.put_card(0, a)
+        self.assertLessEqual(max(map(len, self.b.frames)), 20)
+        await self.rejects(Op.SHOW, b"\0", 4)
+        await self.s.call(Op.PANEL, b"\x01")
+        await self.s.call(Op.SHOW, b"\0")
+        self.assertEqual((await self.s.info()).screen, 1)
+        await self.s.call(Op.PAPER, b"\0" + u32(crc(b)))
+        await self.s.call(Op.PUT, a[:11])
+        await self.rejects(Op.CONFIG, Config().pack(), 9)
+        await self.rejects(Op.SAVE, b"", 4)
+        self.b.close()
+        self.b.boot()
+        self.s = self.b.connect(write_size=244)
+        self.assertEqual((await self.s.login(NOW)).cards, 9)
+        self.assertEqual(await self.s.get_card(0), a)
+        await self.s.put_card(1, b)
+        self.assertEqual(max(map(len, self.b.frames)), 244)
+        await self.s.call(Op.PAPER, b"\0" + u32(crc(b)))
+        await self.s._send(Op.PUT, a)
+        await self.rejects(Op.SAVE, b"", 8)
+        self.assertEqual(await self.s.get_card(0), a)
+        self.assertEqual(await self.s.get_card(1), b)
+        await self.s.call(Op.ERASE, b"\x01")
+        self.assertEqual((await self.s.info()).cards, 9)
+        await self.s.call(Op.RELEASE, b"DROP")
+        self.b.close()
+        self.b.boot()
+        self.s = self.b.connect()
+        await self.owner()
+        self.assertEqual((await self.s.info()).cards, 0)
+        await self.rejects(Op.PAGE_READ, bytes(3), 4)
+
+    async def test_upgrade_transport(self):
+        self.b = Board(2)
+        self.s = self.b.connect(write_size=244)
+        await self.owner()
+        img = u32(0x96F3B83D) + random.Random(77).randbytes(8099)
+        meta = b"\x02" + u32(len(img)) + u32(crc(img))
+        with self.assertRaises(ValueError):
+            await self.s.update("AK50", img)
+        await self.rejects(Op.UPGRADE, b"\x01" + meta[1:], 3)
+        await self.rejects(Op.UPGRADE, b"\x02" + u32(0x61001) + meta[-4:], 10)
+        self.b.hw.fixture_battery(3670)
+        await self.rejects(Op.UPGRADE, meta, 7)
+        self.b.hw.fixture_battery(3850)
+        await self.s.call(Op.UPGRADE, meta)
+        await self.s.call(Op.SEND, img[:100])
+        await self.rejects(Op.APPLY, b"", 4)
+        self.assertEqual((await self.s.info()).progress, 100)
+        self.b.hw.fixture_battery(3410)
+        await self.rejects(Op.SEND, img[:100], 7)
+        self.assertFalse((await self.s.info()).job)
+        self.b.hw.fixture_battery(3850)
+        await self.s.call(Op.UPGRADE, meta)
+        await self.s.call(Op.ABORT)
+        await self.rejects(Op.APPLY, b"", 4)
+        await self.s.call(Op.UPGRADE, meta)
+        await self.s._send(Op.SEND, img[::-1])
+        await self.rejects(Op.APPLY, b"", 8)
+        await self.s.update("EF47", img)
+        self.assertTrue((await self.s.info()).flags & 128)
+        await self.rejects(Op.UPGRADE, meta, 9)

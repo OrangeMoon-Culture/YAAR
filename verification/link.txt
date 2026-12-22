@@ -1,0 +1,13 @@
+test_bind_and_restore (tests.test_link.TestLink) ... ok
+test_busy_att (tests.test_link.TestLink) ... ok
+test_durable_ack (tests.test_link.TestLink) ... ok
+test_handshake (tests.test_link.TestLink) ... ok
+test_interrupted_reply (tests.test_link.TestLink) ... ok
+test_offline_copy_and_safe_retry (tests.test_link.TestLink) ... ok
+test_two_cards_and_minimum_mtu (tests.test_link.TestLink) ... ok
+test_upgrade_transport (tests.test_link.TestLink) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests
+
+OK

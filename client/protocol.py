@@ -1,0 +1,333 @@
+"""YAAR v1 central. An exchange writes once and awaits the stable, complete ATT read.
+
+If a reply is lost, abandon the session. A retry starts with a fresh challenge
+and a fresh snapshot, never an optimistic replay of a destructive command.
+"""
+from __future__ import annotations
+import base64
+import binascii
+from dataclasses import dataclass, asdict
+import hashlib
+import hmac
+import struct
+import time
+from enum import IntEnum
+
+SERVICE = "56934110-6497-4a4c-8f17-2d452fd4db7b"
+CONTROL = "56934111-6497-4a4c-8f17-2d452fd4db7b"
+MODELS = {1: "AK50", 2: "EF47"}
+MODES = ["暂停", "信标", "雷达", "同频", "组队", "灯塔"]
+KINDS = ["无效", "相遇", "贴贴", "队友", "灯塔", "书签", "计时"]
+ERRORS = [
+    "成功",
+    "命令不支持",
+    "凭据无效或会话过期",
+    "参数错误",
+    "当前状态不允许",
+    "批次已变化或尚有记录",
+    "读写失败",
+    "请先充电",
+    "校验错误",
+    "设备正忙",
+    "镜像不匹配",
+]
+
+
+class Op(IntEnum):
+    AUTH = 1
+    INFO = 2
+    CLOCK = 3
+    BIND = 4
+    CONFIG = 5
+    LOCATE = 6
+    TIMER = 7
+    CALL = 8
+    READ = 16
+    ACK = 17
+    RELEASE = 18
+    PAPER = 32
+    PUT = 33
+    SAVE = 34
+    SHOW = 35
+    PANEL = 36
+    ERASE = 37
+    PAGE_READ = 38
+    UPGRADE = 48
+    SEND = 49
+    APPLY = 50
+    ABORT = 51
+    TEST = 64
+
+
+class ProtocolError(Exception):
+    """Do not issue any more writes over this connection."""
+
+
+class DeviceError(Exception):
+    def __init__(self, op, code):
+        self.op, self.code = op, code
+        super().__init__(f"{op.name} / {ERRORS[code] if code<len(ERRORS) else code}")
+
+
+def u32(n):
+    return struct.pack("<I", n)
+
+
+def mac(key, data):
+    return hmac.digest(key, data, "sha256")
+
+
+def crc(data):
+    return binascii.crc32(data)
+
+
+def eid(seed, epoch):
+    return mac(seed, b"EID" + u32(epoch // 1800))[:6]
+
+
+def unit_id(seed):
+    return hashlib.sha256(b"YAAR1" + seed).hexdigest()[:24]
+
+
+@dataclass(frozen=True)
+class Config:
+    mode: int = 1
+    effect: int = 0
+    brightness: int = 90
+    options: int = 18
+    team: int = 0
+    topics: int = 0
+    color: int = 0
+    timer: int = 25
+    anchor: int = 0
+
+    def pack(self):
+        if (
+            not all(type(i) is int for i in asdict(self).values())
+            or self.mode not in range(6)
+            or self.effect not in range(3)
+            or not 1 <= self.brightness <= 255
+            or self.color not in range(8)
+            or not 0 <= self.team <= 9999
+            or (self.mode == 4 and not self.team)
+            or not 1 <= self.timer <= 180
+            or self.options not in range(256)
+            or self.topics not in range(256)
+            or not 0 <= self.anchor <= 65535
+            or (self.mode == 5 and not self.anchor)
+        ):
+            raise ValueError("检查模式、亮度、组号、灯塔编号和计时范围")
+        return struct.pack(
+            "<BBB HBBHH",
+            self.mode + 16 * self.effect,
+            self.brightness,
+            self.options,
+            self.team,
+            self.topics,
+            self.color,
+            self.timer,
+            self.anchor,
+        )
+
+    @classmethod
+    def unpack(cls, b):
+        return cls(b[0] & 15, b[0] >> 4, *struct.unpack("<BBHBBHH", b[1:]))
+
+
+@dataclass(frozen=True)
+class Info:
+    model: int
+    version: str
+    flags: int
+    mv: int
+    count: int
+    generation: int
+    digest: int
+    epoch: int
+    identity: bytes
+    salt: bytes
+    config: Config
+    cards: int
+    faults: int
+    timer_left_ms: int
+    image_limit: int
+    job: int
+    screen: int
+    progress: int
+    dropped: int
+
+    @classmethod
+    def unpack(cls, b):
+        if len(b) != 76 or b[0] != 1 or b[1] not in MODELS:
+            raise ProtocolError("状态版本或长度不匹配")
+        return cls(
+            b[1],
+            ".".join(map(str, b[2:5])),
+            *struct.unpack("<BHHIII6s16s", b[5:44]),
+            Config.unpack(b[44:55]),
+            *struct.unpack("<BHIIBBII", b[55:]),
+        )
+
+    @property
+    def bound(self):
+        return bool(self.flags & 1)
+
+    @property
+    def snapshot(self):
+        return struct.pack("<IHI", self.generation, self.count, self.digest)
+
+    def public(self):
+        obj = asdict(self)
+        for field in ("identity", "salt"):
+            del obj[field]
+        obj.update(
+            model=MODELS[self.model], connected=True, bound=self.bound, mode=MODES[self.config.mode]
+        )
+        return obj
+
+
+def records(data):
+    for mine, peer, stamp, db, kind, topic, aux in struct.iter_unpack("<6s6sIbBBB", data):
+        yield dict(
+            mine=mine.hex(),
+            peer=peer.hex(),
+            epoch=stamp or None,
+            rssi=db,
+            kind=kind,
+            topic=topic,
+            aux=aux,
+        )
+
+
+class Session:
+    def __init__(self, hello, key, exchange, write_size=20):
+        if len(hello) != 20 or hello[:2] != b"y\x01" or hello[2] not in MODELS or hello[3]:
+            raise ProtocolError("设备握手格式不符，请重新连接")
+        if len(key) != 16 or key in (bytes(16), b"\xff" * 16):
+            raise ValueError("需要随设备生成的 32 位十六进制归属码")
+        if write_size < 20:
+            raise ProtocolError("ATT 数据空间过小")
+        self.model = hello[2]
+        self._nonce = bytes(hello[4:])
+        if self._nonce in (bytes(16), b"\xff" * 16):
+            raise ProtocolError("挑战值无效")
+        self._key = key
+        self._seq = 0
+        self._exchange = exchange
+        self._max = min(write_size, 244) - 9
+        self._poisoned = False
+
+    def _tag(self, role, data):
+        return mac(
+            self._key, b"YA\x01" + bytes([self.model, role]) + self._nonce + u32(self._seq) + data
+        )
+
+    async def call(self, op, payload=b""):
+        if self._poisoned or (op == Op.AUTH) != (self._seq == 0):
+            raise ProtocolError("请求次序不符，请重新连接")
+        if len(payload) > self._max:
+            raise ValueError("写入超出协商的 ATT 长度")
+        frame = bytes([op]) + payload
+        req = frame + self._tag(1, frame)[: 16 if self._seq == 0 else 8]
+        self._poisoned = True
+        result = bytes(await self._exchange(req))
+        if result == b"\xe0\x02":
+            raise ProtocolError("归属码无效或会话过期，请重新连接")
+        if (
+            not 22 <= len(result) <= 244
+            or result[0] != op
+            or result[2:6] != u32(self._seq)
+            or not hmac.compare_digest(result[-16:], self._tag(2, result[:-16])[:16])
+        ):
+            raise ProtocolError("设备应答校验失败，请重新连接后核对状态")
+        self._poisoned = False
+        self._seq += 1
+        if result[1]:
+            raise DeviceError(op, result[1])
+        return result[6:-16]
+
+    async def login(self, epoch=None):
+        await self.call(Op.AUTH)
+        if epoch is not False:
+            await self.call(Op.CLOCK, u32(int(time.time()) if epoch is None else epoch))
+        return await self.info()
+
+    async def info(self):
+        state = Info.unpack(await self.call(Op.INFO))
+        if state.model != self.model or state.count > 1536:
+            raise ProtocolError("状态损坏")
+        return state
+
+    def seed(self, state):
+        if not state.bound or state.model != self.model or state.salt == bytes(16):
+            raise ValueError("设备未绑定")
+        return mac(self._key, b"SEED" + state.salt)
+
+    async def download(self):
+        state = await self.info()
+        raw = bytearray()
+        for i in range(0, state.count, 10):
+            block = await self.call(Op.READ, struct.pack("<HB", i, 10))
+            if len(block) != 20 * min(10, state.count - i):
+                raise ProtocolError("记录不完整，设备仍保留原记录")
+            raw.extend(block)
+        if crc(raw) != state.digest:
+            raise ProtocolError("记录校验失败，设备仍保留原记录")
+        return state, bytes(raw)
+
+    async def sync(self, persist, *, clear=True):
+        state, raw = await self.download()
+        if not state.count:
+            return 0
+        batch = dict(
+            unit=unit_id(self.seed(state)),
+            generation=state.generation,
+            count=state.count,
+            crc=state.digest,
+            data=base64.b64encode(raw).decode(),
+        )
+        expected = {k: batch[k] for k in ("unit", "generation", "count", "crc")}
+        expected["sha256"] = hashlib.sha256(raw).hexdigest()
+        if await persist(batch) != expected:
+            raise ProtocolError("保存回执不符，设备保留原记录")
+        if clear:
+            await self.call(Op.ACK, state.snapshot)
+        return state.count
+
+    async def _send(self, op, data, notify=None):
+        for at in range(0, len(data), self._max):
+            block = data[at : at + self._max]
+            new = at + len(block)
+            if await self.call(op, block) != u32(new):
+                raise ProtocolError("写入位置不匹配")
+            if notify:
+                notify(new, len(data))
+
+    async def put_card(self, page, data, notify=None):
+        if len(data) != 5000 or page not in (0, 1):
+            raise ValueError("图片须为 200 × 200 单色点阵")
+        await self.call(Op.PAPER, bytes([page]) + u32(crc(data)))
+        await self._send(Op.PUT, data, notify)
+        await self.call(Op.SAVE)
+        if await self.get_card(page) != data:
+            raise ProtocolError("回读图片与原图不一致")
+
+    async def get_card(self, page):
+        raw = bytearray()
+        for at in range(0, 5000, 200):
+            block = await self.call(Op.PAGE_READ, struct.pack("<BH", page, at))
+            if len(block) != 200:
+                raise ProtocolError("电子纸回读长度不符")
+            raw.extend(block)
+        return bytes(raw)
+
+    async def update(self, model, image, notify=None):
+        if (
+            model != MODELS[self.model]
+            or not 512 <= len(image) <= 0x61000
+            or image[:4] != u32(0x96F3B83D)
+        ):
+            raise ValueError("请检查目标板和签名镜像格式")
+        await self.call(Op.UPGRADE, struct.pack("<BII", self.model, len(image), crc(image)))
+        await self._send(Op.SEND, image, notify)
+        await self.call(Op.APPLY)

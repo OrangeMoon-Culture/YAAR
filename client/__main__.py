@@ -1,0 +1,131 @@
+"""Command line tool for local devices. No cloud service required."""
+import argparse
+import asyncio
+import getpass
+import hashlib
+import json
+import sys
+from pathlib import Path
+from dataclasses import replace
+from .archive import save_offline
+from .ble import scan, connection
+from .protocol import Op, MODELS, MODES, Config, DeviceError, ProtocolError
+
+
+def parser():
+    p = argparse.ArgumentParser(description="YAAR 回声通行证调试与离线备份")
+    p.add_argument("--address", help="仅连接此次扫描中匹配的地址")
+    p.add_argument("--unit", type=Path, help="烧录工具输出的私密 owner.json，省略时隐藏输入归属码")
+    p.add_argument("--small", action="store_true", help="兼容 23 字节 MTU 的旧适配器")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    for cmd, desc in [
+        ("scan", "扫描"),
+        ("info", "电量、故障与设置"),
+        ("bind", "初次绑定"),
+        ("locate", "寻物灯"),
+        ("abort", "终止传输"),
+    ]:
+        sub.add_parser(cmd, help=desc)
+    config = sub.add_parser("config", help="修改指定的设置，断开后生效")
+    for field in Config.__dataclass_fields__:
+        config.add_argument(
+            "--" + field, type=int, help=str(dict(enumerate(MODES))) if field == "mode" else None
+        )
+    for cmd, values in [
+        ("timer", range(181)),
+        ("call", range(1, 5)),
+        ("panel", [0, 1]),
+        ("show", [0, 1]),
+        ("test", range(5)),
+    ]:
+        sub.add_parser(cmd).add_argument(
+            "value", type=int, choices=values, metavar=f"{values[0]}…{values[-1]}"
+        )
+    for cmd in ("read-card", "write-card"):
+        card = sub.add_parser(cmd)
+        card.add_argument("page", type=int, choices=[0, 1])
+        card.add_argument("bitmap", type=Path, help="200 × 200，行优先，最高位在左，1 为白，5000 字节")
+    for cmd in ("backup", "sync"):
+        s = sub.add_parser(cmd, help="校验后存到本地" + ("，同时确认并清空设备本批次" if cmd == "sync" else "，保留设备原记录"))
+        s.add_argument("folder", type=Path)
+    release = sub.add_parser("release", help="解除设备绑定并删除电子纸归档，请先清除屏上显示的私密内容")
+    release.add_argument("--confirm", choices=["DROP"], required=True)
+    ota = sub.add_parser("update", help="写入已签名的单板升级镜像，会重启")
+    ota.add_argument("manifest", type=Path)
+    return p
+
+
+def progress(n, total):
+    print(
+        f"\r{n:6d} / {total:6d} 字节  {100*n/total:5.1f}%", end="\n" if n == total else "", flush=True
+    )
+
+
+def image_from(path, expected):
+    manifest = json.loads(path.read_text("utf8"))
+    if manifest["model"] != expected:
+        raise ValueError("升级包与板型不符")
+    blob = (path.parent / "update.bin").read_bytes()
+    if hashlib.sha256(blob).hexdigest() != manifest["update_sha256"]:
+        raise ValueError("升级包与清单不符")
+    return blob
+
+
+async def execute(args):
+    if args.cmd == "scan":
+        devices = await scan()
+        for dev, adv in devices:
+            print(dev.address, adv.local_name or dev.name or "YAAR", adv.rssi, "dBm")
+        if not devices:
+            print("未发现设备，请短按右键后重试")
+        return
+    unit = json.loads(args.unit.read_text("utf8")) if args.unit else None
+    key = bytes.fromhex(unit["owner"] if unit else getpass.getpass("归属码（输入隐藏） "))
+    async with connection(key, args.address, args.small) as s:
+        if unit and unit["model"] != MODELS[s.model]:
+            raise ValueError("归属码文件与板型不匹配")
+        state = await s.login()
+        cmd = args.cmd
+        if cmd in ("bind", "locate", "abort"):
+            await s.call(Op[cmd.upper()])
+        elif cmd == "config":
+            values = {
+                k: v
+                for k, v in vars(args).items()
+                if k in Config.__dataclass_fields__ and v is not None
+            }
+            await s.call(Op.CONFIG, replace(state.config, **values).pack())
+        elif cmd in ("timer", "call", "panel", "show", "test"):
+            await s.call(Op[cmd.upper()], bytes([args.value]))
+        elif cmd == "release":
+            await s.call(Op.RELEASE, b"DROP")
+        elif cmd in ("sync", "backup"):
+
+            async def save(batch):
+                receipt = await asyncio.to_thread(save_offline, batch, args.folder)
+                print("已回读验证", receipt["count"], "条记录，批次摘要", receipt["sha256"])
+                return receipt
+
+            if not await s.sync(save, clear=(cmd == "sync")):
+                print("设备暂无新记录")
+            elif cmd == "backup":
+                print("原记录已保留")
+        elif cmd == "write-card":
+            await s.put_card(args.page, args.bitmap.read_bytes(), progress)
+        elif cmd == "read-card":
+            data = await s.get_card(args.page)
+            with args.bitmap.open("xb") as out:
+                out.write(data)
+        elif cmd == "update":
+            model = MODELS[s.model]
+            await s.update(model, image_from(args.manifest, model), progress)
+            print("已暂存镜像，重启后请再次连接核对版本和自检结果")
+            return
+        print(json.dumps((await s.info()).public(), ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    try:
+        asyncio.run(execute(parser().parse_args()))
+    except (ValueError, KeyError, OSError, DeviceError, ProtocolError, ImportError) as exc:
+        sys.exit(str(exc))

@@ -118,6 +118,13 @@ int ep_save(struct ep_nvm *n,enum ep_file f,const void *data,size_t len){
  if(erase(n,dst,span(f))||write_ok(n,dst+32,data,len))return -1;
  return finish(n,dst,r);
 }
+int ep_retire_previous(struct ep_nvm *n,enum ep_file f){
+ if((unsigned)f>EP_SETTINGS)return -1;
+ int current=active(n,f);
+ if(current<0)return -1;
+ uint32_t off=off_of(f);
+ return erase(n,off+((uint32_t)current==off?span(f):0),span(f));
+}
 int ep_forget(struct ep_nvm *n,enum ep_file f){
  if((unsigned)f>EP_SETTINGS)return -1;
  return erase(n,off_of(f),2*span(f));
