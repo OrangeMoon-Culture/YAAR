@@ -165,6 +165,7 @@ export function parseStatus(b) {
     cards: b[55] & 3,
     page: (b[55] >> 2) & 1,
     panel: !!(b[55] & 8),
+    ringColdLimited: !!(b[55] & 16),
     faults: get16(b, 56),
     timer: get32(b, 58),
     limit: get32(b, 62),
@@ -267,11 +268,12 @@ export async function verifyImage(model, version, manifest, image) {
   if (
     model !== manifest.model ||
     manifest.schema !== 1 ||
+    manifest.hardware !== 'C' ||
     image.length < 532 ||
     image.length > 0x61000 ||
     get32(image) !== 0x96f3b83d ||
     get16(image, 8) !== 512 ||
-    get16(image, 10) !== 12
+    get16(image, 10) !== 16
   )
     throw new Error('请核对签名镜像、板型和清单')
   const at = get32(image, 12) + 512
@@ -281,7 +283,7 @@ export async function verifyImage(model, version, manifest, image) {
   if (v.join('.') !== manifest.version || num(v) <= num(current))
     throw new Error('请使用高于当前版本的升级包')
   if (
-    !equal(image.slice(at, at + 12), join(u16(0x6908), u16(12), u16(0xa0), u16(4), utf8(model))) ||
+    !equal(image.slice(at, at + 16), join(u16(0x6908), u16(16), u16(0xa0), u16(8), utf8(model + 'REVC'))) ||
     image.length !== manifest.application_bytes ||
     hex(await sha256(image)) !== manifest.update_sha256
   )

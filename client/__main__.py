@@ -4,6 +4,7 @@ import asyncio
 import getpass
 import hashlib
 import json
+import struct
 import sys
 from pathlib import Path
 from dataclasses import replace
@@ -65,11 +66,29 @@ def progress(n, total):
     )
 
 
-def image_from(path, expected):
+def image_from(path, expected, current=None):
     manifest = json.loads(path.read_text("utf8"))
-    if manifest["model"] != expected:
-        raise ValueError("升级包与板型不符")
+    if (
+        manifest.get("schema") != 1
+        or manifest["model"] != expected
+        or manifest.get("hardware") != "C"
+        or expected not in MODELS.values()
+    ):
+        raise ValueError("升级包与板型或硬件修订号不符")
     blob = (path.parent / "update.bin").read_bytes()
+    if (
+        len(blob) != manifest["application_bytes"]
+        or not 532 <= len(blob) <= 0x61000
+        or struct.unpack_from("<IIHH", blob) != (0x96F3B83D, 0, 512, 16)
+    ):
+        raise ValueError("升级包长度或格式错误")
+    offset = 512 + struct.unpack_from("<I", blob, 12)[0]
+    tag = struct.pack("<HHHH8s", 0x6908, 16, 0xA0, 8, (expected + "REVC").encode())
+    version = struct.unpack_from("<BBH", blob, 20)
+    if blob[offset : offset + 16] != tag or ".".join(map(str, version)) != manifest["version"]:
+        raise ValueError("固件硬件标记或版本不一致")
+    if current and version <= tuple(map(int, current.split("."))):
+        raise ValueError("需要比设备当前版本更新的签名包")
     if hashlib.sha256(blob).hexdigest() != manifest["update_sha256"]:
         raise ValueError("升级包与清单不符")
     return blob
@@ -135,7 +154,7 @@ async def execute(args):
                 out.write(data)
         elif cmd == "update":
             model = MODELS[s.model]
-            await s.update(model, image_from(args.manifest, model), progress)
+            await s.update(model, image_from(args.manifest, model, state.version), progress)
             print("已暂存镜像，重启后请再次连接核对版本和自检结果")
             return
         print(json.dumps((await s.info()).public(), ensure_ascii=False, indent=2))

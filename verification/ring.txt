@@ -1,0 +1,1 @@
+PASS 17731 assertions: PG qualification (64 traces), cached frames, startup voltage, wrap, reset and injected I2C/GPIO faults

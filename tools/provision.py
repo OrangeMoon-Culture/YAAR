@@ -37,7 +37,10 @@ def validate(folder):
     meta = json.loads((folder / "manifest.json").read_text("utf8"))
     model = meta["model"]
     check(
-        model in MODELS and meta["schema"] == 1 and meta["provisioned"] is False,
+        model in MODELS
+        and meta["schema"] == 1
+        and meta["provisioned"] is False
+        and meta.get("hardware") == "C",
         "wrong factory manifest",
     )
     payload = (folder / "update.bin").read_bytes()
@@ -48,7 +51,7 @@ def validate(folder):
     check(len(public) == 91 and 512 < len(payload) <= 0x61000, "size out of range")
     check(len(payload) == meta["application_bytes"], "image size mismatch")
     check(
-        struct.unpack_from("<IIHH", payload) == (0x96F3B83D, 0, 512, 12),
+        struct.unpack_from("<IIHH", payload) == (0x96F3B83D, 0, 512, 16),
         "not a supported signed image",
     )
     app_len = struct.unpack_from("<I", payload, 12)[0]
@@ -58,10 +61,11 @@ def validate(folder):
     )
     tag = 512 + app_len
     check(
-        payload[tag : tag + 12] == struct.pack("<HHHH4s", 0x6908, 12, 0xA0, 4, model.encode()),
+        payload[tag : tag + 16]
+        == struct.pack("<HHHH8s", 0x6908, 16, 0xA0, 8, (model + "REVC").encode()),
         "wrong model tag",
     )
-    end = tag + 12
+    end = tag + 16
     magic, total = struct.unpack_from("<HH", payload, end)
     check(magic == 0x6907 and total == len(payload) - end, "truncated metadata")
     tlvs = {}

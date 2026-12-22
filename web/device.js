@@ -127,6 +127,9 @@ export class Bench {
   power(i, mv, usb = false, thermal = true) {
     this.x.power(i, mv, usb ? (thermal ? 1 : 2) : 0)
   }
+  rail(fault = 0, i = 0) {
+    if (!this.x.rail(i, fault)) throw new Error('请先断开模拟挂件，并检查故障类型')
+  }
   inject(percent, rate, fault = 0) {
     if (!this.x.inject(Math.round(percent * 256), rate, fault)) throw new Error('电量计模拟参数超出范围')
   }
@@ -149,7 +152,7 @@ export class Bench {
     this.x.press(i, code)
   }
   state(i = 0) {
-    const v = this.view(this.x.state(i), 65)
+    const v = this.view(this.x.state(i), 72)
     return {
       pixels: v.slice(0, 30),
       indicator: v[30],
@@ -183,6 +186,11 @@ export class Bench {
       timer: v[62],
       restricted: v[63],
       conserve: v[64],
+      lampReason: v[65],
+      railActive: !!v[66],
+      railFault: v[67],
+      starts: get16(v, 68),
+      frames: get16(v, 70),
     }
   }
   transport(small = false) {

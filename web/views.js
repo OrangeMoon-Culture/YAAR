@@ -63,6 +63,7 @@ const ftitles = [
   '看门狗',
   '时钟',
   '硬件保护',
+  '灯环电源未就绪',
 ]
 const msgTypes = {
   request: '想加你为好友',
@@ -227,7 +228,9 @@ export function preflight(d) {
         : !s.mv
           ? '等待读数'
           : s.mv < 3650
-            ? '建议出门前补电'
+            ? s.ringColdLimited
+              ? '灯环暂停启动，充至 3.65 V 后恢复'
+              : '建议出门前补电'
             : s.mv > 4280
               ? '电压超出预期'
               : '当前 ' + (s.mv / 1000).toFixed(2) + ' V',

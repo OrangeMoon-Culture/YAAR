@@ -1,5 +1,5 @@
-Node v24.11.1 / WASM f14fc032dcec631662d7a2b34e4789eea97c53dc8ea510b5ac17a90b0f95077b
-Firmware 1.1.0
+Node v24.11.1 / WASM af853975fadb8b3745f61383dd8a6b5653698101a6fc0b6d5deeed1e359421fc
+Firmware 1.2.0
 ok 1 - wire primitives and ownership QR match the factory encoding
 ok 2 - AK50 · handshake, applied on close, durable configuration, 20-byte transport
 ok 3 - AK50 · two-way intent, per-peer deduplication, bad receipt, reset, durable clear
@@ -20,10 +20,11 @@ ok 17 - offline backup, altered metadata, stale receipts and retry with expanded
 ok 18 - write failure leaves the device journal alone
 ok 19 - display frame is exactly 200×200, MSB first, white=1, transparent=white
 ok 20 - day review respects date, bookmarks, time gaps and poster minimisation
-ok 21 - bench presets: crowded approach then separate third badge, three hops and isolated guard
-ok 22 - import PC and browser backups, strip unknown fields, reject wrong receipt
-ok 23 - Both models mirror the front-view assembly coordinates into the acrylic view
-# tests 23
-# pass 23
+ok 21 - rail loss blanks the LP output, records a bookmark and reports failures after recovery
+ok 22 - bench presets: crowded approach then separate third badge, three hops and isolated guard
+ok 23 - import PC and browser backups, strip unknown fields, reject wrong receipt
+ok 24 - Both models mirror the front-view assembly coordinates into the acrylic view
+# tests 24
+# pass 24
 # fail 0
 # skipped 0

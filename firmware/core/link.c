@@ -1,4 +1,5 @@
 #include "link.h"
+#include "ring.h"
 #include <string.h>
 
 static int uniform(const uint8_t *p,size_t n,uint8_t a){
@@ -111,7 +112,7 @@ static void status(struct y_device *d,uint8_t *b){
  ep_put16(b+6,s->battery);ep_put16(b+8,s->count);ep_put32(b+10,s->generation);
  ep_put32(b+14,ep_digest(s));ep_put32(b+18,ep_time(s));memcpy(b+22,s->id,6);
  memcpy(b+28,d->salt,16);encode(b+44,&s->pending);
- b[55]=d->cards|(s->page<<2)|(d->panel<<3);
+ b[55]=d->cards|(s->page<<2)|(d->panel<<3)|((!ep_high_load(s)||s->battery<Y_RING_MIN_MV)<<4);
  ep_put16(b+56,d->faults);
  uint32_t elapsed=s->now-s->timer_at;
  if(s->timer_on&&s->timer_ms>elapsed)ep_put32(b+58,s->timer_ms-elapsed);
@@ -181,7 +182,7 @@ static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,u
  }
  if(op==Y_TEST){
   if(n!=1||p[0]>4)return Y_ARGUMENT;
-  if(p[0]&&!ep_high_load(s))return Y_POWER;
+  if(p[0]&&(!ep_high_load(s)||(p[0]<=3&&s->battery<Y_RING_MIN_MV)))return Y_POWER;
   d->test=p[0];d->test_at=s->now;return Y_OK;
  }
  if(op==Y_BIND){

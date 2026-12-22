@@ -101,7 +101,8 @@ void paper_poll(void){
  if(!panel_can_refresh(&panel,now)||badge.job||pass.tone||pass.armed||pass.confirmed||pass.locating)return;
  if(!ep_high_load(&pass)||pass.battery<3750){badge.screen=Y_NEED_POWER;return;}
  const uint8_t *page=ep_load(badge.n,(enum ep_file)selected,EP_PAPER_BYTES);
- lights_off();guard_haptic(false);
+ guard_haptic(false);
+ if(!lights_off()){badge.screen=Y_NEED_POWER;return;}
  if(!page||panel_start(&panel,now,page)){fail();return;}
  badge.screen=Y_DRAWING;
 }

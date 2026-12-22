@@ -66,10 +66,11 @@ void io_render(struct ep_output *o){
  tx_power=!ep_high_load(&pass)||paper_busy()||badge.job==Y_FW_JOB;
  if(tx_power)o->motor=0;
  if(o->motor||tx_power){
-  lights_off();guard_haptic(o->motor!=0);
+  bool off=lights_off();
+  guard_haptic(off&&o->motor!=0);
  }else{
   guard_haptic(false);
-  if(lights_render(&o->pixel[0][0]))badge.faults|=YF_LED;
+  lights_render(&o->pixel[0][0]);
  }
 }
 uint32_t io_next_wait(void){

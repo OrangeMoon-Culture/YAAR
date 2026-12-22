@@ -43,11 +43,11 @@ def run(*cmd, cwd=ROOT):
 
 def signing(model, args):
     if args.keys:
-        key = args.keys.absolute() / (model + ".pem")
+        key = args.keys.absolute() / (model + "-revC.pem")
         if not key.is_file():
             raise SystemExit("No board signing key at " + str(key))
     elif args.dev:
-        key = WORK / "signing-dev" / (model + ".pem")
+        key = WORK / "signing-dev" / (model + "-revC.pem")
         key.parent.mkdir(exist_ok=True, parents=True)
         if not key.exists():
             run(PYTHON, imgtool, "keygen", "-k", key, "-t", "ecdsa-p256")
@@ -73,7 +73,7 @@ def configure(model, args, boot, key):
         text = (
             f'CONFIG_MCUBOOT_SIGNATURE_KEY_FILE="{key.as_posix()}"\n'
             f'CONFIG_MCUBOOT_IMGTOOL_SIGN_VERSION="{args.version}"\n'
-            f'CONFIG_MCUBOOT_EXTRA_IMGTOOL_ARGS="--custom-tlv 0xa0 {model}"\n'
+            f'CONFIG_MCUBOOT_EXTRA_IMGTOOL_ARGS="--custom-tlv 0xa0 {model}REVC"\n'
         )
         extra += [
             "-DEXTRA_CONF_FILE=" + conf.as_posix(),
@@ -121,14 +121,14 @@ def pack(model, args, key):
     require(512 < len(blob) <= 0x61000, "signed image will not fit")
     run(PYTHON, imgtool, "verify", "-k", key, app / "zephyr.signed.bin")
     require(struct.unpack_from("<I", blob)[0] == 0x96F3B83D, "unexpected MCUboot magic")
-    require(struct.unpack_from("<HH", blob, 8) == (512, 12), "invalid signed metadata")
+    require(struct.unpack_from("<HH", blob, 8) == (512, 16), "invalid signed metadata")
     require(
         tuple(map(int, args.version.split("."))) == struct.unpack_from("<BBH", blob, 20),
         "wrong version",
     )
     tail = 512 + struct.unpack_from("<I", blob, 12)[0]
     require(
-        blob[tail : tail + 12] == struct.pack("<HHHH", 0x6908, 12, 0xA0, 4) + model.encode(),
+        blob[tail : tail + 16] == struct.pack("<HHHH", 0x6908, 16, 0xA0, 8) + (model + "REVC").encode(),
         "model not covered by signature",
     )
     pub = bytes(
@@ -137,7 +137,7 @@ def pack(model, args, key):
     )
     raw = (boot / "zephyr.bin").read_bytes()
     require(
-        len(pub) == 91 and pub in raw and hashlib.sha256(pub).digest() in blob[tail + 12 :],
+        len(pub) == 91 and pub in raw and hashlib.sha256(pub).digest() in blob[tail + 16 :],
         "application key differs from MCUboot",
     )
     require(len(raw) <= 0x10000, "boot partition overflow")
@@ -153,6 +153,7 @@ def pack(model, args, key):
     meta = dict(
         schema=1,
         model=model,
+        hardware="C",
         version=args.version,
         provisioned=False,
         development_key=bool(args.dev),

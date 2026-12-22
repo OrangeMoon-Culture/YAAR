@@ -1,6 +1,7 @@
 #ifndef YAAR_BOARD_H
 #define YAAR_BOARD_H
 #include "link.h"
+#include "ring.h"
 #include "controls.h"
 #include <zephyr/kernel.h>
 #include <zephyr/drivers/gpio.h>
@@ -31,6 +32,7 @@ void guard_shutdown(void);
 int io_init(void);
 int power_init(void);
 void power_poll(void);
+int power_ring_mv(void);
 void io_keys(uint32_t now);
 void io_render(struct ep_output *output);
 uint32_t io_next_wait(void);
@@ -38,8 +40,8 @@ bool io_moving(uint32_t now);
 void io_off(void);
 struct y_bus instrument_bus(void);
 int lights_init(void);
-int lights_render(const uint8_t *rgb);
-void lights_off(void);
+void lights_render(const uint8_t *rgb);
+bool lights_off(void);
 bool motion_init(void);
 void motion_trigger(void);
 

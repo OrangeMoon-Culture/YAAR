@@ -7,14 +7,14 @@
 #include <zephyr/pm/device_runtime.h>
 #include <zephyr/sys/atomic.h>
 
-#define LP 0x30
 #define LIS 0x19
 static const struct device *const bus=DEVICE_DT_GET(DT_NODELABEL(i2c0));
-static const struct gpio_dt_spec light=PIN(light_en);
-static bool enabled,motion_good,light_ok;
-static uint32_t lit_at,last_fail;
-static atomic_t last_motion;
-static uint8_t prev[30];
+static const struct gpio_dt_spec light=PIN(light_en),pg=PIN(led_pg);
+static bool motion_good,light_ok;
+static atomic_t last_motion,monitoring,rail_lost;
+static struct gpio_callback pg_irq;
+static struct y_ring ring;
+BUILD_ASSERT(Y_COLOURS==EP_PIXELS*3);
 
 static int instrument_read(void *ctx,uint8_t address,uint8_t index,uint8_t *data,size_t n){
  ARG_UNUSED(ctx);
@@ -23,8 +23,8 @@ static int instrument_read(void *ctx,uint8_t address,uint8_t index,uint8_t *data
 }
 static int instrument_write(void *ctx,uint8_t address,uint8_t index,const uint8_t *data,size_t n){
  ARG_UNUSED(ctx);
- uint8_t payload[1+Y_RAM_SIZE]={index};
- if(!device_is_ready(bus)||!n||n>Y_RAM_SIZE)return -EIO;
+ uint8_t payload[1+Y_COLOURS]={index};
+ if(!device_is_ready(bus)||!n||n>(address==Y_LP?Y_COLOURS:Y_RAM_SIZE))return -EIO;
  memcpy(payload+1,data,n);
  return i2c_write(bus,payload,1+n,address);
 }
@@ -51,46 +51,67 @@ bool io_moving(uint32_t now){
  int32_t elapsed=(int32_t)(now-(uint32_t)atomic_get(&last_motion));
  return elapsed<120000;
 }
+static void power_lost(const struct device *dev,struct gpio_callback *cb,uint32_t flags){
+ ARG_UNUSED(dev);ARG_UNUSED(cb);ARG_UNUSED(flags);
+ /* A commanded shutdown disarms the callback first. For an unexpected drop,
+  * remove EN in interrupt context and leave diagnostics/I2C to the main loop. */
+ if(atomic_cas(&monitoring,1,0)){
+  atomic_set(&rail_lost,1);
+  (void)gpio_pin_set_dt(&light,0);
+  k_sem_give(&y_wake);
+ }
+}
+static int select_rail(void *ctx,enum y_switch mode){
+ ARG_UNUSED(ctx);
+ if(mode==Y_MONITOR){atomic_set(&monitoring,1);return 0;}
+ atomic_set(&monitoring,0);
+ if(mode==Y_ENABLE)atomic_set(&rail_lost,0);
+ return gpio_pin_set_dt(&light,mode==Y_ENABLE);
+}
+static int rail_state(void *ctx){
+ ARG_UNUSED(ctx);
+ return atomic_get(&rail_lost)?-EIO:gpio_pin_get_dt(&pg);
+}
+static int sample(void *ctx){ARG_UNUSED(ctx);return power_ring_mv();}
+static void pause_ms(void *ctx){ARG_UNUSED(ctx);k_msleep(1);}
 int lights_init(void){
  if(!gpio_is_ready_dt(&light)||gpio_pin_configure_dt(&light,GPIO_OUTPUT_INACTIVE)
     ||!device_is_ready(bus))return -EIO;
- if(pm_device_runtime_is_enabled(bus)==false)(void)pm_device_runtime_enable(bus);
+ if(!gpio_is_ready_dt(&pg)||gpio_pin_configure_dt(&pg,GPIO_INPUT))goto bad;
+ gpio_init_callback(&pg_irq,power_lost,BIT(pg.pin));
+ if(gpio_add_callback(pg.port,&pg_irq)||
+    gpio_pin_interrupt_configure_dt(&pg,GPIO_INT_EDGE_TO_INACTIVE))goto bad;
+ if(!pm_device_runtime_is_enabled(bus))(void)pm_device_runtime_enable(bus);
+ ring.io=(struct y_lamp_io){instrument_bus(),select_rail,rail_state,sample,pause_ms};
  light_ok=true;
  return 0;
-}
-void lights_off(void){
- if(light_ok)gpio_pin_set_dt(&light,0);
- memset(prev,0,sizeof prev);enabled=false;
-}
-int lights_render(const uint8_t *rgb){
- if(!light_ok)return -ENODEV;
- uint8_t payload[1+sizeof prev]={0x14}; /* OUT0_COLOR ... OUT29_COLOR */
- bool lit=false;
- for(unsigned i=0;i<sizeof prev;i++)lit=lit||rgb[i];
- uint32_t now=k_uptime_get_32();
- if(lit)lit_at=now;
- if(!lit&&(!enabled||now-lit_at>250)){
-  if(enabled)lights_off();
-  return 0;
- }
- if(!enabled){
-  if(last_fail&&now-last_fail<3000)return -EAGAIN;
-  if(gpio_pin_set_dt(&light,1))goto fail;
-  k_msleep(3);
-  /* Enable, linear scale, power save, auto increment, PWM dithering.
-   * Per-pixel brightness registers default to 0xff after EN rises. */
-  if(!reg(LP,0,0x40)||!reg(LP,1,0x1c))goto fail;
-  uint8_t check;
-  if(i2c_reg_read_byte(bus,LP,1,&check)||check!=0x1c)goto fail;
-  enabled=true;
- }
- if(!memcmp(rgb,prev,sizeof prev))return 0;
- memcpy(payload+1,rgb,sizeof prev);
- if(i2c_write(bus,payload,sizeof payload,LP))goto fail;
- memcpy(prev,rgb,sizeof prev);
- return 0;
-fail:
- last_fail=now;
- lights_off();
+bad:
+ badge.faults|=YF_LED_RAIL;
  return -EIO;
+}
+static void report_rail(void){
+ if(atomic_get(&rail_lost)){
+  badge.faults|=YF_LED_RAIL;
+  /* A forced blank, including by a haptic pulse, must retain retry backoff. */
+  ring.failed=k_uptime_get_32();
+  ring.retry=true;
+ }
+}
+bool lights_off(void){
+ if(!light_ok)return true;
+ bool ok=y_ring_off(&ring)==Y_LAMP_OK;
+ if(!ok)badge.faults|=YF_LED_RAIL;
+ report_rail();
+ if(ok)atomic_set(&rail_lost,0);
+ return ok;
+}
+void lights_render(const uint8_t *rgb){
+ if(!light_ok)return;
+ enum y_lamp_result result=y_ring_render(&ring,k_uptime_get_32(),rgb);
+ if(result==Y_LAMP_RAIL)badge.faults|=YF_LED_RAIL;
+ if(result==Y_LAMP_BUS)badge.faults|=YF_LED;
+ if(!ring.active&&!ring.uncertain){
+  report_rail();
+  atomic_set(&rail_lost,0);
+ }
 }

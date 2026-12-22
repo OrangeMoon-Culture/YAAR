@@ -1,6 +1,6 @@
 /dts-v1/;
 #include "pass.dtsi"
 / {
-    model = "YAAR AK50 Rev B";
+    model = "YAAR AK50 Rev C";
     compatible = "yaar,ak50";
 };

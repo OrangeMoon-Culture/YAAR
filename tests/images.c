@@ -34,13 +34,13 @@ static int send(unsigned n,unsigned model,unsigned step,unsigned error){
 /* A synthetic compatibility envelope, never a bootable or signed image. */
 static void fake(uint8_t *p,unsigned n,unsigned revision){
  memset(p,0,n);
- ep_put32(p,0x96f3b83d);ep_put16(p+8,Y_HEADER);ep_put16(p+10,12);
- ep_put32(p+12,n-Y_HEADER-12-150);p[20]=1;ep_put16(p+22,revision);
+ ep_put32(p,0x96f3b83d);ep_put16(p+8,Y_HEADER);ep_put16(p+10,16);
+ ep_put32(p+12,n-Y_HEADER-16-150);p[20]=1;ep_put16(p+22,revision);
  ep_put32(p+Y_HEADER,0x20020000u);ep_put32(p+Y_HEADER+4,0x10241);
- uint8_t *q=p+n-162;
- ep_put16(q,0x6908);ep_put16(q+2,12);ep_put16(q+4,0xa0);
- ep_put16(q+6,4);memcpy(q+8,"AK50",4);
- q+=12;
+ uint8_t *q=p+n-166;
+ ep_put16(q,0x6908);ep_put16(q+2,16);ep_put16(q+4,0xa0);
+ ep_put16(q+6,8);memcpy(q+8,"AK50REVC",8);
+ q+=16;
  ep_put16(q,0x6907);ep_put16(q+2,150);
  ep_put16(q+4,0x10);ep_put16(q+6,32);
  ep_put16(q+40,1);ep_put16(q+42,32);
@@ -72,6 +72,10 @@ int main(int argc,char **argv){
  CHECK(send(size,2,235,0)!=0);
  for(unsigned rev=1;rev<=2;rev++){fake(candidate,size,rev);CHECK(send(size,1,17,0)!=0);}
  fake(candidate,size,3);
+ candidate[size-151]='B';CHECK(send(size,1,235,0)!=0);
+ fake(candidate,size,3);
+ ep_put16(candidate+10,12);CHECK(send(size,1,235,0)!=0);
+ fake(candidate,size,3);
  candidate[size-106]=0x15;CHECK(send(size,1,5,0)!=0);
  fake(candidate,size,3);
  for(unsigned i=0;i<size;i++){
@@ -91,6 +95,6 @@ int main(int argc,char **argv){
  fake(candidate,YAAR_IMAGE_LIMIT,6);
  CHECK(!send(YAAR_IMAGE_LIMIT,1,235,0));
  CHECK(y_begin(&w,&staging,primary,1,YAAR_IMAGE_LIMIT+1)<0);
- printf("PASS update slot boundaries, spare/trailer isolation, %u Flash faults, 9000 cuts, %u truncated headers, board/version/key profile\n",ops,size);
+ printf("PASS update slot boundaries, spare/trailer isolation, %u Flash faults, 9000 cuts, %u truncated headers, board/hardware/version/key profile\n",ops,size);
  return 0;
 }

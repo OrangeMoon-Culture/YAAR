@@ -187,12 +187,14 @@ export function diagnose(d) {
     批次编号: s.generation,
     无线丢弃: s.dropped + ' 包',
     电子纸: s.panel ? screenText[s.screen] : '未启用',
+    ...(s.ringColdLimited ? { 灯环启动: '等待电源恢复并达到 3.65 V' } : {}),
     故障标志: flagNames(s.faults).join('、') || (s.storageFault ? '存储写入失败' : '无'),
   }
   return `<div class="stack">
     <dl class="details">${Object.entries(rows)
       .map(([k, v]) => `<dt>${e(k)}</dt><dd>${e(v)}</dd>`)
       .join('')}</dl>
+    ${s.faults & 4096 ? hint('灯环电源曾异常。请停止反复点灯，检查供电和反馈线路。重启后重新诊断。', 'alert') : ''}
     <div class="actions">${button('refresh-device', '重新读取', 'sync')}${s.bound && s.health ? button('energy', '留电到散场', 'battery') : ''}</div>
     ${
       !d.version?.demo

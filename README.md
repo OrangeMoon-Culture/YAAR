@@ -12,7 +12,7 @@ Windows 已安装 Python 3.11 或更新版本时，双击 [YAAR-Demo.cmd](YAAR-D
 python -m station serve --demo --port 8724 --open
 ```
 
-选“以云间的身份体验”，进入“四机试验台”，先断开模拟配置连接，再选择“双向贴贴”、“隔人集合”或“散场保电”。[逐步操作与数据边界](docs/04-应用与试验台.md)。真实挂件使用 [YAAR-Station.cmd](YAAR-Station.cmd) 或 `python -m station serve --open`。
+选“以云间的身份体验”，进入“四机试验台”，先断开模拟配置连接，再选择“双向贴贴”、“隔人集合”、“散场保电”或“灯环掉电”。[逐步操作与数据边界](docs/04-应用与试验台.md)。真实挂件使用 [YAAR-Station.cmd](YAAR-Station.cmd) 或 `python -m station serve --open`。
 
 ![设备中枢演示](docs/preview/desk.png)
 

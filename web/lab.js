@@ -44,6 +44,12 @@ const scenes = {
     '模拟 A 带 80% 电量入场，8 小时后希望还剩 20%。用固定放电曲线验证判断逻辑。快进后接入 USB，观察省电状态解除。',
     [],
   ],
+  rail: [
+    '灯环掉电',
+    '断灯并打点',
+    'A 的灯突然熄灭。模拟电源反馈掉低，再给这一刻做标记，观察振动和记录能否继续。B、C、D 供电正常。',
+    [-64, -68, -69, -65, -63, -61],
+  ],
   manual: ['自由试验', '短按双键', '沿用当前设置。使用下方按键、链路强度和电压输入，自行构建场景。', []],
 }
 const off = -127
@@ -109,6 +115,7 @@ export class Lab {
       this.b.plan()
       this.b.inject(74, -15)
     }
+    if (this.scene === 'rail') this.b.rail()
     this.scene = scene
     const cfg = scenes[scene]
     this.rssi.forEach((_, k) => this.setLink(k, cfg[3][k] ?? off))
@@ -122,8 +129,8 @@ export class Lab {
         i,
         scene === 'team'
           ? { mode: 4, team: 2048, options: 154, color }
-          : scene === 'rhythm'
-            ? { mode: 3, effect: 1, color }
+          : scene === 'rhythm' || scene === 'rail'
+            ? { mode: 3, effect: scene === 'rail' ? 2 : 1, color }
             : scene === 'anchor' && i === 3
               ? { mode: 5, anchor: 1008, color }
               : { mode: 2, color, topics: !i ? 16 : i === 1 ? 1 : 0 }
@@ -139,6 +146,10 @@ export class Lab {
   act() {
     if (this.b.state().connected) throw new Error('请先断开虚拟挂件')
     if (this.scene === 'energy') this.advance(720000)
+    if (this.scene === 'rail') {
+      this.fault(1)
+      this.b.press(0, 4)
+    }
     if (this.scene === 'team') this.b.press(0, 0)
     if (this.scene === 'anchor') this.setLink(2, -58)
     if (this.scene === 'crowd' || this.scene === 'touch')
@@ -151,6 +162,13 @@ export class Lab {
     }
     this.log(scenes[this.scene][1])
     this.advance(50)
+  }
+  fault(code) {
+    this.b.rail(code)
+    this.log(
+      'A · ' + ['解除故障，等待下一次启动', '模拟电压下跌', '模拟反馈卡高', '模拟灯控芯片不应答'][code]
+    )
+    this.advance(10)
   }
   step() {
     const t = performance.now(),
@@ -175,6 +193,7 @@ export class Lab {
           if (v.signal && was.signal !== v.signal) note(signals[v.signal])
           if (v.motor && !was.motor) note('振动脉冲')
           if (v.conserve !== was.conserve) note(energyStages[v.conserve])
+          if (v.lampReason !== was.lampReason) note(railLabel(v))
           if (v.low !== was.low) note(v.low ? '低电量' : '电压恢复')
           if (v.mode !== was.mode) note(MODES[v.mode] + '模式')
         }
@@ -187,6 +206,9 @@ export class Lab {
 
 const keys = ['左键', '右键', '长左', '长右', '双键', '长双键', '双左', '双右']
 const powerLabels = ['断开', '广播', '省电', '标准', '增强', '组队', '同频', '配置', '静止']
+function railLabel(v) {
+  return ['灯环恢复', '等待电池达到 3.65 V', '灯环电源未就绪', '灯控通信失败'][v.lampReason]
+}
 function nodeCard(l, i) {
   const model = i ? (i % 2 ? 'EF47' : 'AK50') : l.b.model
   const name = i ? l.peers?.[i - 1]?.name || '同伴 ' + codes[i] : '主挂件'
@@ -232,6 +254,16 @@ export function lab(d) {
       }
     </section>
     ${
+      l.scene === 'rail' && !connected
+        ? `<section class="panel stack" id="rail-lab">
+          <div class="row"><h2>灯环保护 · A</h2><b id="rail-state" role="status"></b></div>
+          <p id="rail-stats" class="mono"></p>
+          <div class="actions">${['解除故障', '反馈卡高', '灯控无应答'].map((title, i) => button('sim-rail', title, '', 'small', `data-fault="${[0, 2, 3][i]}"`)).join('')}</div>
+          <p>故障后至少等 3 秒再试。可快进 7 秒。电源和通信故障会在诊断中保留到重启。</p>
+        </section>`
+        : ''
+    }
+    ${
       l.scene === 'energy'
         ? `<section class="panel stack" id="energy-lab">
      <div class="row"><h2>散场预算 · A</h2><b id="energy-mode"></b></div>
@@ -261,7 +293,7 @@ export function lab(d) {
      </div>
      <section class="panel">
       ${title('事件记录', '保留最近 24 项')}
-      <div class="log" id="lab-log"></div>
+      <div class="log" id="lab-log" role="region" aria-label="试验台事件记录" tabindex="0"></div>
       ${d.version?.demo && !connected ? button('sim-connect', '连接主挂件并查看记录', 'bluetooth', 'wide') : ''}
      </section>
     </div>
@@ -275,6 +307,7 @@ function status(v) {
   if (v.window) return '等待连接'
   if (v.fault) return '检查存储'
   if (v.low) return '低电模式'
+  if (v.lampReason) return railLabel(v)
   if (v.confirmed) return '贴贴成功'
   if (v.target) return '双方靠近中'
   if (v.armed) return '等待对方'
@@ -294,6 +327,14 @@ export function paintLab(l) {
   const el = $('#timer-read')
   if (!el) return
   setText(el, (l.b.now / 1000).toFixed(1) + ' s')
+  if ($('#rail-lab')) {
+    const v = l.b.state()
+    setText($('#rail-state'), v.lampReason ? railLabel(v) : v.railActive ? '已上电' : '已关闭')
+    setText(
+      $('#rail-stats'),
+      '启动 ' + v.starts + ' 次 · 写入 ' + v.frames + ' 帧 · 记录 ' + v.count + ' 条'
+    )
+  }
   if ($('#energy-lab')) {
     const h = l.b.health()
     setText($('#energy-mode'), energyStages[h.stage])

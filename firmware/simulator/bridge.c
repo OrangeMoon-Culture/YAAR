@@ -4,6 +4,7 @@
  */
 #include "link.h"
 #include "controls.h"
+#include "mock_ring.h"
 #include <tinycrypt/hmac.h>
 #include <string.h>
 #define N 4
@@ -14,6 +15,7 @@ static struct ep_log journal;
 static struct y_buttons keys[N];
 static struct y_pack packs[N];
 static bool thermal[N];
+static struct lamp_model lamps[N];
 static uint32_t battery_at[N];
 static uint8_t nor[EP_STORAGE_SIZE],io[512],reply[YAAR_TX];
 static uint32_t flash_rev,window_at,last_tx[N];
@@ -109,6 +111,7 @@ EXPORT(boot) int sim_boot(unsigned model,unsigned resume,uint32_t epoch,uint32_t
  for(unsigned i=0;i<N;i++){
   uint8_t id[6]={0xee,0x10,0x01,0x02,0x00,(uint8_t)(i+1)};
   ep_init(&nodes[i],id,0,generation,true);
+  lamp_init(&lamps[i],&nodes[i]);
   ep_clock(&nodes[i],epoch);
   y_keys_init(&keys[i],0,0);
   last_tx[i]=0;thermal[i]=true;battery_at[i]=0;packs[i]=(struct y_pack){0};
@@ -143,6 +146,7 @@ static void actions(unsigned i){
   if((s->actions&EP_W_SAVE)&&!s->connected)y_persist(&control);
  }
  s->actions=0;
+ lamp_poll(&lamps[i],i?NULL:&control);
 }
 EXPORT(link) void sim_link(unsigned a,unsigned b,int db){
  if(a<N&&b<N&&a!=b&&db>=-127&&db<=10)rssi[a][b]=db;
@@ -173,6 +177,16 @@ EXPORT(power) void sim_power(unsigned i,unsigned mv,unsigned usb){
  bool ready=y_pack_step(&packs[i],nodes[i].now,usb!=0,thermal[i],mv,true);
  ep_supply(&nodes[i],mv,usb!=0,ready);
  if(!i)energy_poll();
+ lamp_poll(&lamps[i],i?NULL:&control);
+}
+EXPORT(rail) int sim_rail(unsigned i,unsigned fault){
+ if(i>=N||fault>3||nodes[i].connected)return 0;
+ struct lamp_model *m=&lamps[i];
+ /* A forced stuck-high line or an I2C fault is tested at the next cold init. */
+ if(fault>1)y_ring_off(&m->ring);
+ m->fault=(uint8_t)fault;
+ lamp_poll(m,i?NULL:&control);
+ return 1;
 }
 EXPORT(tick) void sim_tick(uint32_t now){
  uint8_t frames[N][EP_LEN];
@@ -209,7 +223,11 @@ EXPORT(state) uint8_t *sim_state(unsigned i){
  struct ep_output out;
  ep_render(s,&out);
  if(!i&&window)out.indicator=s->now%500<250?EP_BLUE:EP_DARK;
- memset(io,0,65);memcpy(io,out.pixel,30);
+ struct lamp_model *m=&lamps[i];
+ if(!i&&control.test)out.motor=control.test==4&&s->now-control.test_at<85;
+ memset(io,0,72);memcpy(io,m->regs+0x14,30);
+ io[65]=m->reason;io[66]=m->ring.active;io[67]=m->fault;
+ ep_put16(io+68,m->starts);ep_put16(io+70,m->frames);
  io[30]=out.indicator;io[31]=out.motor;io[32]=out.trend;io[33]=out.timer_pc;
  io[34]=out.topic;io[35]=out.signal;io[36]=out.fault;
  io[37]=s->cfg.mode;io[38]=s->cfg.effect;io[39]=(uint8_t)ep_profile_id(s);

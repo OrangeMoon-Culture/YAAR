@@ -30,6 +30,17 @@ static int read_mv(unsigned slot){
  if(data< -16||data>=4095)return -1;
  return y_adc_mv(data>0?(unsigned)data:0,slot==0);
 }
+/* The regular sample may predate a long idle interval or a USB transition.
+ * Never upgrade pack qualification from this supplementary measurement. */
+int power_ring_mv(void){
+ if(!ep_high_load(&pass)||pass.battery<Y_RING_MIN_MV)return 0;
+ int mv=read_mv(0);
+ int cable_now=gpio_pin_get_dt(&pg);
+ if(mv<0||mv>4500){badge.faults|=YF_ADC;return 0;}
+ if(cable_now<0||pass.usb!=(cable_now!=0))return 0;
+ if(pass.usb&&gpio_pin_get_dt(&pack_ok)!=1)return 0;
+ return mv;
+}
 int power_init(void){
  if(!gpio_is_ready_dt(&pack_ok)||gpio_pin_configure_dt(&pack_ok,GPIO_INPUT|GPIO_PULL_UP)
     ||!gpio_is_ready_dt(&pg)||!gpio_is_ready_dt(&charging)||gpio_pin_configure_dt(&pg,GPIO_INPUT)

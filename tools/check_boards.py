@@ -23,6 +23,7 @@ GPIO = {
     "led-blue": ("LED_BLUE", 1),
     "led-amber": ("LED_AMBER", 1),
     "led-green": ("LED_GREEN", 1),
+    "led-pg": ("LED_PG", 0),
     "light-en": ("LIGHT_EN", 0),
     "motor": ("HAPTIC", 0),
     "paper-en": ("PAPER_EN", 0),
@@ -64,11 +65,12 @@ def board(model, path):
     dts = dtlib.DT(str(built / "app/zephyr/zephyr.dts"))
     node = dts.label2node
     user = dts.get_node("/zephyr,user").props
-    check(dts.get_node("/").props["model"].to_string() == f"YAAR {model} Rev B", "board model")
+    check(dts.get_node("/").props["model"].to_string() == f"YAAR {model} Rev C", "board model")
     for p, (net, polarity) in GPIO.items():
         port, idx, active = dtlib.to_nums(user[p + "-gpios"].value)
         name = dts.phandle2node[port].labels[0].replace("gpio", "P")
         check(pins[net].split("/")[0] == f"{name}.{idx:02}" and active == polarity, net)
+    check(node["gpio1"].props["sense-edge-mask"].to_num() & 1, "PG low-power interrupt")
     for bus, bits in BUS.items():
         for state in ["on", "off"]:
             cfg = node[bus + "_" + state].nodes["group1"].props
@@ -113,6 +115,9 @@ def board(model, path):
             "guard_charge",
             "nrfx_gppi_conn_alloc",
             "io_render",
+            "y_ring_render",
+            "power_ring_mv",
+            "power_lost",
             "radio_poll",
             "y_handle",
             "y_energy_start",
@@ -143,8 +148,8 @@ def board(model, path):
     ninja = (built / "boot/build.ninja").read_text(encoding="utf8")
     check("MIN_SECTOR_COUNT=99" in ninja, "boot simulator/real sector count")
     return [
-        f"PASS {model} Rev B: {len(GPIO)} GPIO maps+polarities, 4 active/sleep bus pins, 3 ADC channels, RESET + SWD",
-        f"PASS {model}: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. gauge, calendar and power policy",
+        f"PASS {model} Rev C: {len(GPIO)} GPIO maps+polarities, 4 active/sleep bus pins, 3 ADC channels, RESET + SWD",
+        f"PASS {model}: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. PG interrupt, gauge, calendar and power policy",
         f"{model}: boot {sizes['boot']}/65536 B, unsigned app {sizes['app']}/401408 B including header space, allocated RAM sections {memory}/262144 B",
     ]
 

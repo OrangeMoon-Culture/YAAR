@@ -14,10 +14,19 @@ pkg = importlib.util.find_spec("ziglang")
 zig = [sys.executable, "-m", "ziglang"] if pkg else [shutil.which("zig") or "zig"]
 web = ROOT / "web"
 sim = Path("firmware/simulator")
-files = [sim / "memory.c", sim / "bridge.c"]
+files = [sim / "memory.c", sim / "bridge.c", sim / "mock_ring.c"]
 files += [
     Path("firmware/core") / name
-    for name in ("echo.c", "lights.c", "nvm.c", "controls.c", "link.c", "energy.c", "instruments.c")
+    for name in (
+        "echo.c",
+        "lights.c",
+        "ring.c",
+        "nvm.c",
+        "controls.c",
+        "link.c",
+        "energy.c",
+        "instruments.c",
+    )
 ]
 files += [TC / "lib/source" / name for name in ("sha256.c", "hmac.c", "utils.c")]
 env = dict(

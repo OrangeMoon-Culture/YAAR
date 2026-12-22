@@ -1,1 +1,1 @@
-PASS update slot boundaries, spare/trailer isolation, 10 Flash faults, 9000 cuts, 14569 truncated headers, board/version/key profile
+PASS update slot boundaries, spare/trailer isolation, 10 Flash faults, 9000 cuts, 14569 truncated headers, board/hardware/version/key profile

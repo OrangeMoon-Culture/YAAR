@@ -21,6 +21,7 @@
         led-blue-gpios = <&gpio0 31 GPIO_ACTIVE_LOW>;
         led-green-gpios = <&gpio0 5 GPIO_ACTIVE_LOW>;
         led-amber-gpios = <&gpio0 30 GPIO_ACTIVE_LOW>;
+        led-pg-gpios = <&gpio1 0 GPIO_ACTIVE_HIGH>;
         light-en-gpios = <&gpio0 8 GPIO_ACTIVE_HIGH>;
         motor-gpios = <&gpio0 4 GPIO_ACTIVE_HIGH>;
         paper-en-gpios = <&gpio0 12 GPIO_ACTIVE_HIGH>;
@@ -70,7 +71,7 @@
 &uicr { gpio-as-nreset; };
 &gpiote { status = "okay"; };
 &gpio0 { status = "okay"; sense-edge-mask = <0x20000000>; };
-&gpio1 { status = "okay"; sense-edge-mask = <0x00000c10>; };
+&gpio1 { status = "okay"; sense-edge-mask = <0x00000c11>; };
 &adc { status = "okay"; };
 
 &pinctrl {

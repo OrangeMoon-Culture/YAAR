@@ -8,6 +8,7 @@ import zlib
 
 from intelhex import IntelHex
 from cryptography.exceptions import InvalidSignature
+from client.__main__ import image_from
 from tools.provision import issue, validate, OWNER_PAGE
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,6 +17,29 @@ BASE = ROOT / ".work/images" / (ROOT / "firmware/release.txt").read_text("ascii"
 
 @unittest.skipUnless((BASE / "EF47/manifest.json").is_file(), "Build local images first")
 class TestFactory(unittest.TestCase):
+    def test_cli_rejects_revision_mixups(self):
+        for model in ("AK50", "EF47"):
+            with TemporaryDirectory() as root:
+                folder = Path(root)
+                shutil.copytree(BASE / model, folder, dirs_exist_ok=True)
+                path = folder / "manifest.json"
+                data = folder / "update.bin"
+                meta = json.loads(path.read_text())
+                self.assertEqual(image_from(path, model), data.read_bytes())
+                with self.assertRaises(ValueError):
+                    image_from(path, model, meta["version"])
+                with self.assertRaises(ValueError):
+                    image_from(path, "AK50" if model == "EF47" else "EF47")
+                image = bytearray(data.read_bytes())
+                mark = 512 + int.from_bytes(image[12:16], "little") + 15
+                self.assertEqual(image[mark], ord("C"))
+                image[mark] = ord("B")
+                meta["update_sha256"] = hashlib.sha256(image).hexdigest()
+                data.write_bytes(image)
+                path.write_text(json.dumps(meta))
+                with self.assertRaises(ValueError):
+                    image_from(path, model)
+
     def test_per_board(self):
         issued = set()
         with TemporaryDirectory() as root:
@@ -40,7 +64,7 @@ class TestFactory(unittest.TestCase):
     def test_damaged_signature_and_bad_factory_address(self):
         with TemporaryDirectory() as root:
             folder = Path(root) / "build"
-            for test in ("signature", "address", "mixed", "wrong_board"):
+            for test in ("signature", "address", "mixed", "wrong_board", "wrong_revision"):
                 shutil.copytree(BASE / "AK50", folder, dirs_exist_ok=True)
                 meta = json.loads((folder / "manifest.json").read_text())
                 if test == "address":
@@ -50,6 +74,8 @@ class TestFactory(unittest.TestCase):
                     meta["factory_sha256"] = hashlib.sha256(
                         (folder / "factory.hex").read_bytes()
                     ).hexdigest()
+                elif test == "wrong_revision":
+                    meta["hardware"] = "B"
                 elif test == "mixed":
                     shutil.copy(BASE / "EF47/public.der", folder)
                 elif test == "wrong_board":

@@ -183,7 +183,13 @@ class Info:
         for field in ("identity", "salt"):
             del obj[field]
         obj.update(
-            model=MODELS[self.model], connected=True, bound=self.bound, mode=MODES[self.config.mode]
+            model=MODELS[self.model],
+            connected=True,
+            bound=self.bound,
+            mode=MODES[self.config.mode],
+            ring_cold_limited=bool(self.cards & 16),
+            ring_rail_fault=bool(self.faults & 4096),
+            lamp_driver_fault=bool(self.faults & 2),
         )
         return obj
 
