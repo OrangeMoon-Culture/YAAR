@@ -58,7 +58,11 @@ def install(path, now=None):
             )
             for day in range(9):
                 db.run("INSERT INTO days VALUES(?,?)", uid, db.day - day)
-            seed = mac(DEMO_KEY, b"SEED" + DEMO_SALT) if i == 0 else secrets.token_bytes(32)
+            seed = (
+                mac(DEMO_KEY, b"SEED" + DEMO_SALT)
+                if i == 0
+                else secrets.token_bytes(32)
+            )
             seeds.append(seed)
             device_action(
                 db,
@@ -72,6 +76,18 @@ def install(path, now=None):
                     color=color,
                 ),
             )
+        device_action(
+            db,
+            ids[0],
+            "device.bind",
+            dict(
+                seed=mac(DEMO_KEY, b"SEED" + DEMO_SALT[:-1] + bytes((32,))).hex(),
+                model="EF47",
+                operator="佩丽卡",
+                label="微光二号",
+                color=4,
+            ),
+        )
         publish_anchor(db, unit_id(seeds[5]), 1008, "北门邮局", "上海", "演示场馆 · 北门大厅，虚构点位")
 
         def add(who, seq, items, city="上海"):
@@ -135,9 +151,31 @@ def install(path, now=None):
 def sign_in(path, body):
     require(isinstance(body, dict), "请求格式不正确")
     require(body.get("as", "owner") in ("owner", "friend"), "演示身份无效")
-    name = {"owner": "experience0", "friend": "experience1"}.get(body.get("as", "owner"))
+    name = {"owner": "experience0", "friend": "experience1"}.get(
+        body.get("as", "owner")
+    )
     require(name, "请选择演示身份")
     with database(path) as db, db.transaction():
         row = db.row("SELECT uid FROM accounts WHERE name=?", name)
         require(row, "演示尚未初始化")
         return db.start(name, row["uid"])
+
+
+def bench(path, token):
+    """Current identifiers of synthetic peers only. Never export their discovery seeds."""
+    with database(path) as db, db.transaction(False):
+        db.session(token)
+        peers = []
+        for i in (1, 2, 5):
+            row = db.row(
+                "SELECT seed,nickname FROM boards JOIN people ON people.id=boards.uid "
+                "JOIN accounts ON accounts.uid=people.id WHERE name=? AND seed IS NOT NULL "
+                "ORDER BY boards.created,unit LIMIT 1",
+                f"experience{i}",
+            )
+            peers.append(
+                dict(eid=eid(row["seed"], db.now).hex(), name=row["nickname"])
+                if row
+                else None
+            )
+        return {"now": db.now, "peers": peers}

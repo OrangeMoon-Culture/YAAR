@@ -88,6 +88,7 @@ class TestHTTP(unittest.TestCase):
         self.register()
         self.assertEqual(self.c.send("home", {})["me"]["nickname"], "本机测试")
         self.c.send("demo", {}, 404)
+        self.c.send("demo.peers", {}, 404)
         self.c.send("firmware", {"model": "AK50"}, 404)
         Browser(self.server.server_port).send("home", {}, 401)
         self.c.send("logout", {})
@@ -104,8 +105,13 @@ class TestHTTP(unittest.TestCase):
 
         install(self.path)
         self.start(demo=True)
+        self.c.send("demo.peers", {}, 401)
         self.c.send("demo", {})
         one = self.c.send("home", {})
+        peers = self.c.send("demo.peers", {})["peers"]
+        self.assertEqual(len(peers), 3)
+        self.assertTrue(all(set(row) == {"name", "eid"} and len(row["eid"]) == 12 for row in peers))
+        self.assertEqual({b["model"] for b in one["devices"]}, {"AK50", "EF47"})
         self.assertEqual(one["stats"]["visits"], 1)
         self.c.send("demo", {"as": "friend"})
         two = self.c.send("home", {})

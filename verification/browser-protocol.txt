@@ -1,0 +1,19 @@
+Node v24.11.1 / WASM 6f88f24c074b7275fb3563ecfe7cbfb01b8505e626308c15ef3e33b21897cbb8
+Firmware 1.0.0
+ok 1 - wire primitives and ownership QR match the factory encoding
+ok 2 - AK50 · handshake, applied on close, durable configuration, 20-byte transport
+ok 3 - AK50 · two-way intent, per-peer deduplication, bad receipt, reset, durable clear
+ok 4 - EF47 · handshake, applied on close, durable configuration, 20-byte transport
+ok 5 - EF47 · two-way intent, per-peer deduplication, bad receipt, reset, durable clear
+ok 6 - three similar-strength participants veto the touch, ordinary encounters remain
+ok 7 - team-only relay carries a signal across two intermediaries, expires and warns on separation
+ok 8 - pause, inactivity, wake by USB, bookmark, timer and lighthouse
+ok 9 - cancelled card write keeps old image, display needs panel enabled, release rotates unit
+ok 10 - Web Bluetooth API adapter handles busy responses, DataView offsets and disconnect
+ok 11 - reply corruption closes a session before a destructive action can follow
+ok 12 - AK50 · actual signed image preflight and wrong target, downgrade, damage rejection
+ok 13 - EF47 · actual signed image preflight and wrong target, downgrade, damage rejection
+# tests 13
+# pass 13
+# fail 0
+# skipped 0
