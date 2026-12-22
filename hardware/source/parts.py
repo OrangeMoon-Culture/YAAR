@@ -72,7 +72,13 @@ def chip(pkg):
     }[pkg]
     return tuple(body),[Pad(1,-x,0,w,h),Pad(2,x,0,w,h)]
 def sot(n,dck=False):
-    x,p,w,h=(.95,.65,.8,.4) if dck else (1.1,.95,1.1,.6)
+    # Use the package drawing, not one shared SOT-23 centre span.
+    x,p,w,h={
+        (3,False):(1.2,.95,.8,.8), # AOS SOT23
+        (5,False):(1.30,.95,1.1,.6), # TI DBV0005A
+        (6,False):(1.35,.95,1.1,.6), # TI DDC0006A
+        (6,True):(1.10,.65,.9,.4),   # TI DCK0006A
+    }[n,dck]
     pads=[Pad(1,-x,-p,w,h),Pad(2,-x,p if n==3 else 0,w,h)]
     if n==3:pads.append(Pad(3,x,0,w,h))
     else:
@@ -80,7 +86,8 @@ def sot(n,dck=False):
         pads.append(Pad(4,x,p,w,h))
         if n==6:pads.append(Pad(5,x,0,w,h))
         pads.append(Pad(n,x,-p,w,h))
-    return ((1.25,2.0,1.1) if dck else (1.65,2.92,1.2)),pads
+    body=(1.4,2.2,1.1) if dck else {3:(1.80,3.10,1.25),5:(1.75,3.05,1.45),6:(1.75,3.05,1.1)}[n]
+    return body,pads
 def qfn(big):
     # TI RJV0046A and RGT0016 exposed-pad land patterns.
     nx,ny,p,x,y,l,w,a,b=(10,13,.4,2.425,2.925,.55,.2,2.8,3.8) if big else (4,4,.5,1.4,1.4,.60,.24,1.68,1.68)
@@ -121,8 +128,8 @@ def gauge():
 
 def clock_c7():
     # Micro Crystal C7, rotated to put pin 1 at upper left in the CAD view.
-    pads = [Pad(i+1,-.65,-1.35+i*.9,.95,.65) for i in range(4)]
-    pads += [Pad(i+5,.65,1.35-i*.9,.95,.65) for i in range(4)]
+    pads = [Pad(i+1,-.6,-1.35+i*.9,.8,.5) for i in range(4)]
+    pads += [Pad(i+5,.6,1.35-i*.9,.8,.5) for i in range(4)]
     return (1.5,3.2,.8),pads
 
 def lsensor():
@@ -366,7 +373,7 @@ def boost(add,R,C,land,M,Y):
         ['GND','VLED','FB','BS_ILIM','LED_PG','LIGHT_EN','SW','SYS','GND'],
         ['GND','VOUT','FB','ILIM','PG','EN','SW','VIN','EP'])
     add('L1','1uH','Coilcraft XEL4030-102MEC','XEL4030',((4.3,4.3,3.1),
-        [Pad(1,-1.185,0,.98,3.4),Pad(2,1.185,0,.98,3.4)]),x+4.6,y-1.4,['SYS','SW'],rot=270)
+        [Pad(1,-1.185,0,.98,3.4),Pad(2,1.185,0,.98,3.4)]),x+4.6,y-1.4,['SYS','SW'],rot=270,note='Bar toward pad 2 / SW / board bottom.')
     C(26,'22u',x-3.35,y-1.85,'VLED',90,'1206')
     C(27,'10u',x,y-2.65,'SYS',180,'1206')
     C(28,'100n',x-5.2,y-1.15,'VLED',90)

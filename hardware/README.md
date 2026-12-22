@@ -1,11 +1,11 @@
-# YAAR 主板 Rev C
+# YAAR 主板 Rev C1
 
-工程验证样机。Rev C 改用限启动电流的 U9，在 TP16 和 P1.00 监测 VLED 就绪状态。保留 U10 电量计、U11 温补时钟及 Q4 温控反馈。仅使用同尺寸的 Rev C 签名固件。两版均使用自有协议与相同的电气引脚，板框和走线各自独立。
+C1 是 Rev C 的封装和布线修订，固件接口保持一致。参阅[贴装、线束与钢网复核](../docs/06-贴装复核与接线.md)和[结果](../verification/assembly.txt)。Rev C 改用限启动电流的 U9，在 TP16 和 P1.00 监测 VLED 就绪状态。保留 U10 电量计、U11 温补时钟及 Q4 温控反馈。仅使用同尺寸的 Rev C 签名固件。两版均使用自有协议与相同的电气引脚，板框和走线各自独立。
 
 | 工程 | 名义板框 | 图纸 | 装配资料 |
 |---|---|---|---|
-| [AK50](AK50/AK50.kicad_pro) | 50 × 100 mm | [原理图](AK50/AK50.kicad_sch) · [PCB](AK50/AK50.kicad_pcb) | [BOM](AK50/BOM.csv) · [贴装](AK50/placement.csv) · [针脚](AK50/pins.csv) · [盘中孔](AK50/via_fill.csv) |
-| [EF47](EF47/EF47.kicad_pro) | 47 × 120 mm | [原理图](EF47/EF47.kicad_sch) · [PCB](EF47/EF47.kicad_pcb) | [BOM](EF47/BOM.csv) · [贴装](EF47/placement.csv) · [针脚](EF47/pins.csv) · [盘中孔](EF47/via_fill.csv) |
+| [AK50](AK50/AK50.kicad_pro) | 50 × 100 mm | [原理图](AK50/AK50.kicad_sch) · [PCB](AK50/AK50.kicad_pcb) | [BOM](AK50/BOM.csv) · [原点](AK50/placement.csv) · [贴装](AK50/assembly.csv) · [针脚](AK50/pins.csv) · [盘中孔](AK50/via_fill.csv) |
+| [EF47](EF47/EF47.kicad_pro) | 47 × 120 mm | [原理图](EF47/EF47.kicad_sch) · [PCB](EF47/EF47.kicad_pcb) | [BOM](EF47/BOM.csv) · [原点](EF47/placement.csv) · [贴装](EF47/assembly.csv) · [针脚](EF47/pins.csv) · [盘中孔](EF47/via_fill.csv) |
 
 保留 `library/` 和两个工程的相对位置。在 KiCad 10 打开 `.kicad_pro`，所有符号及封装随仓库提供。尺寸来自参考周边标称外廓。装配采用外叠结构，兼容性须用实际卡片、卡套和线束复核。F 为电子元件面，B 朝卡片，按键左右以从 B 看为准。贴装 CSV 原点在 F 面板框左上角，向右、向下为正，B 面焊盘先沿局部 X 轴镜像再逆时针旋转。核对首脚坐标后再转换为贴片机坐标。
 

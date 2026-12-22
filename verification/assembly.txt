@@ -1,0 +1,28 @@
+YAAR C1 / saved board assembly checks / mm, F view, origin top left, +Y down
+100 um rectangular apertures. Fabrication registration tolerances are not included.
+
+AK50 SHA256 (LF) 0761f74101a4daf4f8318587303c2cebfe40b8a327876346c424bf00e0e9f30c
+PASS J1 slots/pegs/CC, J2 battery, J3 display, J4 motor and two side keys
+PASS 6 mm JST disengagement paths against other F lands
+PASS E73 S1C 43 assignments, 26 x 3.6 antenna clearance, max SPI clock/data or SW run below shield 0.000
+PASS PTC variants, ICs, switch parts, coil dot end, RGB, charger, status and flyback polarity
+PASS MEMS pad escape, poured ground exclusion, no via or centre trace, 79.12% paste target
+PASS 120 machine placement candidates, 4 PTH stakes, J4 leads and test pads excluded
+PASS 445 apertures, minimum web: mask 0.100 stencil 0.150
+PASS lowest area ratio 0.7333 at 100 um, min aspect 2.00. Reject 120 um unmodified (0.6111)
+PASS EP nominal paste ratios: U2 59.88%, U4 61.89%, U9 87.50%, U10 58.13%
+PASS 12 controlled assembly mutations rejected
+PASS Ebyte AD library: all 43 pads, worst centre offset 0.004999 mm
+
+EF47 SHA256 (LF) 55f5b16e468d27f788248c7ef356f9935f6848e08441f150a0d25f1cb9c2ec8c
+PASS J1 slots/pegs/CC, J2 battery, J3 display, J4 motor and two side keys
+PASS 6 mm JST disengagement paths against other F lands
+PASS E73 S1C 43 assignments, 26 x 3.6 antenna clearance, max SPI clock/data or SW run below shield 0.000
+PASS PTC variants, ICs, switch parts, coil dot end, RGB, charger, status and flyback polarity
+PASS MEMS pad escape, poured ground exclusion, no via or centre trace, 79.12% paste target
+PASS 120 machine placement candidates, 4 PTH stakes, J4 leads and test pads excluded
+PASS 445 apertures, minimum web: mask 0.100 stencil 0.150
+PASS lowest area ratio 0.7333 at 100 um, min aspect 2.00. Reject 120 um unmodified (0.6111)
+PASS EP nominal paste ratios: U2 59.88%, U4 61.89%, U9 87.50%, U10 58.13%
+PASS 12 controlled assembly mutations rejected
+PASS Ebyte AD library: all 43 pads, worst centre offset 0.004999 mm

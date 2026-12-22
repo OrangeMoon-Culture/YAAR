@@ -37,10 +37,10 @@ I2C sink at 0.4 V                    1.993 mA, high-drive open drain
 I2C rise at 100 pF                   128 ns, 100 kHz
 I2C rise at 150 pF                   193 ns, 100 kHz
 I2C rise at 200 pF                   257 ns, 100 kHz
-AK50 SDA geometry estimate           88.3 mm, 5 vias, 150.7 pF
-AK50 SCL geometry estimate           93.5 mm, 5 vias, 151.7 pF
-EF47 SDA geometry estimate           108.9 mm, 5 vias, 154.8 pF
-EF47 SCL geometry estimate           107.6 mm, 6 vias, 155.5 pF
+AK50 SDA geometry estimate           86.1 mm, 5 vias, 150.2 pF
+AK50 SCL geometry estimate           93.6 mm, 5 vias, 151.7 pF
+EF47 SDA geometry estimate           108.7 mm, 5 vias, 154.7 pF
+EF47 SCL geometry estimate           107.5 mm, 6 vias, 155.5 pF
 Q4 isolated readback V               low <= 0.294, high >= 3.144, assuming leakage budget
 PTC hold at 60 C (reference)         F1 540 mA, F2 380 mA. Qualify brief inrush and hot operation separately.
 Old USB protector at 60 C            350 mA reference, insufficient for high-limit corner

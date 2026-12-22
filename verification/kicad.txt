@@ -3,8 +3,8 @@ PASS   ERC (0 violations), DRC (0 violations, 0 unconnected, 0 schematic parity 
 PASS   Grid topology on 95 nets with 426 connected pads
 PASS   457 pin nets checked against KiCad XML, including NC pins
 PASS   457 placed electrical lands match schematic and absolute geometry
-PASS   1114 segments, 3255.73 mm, minimum track 0.15 mm
-PASS   272 through vias, 8 designated filled and capped, remaining vias >=0.12 mm from all lands
+PASS   1107 segments, 3244.70 mm, minimum track 0.15 mm
+PASS   270 through vias, 8 designated filled and capped, remaining vias >=0.12 mm from all lands
 PASS   SW total 3.600 mm, FB total 4.721 mm
 PASS   All 6 copper layers filled
 
@@ -13,8 +13,8 @@ PASS   ERC (0 violations), DRC (0 violations, 0 unconnected, 0 schematic parity 
 PASS   Grid topology on 95 nets with 426 connected pads
 PASS   457 pin nets checked against KiCad XML, including NC pins
 PASS   457 placed electrical lands match schematic and absolute geometry
-PASS   1132 segments, 3718.66 mm, minimum track 0.15 mm
-PASS   267 through vias, 8 designated filled and capped, remaining vias >=0.12 mm from all lands
+PASS   1141 segments, 3711.07 mm, minimum track 0.15 mm
+PASS   268 through vias, 8 designated filled and capped, remaining vias >=0.12 mm from all lands
 PASS   SW total 3.600 mm, FB total 4.721 mm
 PASS   All 6 copper layers filled
 

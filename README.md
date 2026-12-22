@@ -12,7 +12,7 @@ Windows 已安装 Python 3.11 或更新版本时，双击 [YAAR-Demo.cmd](YAAR-D
 python -m station serve --demo --port 8724 --open
 ```
 
-选“以云间的身份体验”，进入“四机试验台”，先断开模拟配置连接，再选择“双向贴贴”、“隔人集合”、“散场保电”或“灯环掉电”。[逐步操作与数据边界](docs/04-应用与试验台.md)。真实挂件使用 [YAAR-Station.cmd](YAAR-Station.cmd) 或 `python -m station serve --open`。
+选“以云间的身份体验”，进入“四机试验台”，先断开模拟配置连接，再选择“双向贴贴”、“隔人集合”、“散场保电”、“边充边用”或“灯环掉电”。[逐步操作与数据边界](docs/04-应用与试验台.md)。真实挂件使用 [YAAR-Station.cmd](YAAR-Station.cmd) 或 `python -m station serve --open`。
 
 ![设备中枢演示](docs/preview/desk.png)
 
@@ -20,6 +20,7 @@ python -m station serve --demo --port 8724 --open
 
 - [场景、产品调研与通信方案选型](docs/01-产品调研与取舍.md)
 - [AK50 与 EF47 的 KiCad 工程](hardware/README.md) 和 [电路核算](docs/02-电路依据与验证边界.md)
+- [接线、钢网与物料方向](docs/06-贴装复核与接线.md) 和 [C1 装配复核](verification/assembly.txt)
 - [板上固件、签名和烧录包生成](firmware/README.md) 与 [MCUboot 验证](verification/boot.txt)
 - [共用状态机与帧处理](firmware/core/echo.c) 和 [灯效](firmware/core/lights.c)
 - [控制协议和电脑端离线备份](docs/03-设备协议与本地备份.md) 与 [传输和重试测试](verification/link.txt)

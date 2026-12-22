@@ -4,14 +4,14 @@ AK50 / 700 mA copper to U2 plus return stubs 36.73 mV
   J2 return at 223 mA incl. 80 mOhm harness 18.88 mV before plane
   ESR budget after stubs, planes, 180 mOhm F2 and wire pair: 191.8 mOhm for cell and protection
   USB 366 mA worst single-pad round trip 35.51 mV, U2 IN 4.604 V incl. 0.290 Ohm F1 and 4 mV planes
-  SYS / core stub drops 4.55 / 0.56 mV, ERM pair 4.55 mV, paper 2.03 mV
+  SYS / core stub drops 4.55 / 0.56 mV, ERM pair 4.47 mV, paper 2.10 mV
   Switch node resistive drop at 1.9 A 7.27 mV, ignores inductance
   RGB positive 23.49 mV, cathode 2.15 mV, sink margin 150.36 mV
 EF47 / 700 mA copper to U2 plus return stubs 35.25 mV
   J2 return at 223 mA incl. 80 mOhm harness 18.88 mV before plane
   ESR budget after stubs, planes, 180 mOhm F2 and wire pair: 193.9 mOhm for cell and protection
   USB 366 mA worst single-pad round trip 35.51 mV, U2 IN 4.604 V incl. 0.290 Ohm F1 and 4 mV planes
-  SYS / core stub drops 4.55 / 0.56 mV, ERM pair 4.61 mV, paper 1.46 mV
+  SYS / core stub drops 4.55 / 0.56 mV, ERM pair 4.52 mV, paper 1.32 mV
   Switch node resistive drop at 1.9 A 7.27 mV, ignores inductance
   RGB positive 21.20 mV, cathode 3.00 mV, sink margin 151.80 mV
 PASS 122 voltage taps. Require bench verification with actual harness and PTC temperature.

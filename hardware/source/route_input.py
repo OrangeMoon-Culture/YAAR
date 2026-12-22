@@ -153,12 +153,14 @@ def create(model):
     via('SDA',(-1.5,.8))
     via('SCL',(-1.9,-1.5))
     done('U6.4 U6.1')
-    run('+3V3',.18,[(-.8,-.2),(-.8,.2)])
-    run('+3V3',.18,[(.8,-.2),(.8,-.8)])
-    run('GND',.18,[(.2,.8),(.8,.8),(.8,.2)])
-    run('GND',.2,[(.8,.2),(1.5,.2)])
-    run('+3V3',.2,[(-.8,-.2),(-1.5,-.2)])
-    run('+3V3',.2,[(.8,-.8),(1.5,-.8)])
+    # U6: short outward escapes only. Join like nets outside the package.
+    run('+3V3',.15,[(-.8,-.2),(-1.5,-.2)])
+    run('+3V3',.15,[(-.8,.2),(-1.2,.2),(-1.2,-.2)])
+    run('+3V3',.15,[(.8,-.8),(1.5,-.8)])
+    run('+3V3',.15,[(.8,-.2),(1.2,-.2),(1.2,-.8)])
+    run('GND',.15,[(.2,.8),(.2,1.2),(.8,1.2),(1.2,.8),(1.2,.2)])
+    run('GND',.15,[(.8,.8),(1.2,.8)])
+    run('GND',.15,[(.8,.2),(1.5,.2)])
     via('GND',(1.5,.2))
     # Tap the supply below the two local capacitors. A via beside pin 10
     # can land on a little isolated island of In3 after VLED and RGB escape.

@@ -98,6 +98,11 @@ def footprint(c,model='',nets=None):
         kind='smd'
         layers=f'"{side}.Cu" "{side}.Mask"'+(f' "{side}.Paste"' if p.paste else '')
         hole=''
+        paste=''
+        if c.pkg=='LGA12':
+            # ST TN0018: 70-90% aperture area. A 20 um inset on each edge
+            # gives 79.1%; mask expansion stays at 25 um to retain a 100 um web.
+            paste='(solder_paste_margin -0.02)'
         if p.drill:
             layers='"*.Cu" "*.Mask"'
             kind='thru_hole' if p.number else 'np_thru_hole'
@@ -108,7 +113,7 @@ def footprint(c,model='',nets=None):
             n=netname(c,p)
             con=f'(net {nets[n]} {q(n)}) (pinfunction {q(p.pin)}) (pintype {q(pin_type(c,p))})'
         ls.append(f'(pad {q(p.number)} {kind} {p.shape} (at {f(p.x,p.y)} {c.rot}) (size {xy(p.w,p.h)}) '
-                  f'{hole} (layers {layers}) {con} {id("pad"+str(j))})')
+                  f'{hole} (layers {layers}) {paste}{con} {id("pad"+str(j))})')
     for j,(x,y,w,h) in enumerate(mask_windows(c.pkg)):
         ls.append(f'(pad "" smd rect (at {f(x,y)} {c.rot}) (size {xy(w,h)}) (layers "{side}.Paste") {id("stencil"+str(j))})')
     return '\n'.join(ls+[')'])
@@ -149,6 +154,12 @@ def zones(model,nets):
                 f'(fill (thermal_gap 0.3)(thermal_bridge_width 0.3)) {poly(pts)})')
     w,h=BOARDS[model];m=w/2
     layers=' '.join(f'"{z}"' for z in LAYERS)
+    # Keep the assembly face clear inside the sensor except for its own lands
+    # and short outward fan-outs. Leave the adjacent buried return intact.
+    x,y=component_map(model)['U6'].x,component_map(model)['U6'].y
+    points=[(x-1.15,y-1.15),(x+1.15,y-1.15),(x+1.15,y+1.15),(x-1.15,y+1.15)]
+    yield keep('U6_NO_FILL',points,'"F.Cu"','allowed').replace('(vias allowed)','(vias not_allowed)')
+    yield keep('U6_CENTRE',[(x-.5,y-.5),(x+.5,y-.5),(x+.5,y+.5),(x-.5,y+.5)],'"F.Cu"')
     yield keep('ANTENNA',[(m-13,0),(m+13,0),(m+13,3.6),(m-13,3.6)],layers)
     for i,(x,y) in enumerate(mounts(model)):
         yield keep(f'FIX{i+1}',[(x+2.3*math.cos(t*math.pi/16),y+2.3*math.sin(t*math.pi/16)) for t in range(32)],layers)
@@ -171,7 +182,7 @@ def graphics(model,parts):
                 f'(layer "{side}.SilkS") (uuid "{uid(model,"mark",x1,y1,x2,y2,side)}"))')
     yield txt(m,2.0,'RF   /   NO METAL',.9,'B')
     yield txt(m,10.6,'Y A A R',2.25,'B')
-    yield txt(m,14.1,f'{model}   /   C',1.0,'B')
+    yield txt(m,14.1,f'{model}   /   C1',1.0,'B')
     yield txt(m,17,'OPEN ENCOUNTER BADGE',.84,'B')
     yield txt(m,h-15,'OPTICAL SIDE',.95,'B')
     yield txt(5.6,25.05,'RIGHT')
@@ -185,7 +196,7 @@ def graphics(model,parts):
     yield txt(w-9,h-40.3,'+   ERM   -')
     yield txt(m,h-1.8,'5 V IN',.9,'B')
     yield txt(m,h-33,'YAAR',1.45)
-    yield txt(m,h-30.5,f'{model}     C')
+    yield txt(m,h-30.5,f'{model}     C1')
     yield line(m-4.6,h-29.3,m+4.6,h-29.3,.18)
     yield txt(m,h-27.9,'1S   /   4.20 V')
     yield txt(m,26,'U1   E73-S1C')
@@ -199,9 +210,14 @@ def graphics(model,parts):
         yield line(c.x-.55,c.y+1.57,c.x+.55,c.y+1.57,.18,'B')
     for s,x,y in [('CHG',w-9.5,h-8.3),('B',w-13,h-8.3),('G',13,h-8.3),('A',9.5,h-8.3)]:
         yield txt(x,y,s,.8,'B')
+    c=parts['L1']
+    yield line(c.x-1.25,c.y+2.42,c.x+1.25,c.y+2.42,.2)
+    c=parts['D13']
+    yield line(c.x-.69,c.y+2.64,c.x+.69,c.y+2.64,.2)
     # Corners of large ICs have space for a small screen-printed index.
     for ref,dx,dy in [('U9',-1.85,-1.27),('U10',-1.55,-1.22),('U11',-1.42,-1.98),('U4',-2.87,-3.15),('U2',-1.85,-1.6),('U1',-8.25,-5),('U6',-1.42,-1.28),
-                      ('U3',-1.75,-1.66),('U5',-1.85,-1.66),('U8',-1.75,-1.66)]:
+                      ('U3',-1.75,-1.72),('U5',-1.85,-1.72),('U8',-1.75,-1.72),('U7',-1.58,-1.31),
+                      *[(q,-1.25,-1.86) for q in ('Q1','Q2','Q3','Q4')]]:
         c=parts[ref]
         yield line(c.x+dx-.13,c.y+dy,c.x+dx+.13,c.y+dy,.27)
 
@@ -235,7 +251,7 @@ def board(model,skip=False):
     nets={n:j for j,n in enumerate(sorted(set(netname(c,p) for c in cs.values() for p in c.pads if p.number)),1)}
     ls=['(kicad_pcb (version 20241229) (generator "pcbnew") (generator_version "9.0")',
         '(general (thickness 1.2) (legacy_teardrops no))(paper "A4")',
-        f'(title_block(title "YAAR   /   {model}")(rev "C")(comment 1 "Engineering prototype"))',
+        f'(title_block(title "YAAR   /   {model}")(rev "C1")(comment 1 "Engineering prototype"))',
         stack(),'(net 0 "")']
     ls.extend(f'(net {i} {q(n)})' for n,i in nets.items())
     ls.extend(footprint(c,model,nets) for c in cs.values())

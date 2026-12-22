@@ -156,13 +156,13 @@ def schematic(model):
         *[make_symbol(s,'') for s in symbols.values()],')']))
     lines=['(kicad_sch (version 20250114) (generator "eeschema") (generator_version "9.0")',
            f'(uuid "{uid(model,"sch")}") (paper "A2")',
-           f'(title_block (title "YAAR / {model}     •     Personal encounter badge") (rev "C") (company "OrangeMoon Culture")',
+           f'(title_block (title "YAAR / {model}     •     Personal encounter badge") (rev "C1") (company "OrangeMoon Culture")',
            '(comment 1 "Prototype   /   bench qualification required") (comment 2 "All values nominal unless marked"))',
            '(lib_symbols',*[make_symbol(s,'YAAR:') for s in symbols.values()],')']
     def caption(x,y,t,h=1.4,bold=False):
         lines.append(f'(text {q(t)} (exclude_from_sim no)(at {g(x,y)} 0) {fx(h,False,"left",bold)} (uuid "{uid(model,"text",x,y)}"))')
     caption(11,14,'YAAR   /   '+model,4.2,True)
-    caption(62,14,'PERSONAL   ENCOUNTER   BADGE       •       MAINBOARD      REV C',2.2)
+    caption(62,14,'PERSONAL   ENCOUNTER   BADGE       •       MAINBOARD      REV C1',2.2)
     caption(311,14,'RADIO        /        POWER        /        OPTICAL & HAPTIC OUTPUT',1.75)
     for x,y,w,h,name,notes in boxes:
         for j,pt in enumerate([[(x,y),(x+w,y),(x+w,y+h),(x,y+h),(x,y)],[(x,y+8),(x+w,y+8)]]):
