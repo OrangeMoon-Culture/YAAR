@@ -40,6 +40,8 @@ def stack():
         '(aux_axis_origin '+xy(*ORIGIN)+') (grid_origin '+xy(*ORIGIN)+'))'])
 
 def mask_windows(pkg):
+    if pkg=='DSG8':
+        for y in (-.45,.45):yield 0,y,.9,.70
     if pkg=='T822':
         for y in (-.30,.30):yield 0,y,.62,.45
     if pkg=='RGT16':
@@ -169,7 +171,7 @@ def graphics(model,parts):
                 f'(layer "{side}.SilkS") (uuid "{uid(model,"mark",x1,y1,x2,y2,side)}"))')
     yield txt(m,2.0,'RF   /   NO METAL',.9,'B')
     yield txt(m,10.6,'Y A A R',2.25,'B')
-    yield txt(m,14.1,f'{model}   /   B',1.0,'B')
+    yield txt(m,14.1,f'{model}   /   C',1.0,'B')
     yield txt(m,17,'OPEN ENCOUNTER BADGE',.84,'B')
     yield txt(m,h-15,'OPTICAL SIDE',.95,'B')
     yield txt(5.6,25.05,'RIGHT')
@@ -183,7 +185,7 @@ def graphics(model,parts):
     yield txt(w-9,h-40.3,'+   ERM   -')
     yield txt(m,h-1.8,'5 V IN',.9,'B')
     yield txt(m,h-33,'YAAR',1.45)
-    yield txt(m,h-30.5,f'{model}     B')
+    yield txt(m,h-30.5,f'{model}     C')
     yield line(m-4.6,h-29.3,m+4.6,h-29.3,.18)
     yield txt(m,h-27.9,'1S   /   4.20 V')
     yield txt(m,26,'U1   E73-S1C')
@@ -198,14 +200,15 @@ def graphics(model,parts):
     for s,x,y in [('CHG',w-9.5,h-8.3),('B',w-13,h-8.3),('G',13,h-8.3),('A',9.5,h-8.3)]:
         yield txt(x,y,s,.8,'B')
     # Corners of large ICs have space for a small screen-printed index.
-    for ref,dx,dy in [('U10',-1.55,-1.22),('U11',-1.42,-1.98),('U4',-2.87,-3.15),('U2',-1.85,-1.6),('U1',-8.25,-5),('U6',-1.42,-1.28),
+    for ref,dx,dy in [('U9',-1.85,-1.27),('U10',-1.55,-1.22),('U11',-1.42,-1.98),('U4',-2.87,-3.15),('U2',-1.85,-1.6),('U1',-8.25,-5),('U6',-1.42,-1.28),
                       ('U3',-1.75,-1.66),('U5',-1.85,-1.66),('U8',-1.75,-1.66)]:
         c=parts[ref]
         yield line(c.x+dx-.13,c.y+dy,c.x+dx+.13,c.y+dy,.27)
 
 def needs_fill(model,x,y):
     w,h=BOARDS[model]
-    return ((abs(x-w/2)<1.4 and abs(y-.43*h)<1.9) or
+    return ((abs(x-8)<.45 and abs(y-.43*h)<.8) or
+            (abs(x-w/2)<1.4 and abs(y-.43*h)<1.9) or
             (abs(x-w/2+1.5)<.84 and abs(y-(h-16.7))<.84))
 
 def tracks(model,nets,path):
@@ -232,7 +235,7 @@ def board(model,skip=False):
     nets={n:j for j,n in enumerate(sorted(set(netname(c,p) for c in cs.values() for p in c.pads if p.number)),1)}
     ls=['(kicad_pcb (version 20241229) (generator "pcbnew") (generator_version "9.0")',
         '(general (thickness 1.2) (legacy_teardrops no))(paper "A4")',
-        f'(title_block(title "YAAR   /   {model}")(rev "B")(comment 1 "Engineering prototype"))',
+        f'(title_block(title "YAAR   /   {model}")(rev "C")(comment 1 "Engineering prototype"))',
         stack(),'(net 0 "")']
     ls.extend(f'(net {i} {q(n)})' for n,i in nets.items())
     ls.extend(footprint(c,model,nets) for c in cs.values())

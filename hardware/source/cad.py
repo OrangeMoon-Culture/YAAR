@@ -23,14 +23,14 @@ def pin_type(part,p):
     n=int(p.number)
     if r=='U1':
         if n in (5,19,21,23,24):return 'power_in'
-        if n in (1,2,3,4,7,8,17,22,34,39,40):return 'input'
+        if n in (1,2,3,4,7,8,17,22,34,36,39,40):return 'input'
         if n in (6,9,10,15,16,18,20,28,30,32,33,35):return 'output'
         return 'bidirectional'
     types={
       'U2':'i p p i i i d v d w p p v p p p v',
       'U3':'v v i n w','U8':'v v i n w',
       'U5':'d v i i v d','U6':'i i i b n v p v v v o o',
-      'U7':'v v i n p w','U9':'i i v v p w',
+      'U7':'v v i n p w','U9':'v w i p d i p v v',
       'U10':'p p v v d i i b v','U11':'p b d i v v o i',
       'U4':' '.join(['d']*30+['n']*6)+' v i i v b i i p p v v'}
     if r in types:

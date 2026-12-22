@@ -1,0 +1,48 @@
+YAAR VLED cold start, counterfactual precharge curves. Continuous time only.
+* mode 0 TPS61023 Fig 6-4 at 3.6 V, 1 TPS61252 sections 10.3.3 and 10.3.4.
+* Below VIN the converter acts as a current-limited pass device. Above VIN
+* the averaged current is converted by an efficiency-limited power balance.
+* Includes a finite crossover band and a gate response, not a vendor loop.
+.param mode=1 cell=3.53 path=.59 lead=.3u ilim=.5 delay=50u ramp=100u
+.param cb=10u cs=16u cv=9u cc=9u eta=.78 draw=.165 target=4.9
+Vpack src 0 {cell}
+Rw src p {path}
+Lw p bat {lead}
+R17 bat bc 0.02
+C17 bc 0 {cb}
+Rpass bat bqo 0.10
+Rplane bqo sys 0.015
+Rs sys sc 0.015
+Cs sc 0 {cs}
+* Deliberately high 40 mA logic and 15 mA background. No motor or display overlap.
+Ibase sys 0 15m
+Blog reg 0 V=min(3.25,V(sys)-.145)
+Bpass sys core I=min(.300,max(0,V(reg,core)/.14))
+Ccore core 0 {cc}
+Ilogic core 0 40m
+* 61023 precharge fit, capped at last readable point, then .34 A in boost.
+Bfit typical 0 V=min(1.85,max(.350,.178+.53*V(out)))
+* Smooth transition around the point at which output reaches the loaded input.
+Bfraction pre 0 V=.5+.5*tanh((V(sys)-V(out))/.035)
+B61023 old 0 V=(V(typical)*V(pre)+.34*(1-V(pre)))*min(1,max(0,(time-50u)/3u))
+B61252 new 0 V={ilim}*min(1,max(0,(time-{delay})/{ramp}))
+Btarget cmd 0 V=((1-{mode})*V(old)+{mode}*V(new))*min(1,max(0,({target}-V(out))*30))
+Rgate cmd current 1k
+Cgate current 0 .6n
+Binput sys 0 I=max(0,V(current))
+Boutput 0 out I=max(0,V(current))*(V(pre)+(1-V(pre))*min(1,{eta}*V(sys)/max(.1,V(out))))
+Cled out 0 {cv}
+Rbleed out 0 993k
+* Lights blank during startup. Current sink step only after the firmware wait.
+Iled out 0 DC 0 PULSE(0 {draw} 2.1m 4u 4u 180u 10m)
+Bdrop delta 0 V=V(bat,bqo)
+.option method=gear reltol=3e-4
+.tran .35u 2.5m 0 .35u
+.meas tran cell_peak MAX i(Lw)
+.meas tran pass_drop MAX V(delta)
+.meas tran sys_floor MIN V(sys)
+.meas tran mcu_floor MIN V(core)
+.meas tran start WHEN V(out)={.975*target} RISE=1
+.meas tran white MIN V(out) FROM=2.1m TO=2.28m
+.meas tran ready FIND V(out) AT=2.0m
+.end

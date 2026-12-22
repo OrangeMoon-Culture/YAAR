@@ -16,7 +16,8 @@ C20 sys 0 {localc}
 C13 sys 0 {localc}
 C10 sys 0 {bypass}
 C12 sys 0 {hf}
-* Simulate stacked switcher start, LEDs, e-paper surge and radio activity.
+* Stacked equivalent LED input step, e-paper surge and radio activity.
+* For cold start including VLED capacitor charging, see precharge.cir.
 Ibase sys 0 15m
 Iring sys 0 DC 0 PWL(0 0 50u 0 60u 270m 250u 270m 300u 132m 5m 132m 5.01m 0)
 Ipaper core 0 DC 0 PULSE(0 60m 1.25m 50u 50u 2m 20m)

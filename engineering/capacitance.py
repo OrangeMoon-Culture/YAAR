@@ -64,8 +64,8 @@ TRANSIENT = {
     26: (8, 29),
     27: (5, 13),
 }
-# C4/C5 button filters, C15 across motor, C24/C25 Type C signal filters.
-EXCLUDED = {"C4", "C5", "C15", "C24", "C25"}
+# C4/C5 button filters, C15 across motor, C24/C25 Type C signal filters, C31 feedforward.
+EXCLUDED = {"C4", "C5", "C15", "C24", "C25", "C31"}
 
 
 def require(condition, name):

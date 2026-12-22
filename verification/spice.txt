@@ -3,7 +3,8 @@ PASS guard x 48
 PASS cc x 9
 PASS motor_comparison x 12
 PASS load x 72
-PASS switching x 54
+PASS warm_low_supply x 12
+PASS switching x 486
 PASS startup x 48
 PASS startup_overload_control x 48
 guard por_v                      0.0246157 .. 0.0820587
@@ -40,12 +41,20 @@ load peak_coil                   0.144992 .. 0.144992
 load peak_fet                    0.144996 .. 0.23911
 load min_bat                     3.12807 .. 3.96075
 load peak_pack                   0.373049 .. 0.373996
-switching low                    4.72478 .. 4.74157
-switching high                   4.7582 .. 4.83734
-switching ilmax                  0.57712 .. 1.86999
-switching syslow                 2.94095 .. 4.37019
-switching syshigh                3.05 .. 4.40002
-switching steady                 4.75046 .. 4.7752
+warm_low_supply min_sys          3.13633 .. 3.13636
+warm_low_supply min_mcu          2.97985 .. 2.97988
+warm_low_supply motor_v          2.89985 .. 2.89985
+warm_low_supply peak_vds         3.2301 .. 3.26723
+warm_low_supply peak_coil        0.144992 .. 0.144992
+warm_low_supply peak_fet         0.144996 .. 0.23911
+warm_low_supply min_bat          3.17934 .. 3.17937
+warm_low_supply peak_pack        0.373955 .. 0.373996
+switching low                    4.65928 .. 5.14596
+switching high                   4.6827 .. 5.17304
+switching ilmax                  0.275086 .. 0.746733
+switching syslow                 3.00531 .. 4.37787
+switching syshigh                3.05 .. 4.40004
+switching steady                 4.66904 .. 5.15765
 startup boot_1                   0.000140763 .. 0.000672323
 startup boot_3                   0.000884388 .. 0.00476842
 startup sys_floor                3.88404 .. 4.28384

@@ -179,17 +179,23 @@ def report(board, table, log):
             )
         return high
 
-    pack = sweep("PACK+", "J2.1", {"F2.1": 0.55}, "battery", 0.020)
-    bat = sweep("BAT", "F2.2", {"U2.2": 0.275, "U2.3": 0.275, "U10.3": 0.00004}, "battery", 0.055)
-    ret = sweep("GND", "J2.4", {"U2.17": 0.55}, "return", 0.025)
+    pack = sweep("PACK+", "J2.1", {"F2.1": 0.70}, "battery", 0.020)
+    bat = sweep("BAT", "F2.2", {"U2.2": 0.350, "U2.3": 0.350, "U10.3": 0.00004}, "battery", 0.055)
+    ret = sweep("GND", "J2.4", {"U2.17": 0.70}, "return", 0.025)
     # JST SH: 40 mOhm after environmental tests. Model a short AWG28 harness
     # as 40 mOhm of additional wire and terminations per direction.
     harness = 0.040 + 0.040
-    ntc = (ret / 0.55 + harness) * 0.223
+    ntc = (ret / 0.70 + harness) * 0.223
     require(ntc < 0.030, "NTC return during charging")
-    log.append(f"{board} / 550 mA copper to U2 plus return stubs {(pack+bat+ret)*1e3:.2f} mV")
+    log.append(f"{board} / 700 mA copper to U2 plus return stubs {(pack+bat+ret)*1e3:.2f} mV")
     log.append(
         f"  J2 return at 223 mA incl. {harness*1e3:.0f} mOhm harness {ntc*1000:.2f} mV before plane"
+    )
+    # 4 mV extra for plane spread at 0.70 A. PTC R1max is at 20 C only.
+    fixed_r = (pack + bat + ret + 0.004) / 0.70 + 0.180 + 2 * harness
+    require(0.59 - fixed_r > 0.15, "not enough pack ESR margin")
+    log.append(
+        f"  ESR budget after stubs, planes, 180 mOhm F2 and wire pair: {(0.59-fixed_r)*1e3:.1f} mOhm for cell and protection"
     )
     usb = max(
         sweep("USB_IN", src, {"F1.1": 0.366}, "usb " + src, 0.040)
@@ -205,17 +211,17 @@ def report(board, table, log):
     log.append(
         f"  USB 366 mA worst single-pad round trip {1000*usb:.2f} mV, U2 IN {usb_pin:.3f} V incl. 0.290 Ohm F1 and 4 mV planes"
     )
-    sys = sweep("SYS", "U2.10 U2.11", {"L1.1": 0.32, "U8.1": 0.15, "U3.1": 0.08}, "system", 0.030)
+    sys = sweep("SYS", "U2.10 U2.11", {"L1.1": 0.61, "U8.1": 0.15, "U3.1": 0.08}, "system", 0.030)
     core = sweep("+3V3", "U3.5", {"U1.19": 0.03, "U7.1": 0.06, "U5.5": 0.01}, "logic", 0.012)
     motor = sweep("VMOT", "U8.5", {"J4.1": 0.15}, "ERM", 0.015)
     motor += sweep("MOTOR_N", "J4.2", {"Q1.3": 0.15}, "ERM", 0.015)
     epd = sweep("EPD_V", "U7.6", {"J3.1": 0.06}, "panel", 0.012)
-    sw = sweep("SW", "L1.2", {"U9.5": 1.9}, "inductor pulse", 0.04)
+    sw = sweep("SW", "L1.2", {"U9.7": 1.9}, "inductor pulse", 0.04)
     log.append(
         f"  SYS / core stub drops {sys*1e3:.2f} / {core*1e3:.2f} mV, ERM pair {motor*1e3:.2f} mV, paper {epd*1e3:.2f} mV"
     )
     log.append(f"  Switch node resistive drop at 1.9 A {sw*1e3:.2f} mV, ignores inductance")
-    rail = sweep("VLED", "U9.6", {f"D{i}.2": 0.0165 for i in range(1, 11)}, "RGB white", 0.090)
+    rail = sweep("VLED", "U9.2", {f"D{i}.2": 0.0165 for i in range(1, 11)}, "RGB white", 0.090)
     colour = max(
         sweep(f"L{i}" + letter, f"D{i+1}.{pin}", {f"U4.{i*3+j+1}": 0.0055}, "RGB sinks", 0.005)
         for i in range(10)
@@ -229,7 +235,9 @@ def report(board, table, log):
 
 
 def main():
-    table = [["board", "test", "net", "source", "load", "mA", "mV", "net_heat_mW", "net_mm", "vias"]]
+    table = [
+        ["board", "test", "net", "source", "load", "mA", "mV", "net_heat_mW", "net_mm", "vias"]
+    ]
     log = [
         f"Screen at {TEMP} C. Foil 30 / 15 um, width -30 um, plating 18 um, ideal pads.",
         "Plane impedances excluded from this model. Single-point ground is a screening approximation.",

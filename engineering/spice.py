@@ -72,7 +72,7 @@ def compare_model():
             43: "1k",
         },
         "cc": {31: "5k1", 32: "5k1", 33: "47k", 34: "47k"},
-        "switching": {39: "100k", 40: "698k"},
+        "switching": {39: "243k", 40: "750k"},
     }.items():
         data = (MODEL / (model + ".cir")).read_text("utf8")
         for number, nom in values.items():
@@ -87,10 +87,17 @@ def compare_model():
         ("R16", "4k7"),
         ("C23", "1u"),
         ("L1", "1uH"),
+        ("C31", "100p"),
+        ("R44", "20k"),
+        ("U9", "TPS61252"),
         ("C24", "1n"),
         ("C25", "1n"),
     ]:
         check(parts[name].value.split()[0] == v, name + " BOM")
+
+    power = (MODEL / "switching.cir").read_text("utf8")
+    start = (MODEL / "precharge.cir").read_text("utf8")
+    check("C31 out fb 100p " in power and "Rbleed out 0 993k" in start, "feed-forward")
 
 
 def main():
@@ -137,8 +144,33 @@ def main():
             extra="1u" if k == 0 else "3u",
             motc=cap(14, k),
         )
-    for l, c, v, k in product(
-        ["0.7u", "1u", "1.2u"], [cap(26, 0), "14u", cap(26, 1)], [3.05, 3.65, 4.40], [0, 1]
+    # A warm ring may remain on as the divider reading approaches 3.52 V.
+    # Approximate 3.5% overread, rounded down, at the qualified source limit.
+    for lm, cg, k in product(["0.1m", "0.8m", "2m"], ["0.5n", "1.5n"], [0, 1]):
+        add(
+            "load",
+            vb=3.40,
+            rpack=0.19,
+            rwire=0.22,
+            rfuse=0.18,
+            lm=lm,
+            cg=cg,
+            batc=cap(17, k),
+            sysc=cap(18, k),
+            localc=cap(13, k),
+            bypass=cap(10, k),
+            hf=cap(12, k),
+            logicc=cap(21, k),
+            extra="1u" if k == 0 else "3u",
+            motc=cap(14, k),
+        )
+    for l, c, v, k, ratio, initial in product(
+        ["0.7u", "1u", "1.2u"],
+        [cap(26, 0), "14u", cap(26, 1)],
+        [3.05, 3.65, 4.40],
+        [0, 1],
+        [0.8, 1, 1.2],
+        [4.68, 4.904, 5.15],
     ):
         add(
             "switching",
@@ -146,7 +178,9 @@ def main():
             c=c,
             ci=cap(27, k),
             vin=v,
-            ton="430n" if v < 3.2 else "340n" if v < 4 else "155n",
+            ton=f"{(128 if v<3.2 else 100 if v<4 else 48)/ratio:.4f}n",
+            per=f"{307.6923/ratio:.4f}n",
+            initial=initial,
         )
     for a, b, s, h, k, uv in product(
         ["60m", "90m", "100m"], [3.9, 4.3], [".75m", "1.15m"], [0, "145m"], [0, 1], [1.17, 1.59]
@@ -164,7 +198,7 @@ def main():
         )
     totals = {}
     stats = {}
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
         for m, c, v in pool.map(measurement, jobs):
             tag = m
             if m == "guard":
@@ -198,8 +232,12 @@ def main():
                     if c["rp"] == "22k"
                     else (2.04, 1.31)
                 )
-                check(lo < v["sampled"] < hi and v["idle"] < 0.15 and v["released"] < 0.01, (m, c, v))
+                check(
+                    lo < v["sampled"] < hi and v["idle"] < 0.15 and v["released"] < 0.01, (m, c, v)
+                )
             if m == "load":
+                if c.get("vb") == 3.40:
+                    tag = "warm_low_supply"
                 if "rg" in c:
                     tag = "motor_comparison"
                     if c["rg"] == 4700 and c["cb"] == "10n":
@@ -214,7 +252,7 @@ def main():
                 )
             if m == "switching":
                 check(2.7 < v["syslow"] and v["syshigh"] < 5.5, (m, c, v))
-                check(4.35 < v["low"] and v["high"] < 5.3 and v["ilmax"] < 2.7, (m, c, v))
+                check(4.53 < v["low"] and v["high"] < 5.3 and v["ilmax"] < 1.9, (m, c, v))
             if m == "startup":
                 check(0 < v["boot_1"] < 0.001 and v["boot_1"] < v["boot_3"] < 0.0065, (m, c, v))
                 check(

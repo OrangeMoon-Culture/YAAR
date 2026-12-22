@@ -118,17 +118,32 @@ def report():
     ch=105*.7/R(14)
     out('LED sink per colour',f'{ch*1000:.2f} mA nominal, all-on {ch*30000:.1f} mA')
     verify(ch<.006,'driver setting')
-    lo=.580*(1+.99*R(40)/(1.01*R(39)))-1.01*R(40)*20e-9
-    hi=.610*(1+1.01*R(40)/(.99*R(39)))+1.01*R(40)*20e-9
-    vo=.595*(1+R(40)/R(39))
+    # TPS61252. Add the two 0.5% regulation terms, separately sweep a hypothetical FB leakage.
+    verify(D['U9'].part=='TI TPS61252DSGR' and R(44)==20000,'boost part and ILIM')
+    verify(180000<=R(39)<=360000 and R(39)+R(40)<=1e6,'feedback ratio and noise')
+    lo=1.182*(1+.99*R(40)/(1.01*R(39)))*.99-1.01*R(40)*20e-9
+    hi=1.218*(1+1.01*R(40)/(.99*R(39)))*1.01+1.01*R(40)*20e-9
+    vo=1.2*(1+R(40)/R(39))
     drop=.00001995*240/(.035*.30)*.165
-    out('VLED PWM envelope V',f'{lo:.3f} / {vo:.3f} / {hi:.3f} with 20 nA sensitivity')
+    out('VLED envelope V',f'{lo:.3f} / {vo:.3f} / {hi:.3f} with 20 nA sensitivity and 1% line+load')
     out('LED static headroom',f'{lo-4-.35-drop:.3f} V above 4 V LED + 0.35 V sink plus {drop*1e3:.1f} mV trace scenario')
-    verify(4.35+drop<lo<hi<5.3,'LED rail margin')
+    verify(4.35+drop<lo<hi<5.15,'LED rail margin')
     il=hi*.165/(3.0*.78)
-    ripple=3*(1-3/hi)/(.7e-6*.8e6)
-    out('Boost stress screen',f'{il:.3f} A mean, {il+.5*ripple:.3f} A peak at 0.7 uH, 0.8 MHz, 78%')
-    verify(il+.5*ripple<2.7,'inductor current')
+    ilow,inom,ihigh=limits(44,8000,10000,12000)
+    # Eqs 7,8. Conservative ripple estimate at 80% of typical f, 70% L.
+    ripple=3*(1-3*.78/hi)/(.7e-6*2.6e6)
+    out('Boost programmed limit A',f'{ilow:.4f} / {inom:.4f} / {ihigh:.4f} incl. R44 tolerance')
+    out('Boost stress screen',f'{il:.3f} A mean required, {ihigh+ripple:.3f} A pulse bound at 0.7 uH, 2.6 MHz, 78%')
+    verify(il<ilow and ihigh+ripple<1.9,'inductor current')
+    verify(ihigh+.055<.7 and ihigh<.61,'precharge allowance')
+    # Worst read with VDD=2.85 V. EN follows a loaded GPIO. No specified VOL for PG.
+    vmin=2.85
+    up,down=R(45)*1.01,R(46)*.99
+    ok=((vmin-.4)/up-1.5e-6)/(1/up+1/down)
+    floating=R(46)*1.01*1e-6
+    verify(ok>.7*vmin and floating<.3*vmin,'PG high and open return')
+    out('PG input logic screen',f'{ok-.7*vmin:.3f} V high margin, {floating:.3f} V open return at 1 uA')
+    out('PG low acceptance',f'bench VOL < {vmin*.3:.3f} V at <= {3.36e6/(R(45)*.99):.1f} uA')
     # The battery divider is always on, the CC RC filters draw no nominal DC.
     div=lambda r4,r5:r5/(r4+r5)
     out('BAT ADC expected voltage at 4.23 V',f'{4.23*div(R(4)*1.01,R(5)*.99):.3f} .. {4.23*div(R(4)*.99,R(5)*1.01):.3f} V')
@@ -164,9 +179,9 @@ def report():
     sense_low=.01+3.36*(R(43)*1.01)/(11000+R(43)*1.01)+1e-6*R(43)*1.01
     verify(sense_high>3.36*.7 and sense_low<3.24*.3,'feedback margin')
     out('Q4 isolated readback V',f'low <= {sense_low:.3f}, high >= {sense_high:.3f}, assuming leakage budget')
-    verify(all(D[name].part=='Littelfuse 1206L075/16WR' for name in ('F1','F2')),'fuse choice')
-    verify(vin[2]<.54 and .374<.54,'60 C hold screen')
-    out('PTC hold at 60 C (reference)','540 mA vs 366 mA USB and 374 mA transient model')
+    verify(D['F1'].part=='Littelfuse 1206L075/16WR' and D['F2'].part=='Littelfuse 1206L075SLYR','fuse choice')
+    verify(vin[2]<.54 and .374<.38,'60 C hold screen')
+    out('PTC hold at 60 C (reference)','F1 540 mA, F2 380 mA. Qualify brief inrush and hot operation separately.')
     out('Old USB protector at 60 C','350 mA reference, insufficient for high-limit corner')
     lines.append('PASS analytical limits within the audited assumptions; dynamic faults and physical fit require bench tests.')
     dest=ROOT/'verification'

@@ -65,6 +65,8 @@ def chip(pkg):
       '0603':(.80,.90,.96,1.6,.8,.8),
       '0805':(.975,1.05,1.4,2,1.25,1.25),
       '1206':(1.5,1.25,1.85,3.2,1.6,1.6),
+      '1206_PTC':(1.4,1.,1.8,3.4,1.8,1.25),
+      '1206_LOW':(1.4,1.,1.8,3.4,1.8,.70),
       'SOD-123':(1.65,1.1,1.25,2.7,1.6,1.2),
       'DPY':(.375,.45,.60,1,.6,.55)
     }[pkg]
@@ -97,7 +99,7 @@ SIGNALS={1:'KEY_R',2:'MOTION',3:'CC_A_ADC',4:'CC_B_ADC',5:'GND',6:'USB_HIGH',7:'
          8:'PG_N',9:'LED_BLUE',10:'LED_AMBER',12:'SDA',14:'SCL',15:'LED_GREEN',16:'LIGHT_EN',
          17:'CHG_N',18:'HAPTIC',19:'+3V3',20:'PAPER_EN',21:'GND',22:'EPD_BUSY',23:'+3V3',
          24:'GND',26:'RESET_N',28:'EPD_RST',30:'EPD_DC',32:'EPD_CS',33:'EPD_SCK',
-         34:'PACK_OK_N',35:'EPD_MOSI',37:'SWDIO',39:'SWDCLK',40:'KEY_L'}
+         34:'PACK_OK_N',35:'EPD_MOSI',36:'LED_PG',37:'SWDIO',39:'SWDCLK',40:'KEY_L'}
 def module():
     pads=[]
     for i in range(1,44):
@@ -179,6 +181,7 @@ def design(model):
                    [a,b],('1','2'),rot,note=note)
     def C(num,c,x,y,v,rot=0,pkg='0603',low='GND',note=''):
         cap={
+         ('100p','0603'):('Murata GRM1885C1H101JA01D','50V C0G'),
          ('100n','0603'):('Samsung CL10B104KB8NNNC','50V X7R'),
          ('10n','0603'):('Murata GRM188R71H103KA01D','50V X7R'),
          ('1n','0603'):('Murata GRM1885C1H102JA01D','50V C0G'),
@@ -273,7 +276,8 @@ def design(model):
     group='Power'
     add('J2','1S DUAL NTC','JST SM04B-SRSS-TB(LF)(SN)','SH4',jst(4),7.8,H-34,
         ['PACK+','TS','NTC2','GND','GND','GND'],['PACK+','NTC1','NTC2','PACK-','SH1','SH2'],rot=180)
-    add('F2','0.75A PTC','Littelfuse 1206L075/16WR','F_1206',chip('1206'),8,H-29.4,['PACK+','BAT'])
+    add('F2','0.75A 6V','Littelfuse 1206L075SLYR','F_1206SL',chip('1206_LOW'),8,H-29.4,
+        ['PACK+','BAT'],note='Battery only. Low Rho -G. Do not fit at USB.')
     x=M-1.5;y=H-16.7
     add('U2','BQ24074','TI BQ24074RGTR','RGT16',qfn(False),x,y,
         ['TS','BAT','BAT','CE_N','USB_HIGH','GND','PG_N','GND','CHG_N','SYS','SYS','ILIM','VBUS','TMR','','ISET','GND'],
@@ -310,7 +314,8 @@ def design(model):
     land(10,x-.8,y+5.1,'T_OK');land(11,x+2,y+5.1,'NTC2');land(12,M-8.1,H-16.6,'TS')
     group='USB'
     add('J1','USB-C 5V','GCT USB4105-GF-A-120','USB4105',usb(),M,H-3.1,note='Power sink only; no USB data / PD')
-    add('F1','0.75A PTC','Littelfuse 1206L075/16WR','F_1206',chip('1206'),M-8,H-8.6,['USB_IN','VBUS'],rot=180)
+    add('F1','0.75A 16V','Littelfuse 1206L075/16WR','F_1206',chip('1206_PTC'),M-8,H-8.6,
+        ['USB_IN','VBUS'],rot=180,note='USB only. GF. 16 V part required.')
     tvs(14,M-3.6,H-8.65,'USB_IN')
     for i,k in enumerate([-1,1]):
         cc='CC_A' if i==0 else 'CC_B'
@@ -352,20 +357,27 @@ def design(model):
 
 
 def boost(add,R,C,land,M,Y):
-    # TI SLVSF14B sections 8 and 10. Orient the inductor south of U9.
-    x,y=10,Y
-    add('U9','TPS61023','TI TPS61023DRLR','DRL6',
-        ((1.2,1.6,.6),[Pad(i+1,a,b,.67,.30) for i,(a,b) in enumerate([
-            (-.74,-.5),(-.74,0),(-.74,.5),(.74,.5),(.74,0),(.74,-.5)])]),
-        x,y,['FB','LIGHT_EN','SYS','GND','SW','VLED'],['FB','EN','VIN','GND','SW','VOUT'])
+    # TI SLVSAG3A sections 10/11/13 and DSG0008A top view.
+    x,y=8,Y
+    pads=[Pad(i+1,-.95,-.75+.5*i,.50,.25) for i in range(4)]
+    pads+=[Pad(i+5,.95,.75-.5*i,.50,.25) for i in range(4)]
+    pads.append(Pad(9,0,0,.9,1.6,paste=False))
+    add('U9','TPS61252','TI TPS61252DSGR','DSG8',((2,2,.8),pads),x,y,
+        ['GND','VLED','FB','BS_ILIM','LED_PG','LIGHT_EN','SW','SYS','GND'],
+        ['GND','VOUT','FB','ILIM','PG','EN','SW','VIN','EP'])
     add('L1','1uH','Coilcraft XEL4030-102MEC','XEL4030',((4.3,4.3,3.1),
-        [Pad(1,-1.185,0,.98,3.4),Pad(2,1.185,0,.98,3.4)]),x,y+4.1,['SYS','SW'])
-    C(26,'22u',x+2.55,y-.65,'VLED',270,'1206')
-    C(27,'10u',x-4.8,y+.55,'SYS',180,'1206')
-    C(28,'100n',x+4.45,y,'VLED',270)
-    R(39,'100k',x-2.8,y-1.65,'GND','FB')
-    R(40,'698k',x-.1,y-2.4,'FB','VLED',note='4.75 V nominal in PWM')
-    land(14,x+5.9,y-1.15,'VLED')
+        [Pad(1,-1.185,0,.98,3.4),Pad(2,1.185,0,.98,3.4)]),x+4.6,y-1.4,['SYS','SW'],rot=270)
+    C(26,'22u',x-3.35,y-1.85,'VLED',90,'1206')
+    C(27,'10u',x,y-2.65,'SYS',180,'1206')
+    C(28,'100n',x-5.2,y-1.15,'VLED',90)
+    R(39,'243k',x-2.35,y+2.65,'GND','FB',rot=90)
+    R(40,'750k',x-4.5,y+1.85,'FB','VLED',rot=180,note='4.90 V nominal')
+    C(31,'100p',x-4.5,y+3.25,'VLED',low='FB',note='Feedforward across R40')
+    R(44,'20k',x-.9,y+2.65,'BS_ILIM','GND',rot=270,note='500 mA input limit nominal')
+    R(45,'47k',x+1.9,y+2.6,'LIGHT_EN','LED_PG',rot=180)
+    R(46,'470k',M+7.8,20.25,'LED_PG','GND',note='Receiver fails low on open trace')
+    land(14,x-5.3,y+5.15,'VLED')
+    land(16,x+1.1,y+4.3,'LED_PG')
 
 def mounts(model):
     w,h=BOARDS[model]

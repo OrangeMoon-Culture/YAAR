@@ -19,9 +19,12 @@ Fast charge timer h                  6.74 / 9.08 / 11.46
 Precharge timer min                  40.5 / 54.5 / 68.8
 Charger heat estimate                0.636 W, delta 28.3 K JEDEC, 57.2 K at assumed 90 K/W
 LED sink per colour                  5.00 mA nominal, all-on 150.0 mA
-VLED PWM envelope V                  4.534 / 4.748 / 4.968 with 20 nA sensitivity
-LED static headroom                  0.109 V above 4 V LED + 0.35 V sink plus 75.2 mV trace scenario
-Boost stress screen                  0.350 A mean, 1.411 A peak at 0.7 uH, 0.8 MHz, 78%
+VLED envelope V                      4.695 / 4.904 / 5.119 with 20 nA sensitivity and 1% line+load
+LED static headroom                  0.270 V above 4 V LED + 0.35 V sink plus 75.2 mV trace scenario
+Boost programmed limit A             0.3960 / 0.5000 / 0.6061 incl. R44 tolerance
+Boost stress screen                  0.361 A mean required, 1.501 A pulse bound at 0.7 uH, 2.6 MHz, 78%
+PG input logic screen                0.164 V high margin, 0.475 V open return at 1 uA
+PG low acceptance                    bench VOL < 0.855 V at <= 72.2 uA
 BAT ADC expected voltage at 4.23 V   1.334 .. 1.371 V
 BAT divider drain at 4.23 V          2.88 uA
 BAT RC time to 99.3%                 159.9 ms nominal
@@ -30,11 +33,11 @@ I2C sink at 0.4 V                    1.993 mA, high-drive open drain
 I2C rise at 100 pF                   128 ns, 100 kHz
 I2C rise at 150 pF                   193 ns, 100 kHz
 I2C rise at 200 pF                   257 ns, 100 kHz
-AK50 SDA geometry estimate           89.1 mm, 5 vias, 150.8 pF
-AK50 SCL geometry estimate           92.1 mm, 5 vias, 151.4 pF
-EF47 SDA geometry estimate           115.3 mm, 4 vias, 155.1 pF
-EF47 SCL geometry estimate           109.0 mm, 6 vias, 155.8 pF
+AK50 SDA geometry estimate           88.3 mm, 5 vias, 150.7 pF
+AK50 SCL geometry estimate           93.5 mm, 5 vias, 151.7 pF
+EF47 SDA geometry estimate           108.9 mm, 5 vias, 154.8 pF
+EF47 SCL geometry estimate           107.6 mm, 6 vias, 155.5 pF
 Q4 isolated readback V               low <= 0.294, high >= 3.144, assuming leakage budget
-PTC hold at 60 C (reference)         540 mA vs 366 mA USB and 374 mA transient model
+PTC hold at 60 C (reference)         F1 540 mA, F2 380 mA. Qualify brief inrush and hot operation separately.
 Old USB protector at 60 C            350 mA reference, insufficient for high-limit corner
 PASS analytical limits within the audited assumptions; dynamic faults and physical fit require bench tests.

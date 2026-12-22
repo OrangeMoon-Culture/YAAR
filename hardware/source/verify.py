@@ -68,13 +68,13 @@ def audit(model,path,expected):
         for name,(cx,cy,pw,ph) in pads.items():
             gap=math.hypot(max(0,abs(x-cx)-pw*.5),max(0,abs(y-cy)-ph*.5))-r
             if gap>=.12-1e-5:continue
-            require(name in ['U2.17','U4.47'] and attr(v,'net')=='GND',(name,x,y,gap))
+            require(name in ['U2.17','U4.47','U9.9'] and attr(v,'net')=='GND',(name,x,y,gap))
             require(attr(v,'filling')=='yes' and attr(v,'capping')=='yes',name+' via process')
             require(abs(x-cx)+r<=pw*.5 and abs(y-cy)+r<=ph*.5,'EP breakout')
             vip.append((name,round(x,4),round(y,4)))
             inside=True
         require(inside==needs_fill(model,x,y),'EP identification')
-    require(Counter(n for n,*_ in vip)=={'U2.17':2,'U4.47':4},vip)
+    require(Counter(n for n,*_ in vip)=={'U2.17':2,'U4.47':4,'U9.9':2},vip)
     seg=list(children(tree,'segment'))
     minimum=min(float(attr(t,'width')) for t in seg)
     require(minimum>=.15,'track width')
@@ -92,7 +92,7 @@ def audit(model,path,expected):
         for n,x,y in sorted(vip):out.writerow([n,x,y,x+100,y+40,.25,'resin filled planarized plated over'])
     return [f'{len(pads)} placed electrical lands match schematic and absolute geometry',
             f'{len(seg)} segments, {sum(lengths.values()):.2f} mm, minimum track {minimum:.2f} mm',
-            f'{len(via)} through vias, 6 designated filled and capped, remaining vias >=0.12 mm from all lands',
+            f'{len(via)} through vias, 8 designated filled and capped, remaining vias >=0.12 mm from all lands',
             f'SW total {lengths["SW"]:.3f} mm, FB total {lengths["FB"]:.3f} mm',
             'All 6 copper layers filled']
 

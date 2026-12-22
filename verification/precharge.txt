@@ -1,0 +1,23 @@
+ngspice | VLED cold-start and load screen | 720 averaged-model scenarios
+Quasi-static fitted precharge slope and envelope assumptions. No vendor control-loop model.
+path = cell ESR + lead/contact + F2 + BAT routing, outside BQ. No USB supplement.
+variant         path   cases    max_A    min_SYS_V   min_core_V   max_t97.5_ms   min_white_V
+previous        0.25      48    1.8239       2.9467       2.8964         0.3600        4.7210
+previous        0.59      48    1.4788       2.6344       2.7340         0.3916        4.7200
+previous        1.05      48    1.1723       2.3622       2.6454         0.4315        4.7183
+limited_lo      0.25      48    0.4510       3.3554       3.2048         0.6415        5.1228
+limited_lo      0.59      48    0.4510       3.2020       3.0514         0.6543        5.1219
+limited_lo      1.05      48    0.4510       2.9946       2.8440         0.6744        5.1201
+minimum_rail    0.25      48    0.4510       3.3554       3.2048         0.5800        4.6551
+minimum_rail    0.59      48    0.4510       3.2020       3.0514         0.5899        4.6546
+minimum_rail    1.05      48    0.4510       2.9946       2.8440         0.6055        4.6532
+limited_typ     0.25      48    0.5550       3.3174       3.1668         0.4254        4.8789
+limited_typ     0.59      48    0.5550       3.1287       2.9781         0.4369        4.8788
+limited_typ     1.05      48    0.5550       2.8735       2.7229         0.4555        4.8776
+limited_hi      0.25      48    0.6611       3.2787       3.1281         0.3377        5.1313
+limited_hi      0.59      48    0.6611       3.0539       2.9033         0.3512        5.1313
+limited_hi      1.05      48    0.6611       2.7499       2.5993         0.3729        5.1304
+PASS current-limited / qualified path x 384
+PASS previous precharge exceeds 1.1 A in at least one case
+PASS high-resistance negative control catches SYS below 2.9 V
+The 0.59 ohm design acceptance limit requires measurement. 1.05 ohm is NOT qualified.

@@ -39,8 +39,8 @@ def create(model):
     done('U10.9 U10.4 U10.6 U10.2 U10.3 C29.1')
     # Wide unswitched path. Sense branches at the fuse rather than the charger.
     origin=0,h
-    run('BAT',.22,[(9.5,-29.4),(10.4,-29.4),(11.4,-28.4),(12.4,-28.4)])
-    run('BAT',.5,[(9.5,-29.4),(9.5,-27.6),(11.9,-25.2),(m-9.6,-25.2),
+    run('BAT',.22,[(9.4,-29.4),(10.4,-29.4),(11.4,-28.4),(12.4,-28.4)])
+    run('BAT',.5,[(9.4,-29.4),(9.4,-27.7),(11.9,-25.2),(m-9.6,-25.2),
                   (m-9.6,-16.5),(m-8.3,-15.2),(m-5.5,-15.2)])
     done('F2.2')
     origin=d['U11'].x,d['U11'].y
@@ -51,30 +51,37 @@ def create(model):
     run('+3V3',.25,[(2.1,.5),(2.1,-.7)])
     via('+3V3',(2.1,-.7))
     done('U11.4 U11.5 U11.6 C30.1')
-    # Booster. The middle section of SW escapes between pads 3 and 4.
+    # TPS61252. Loop confined to F and two ground vias embedded in the EP.
+    # Output reservoir to the west, input bypass to north, coil immediately east.
     origin=d['U9'].x,d['U9'].y
-    run('SW',.28,[(.8,0),(0,0),(0,.9)])
-    run('SW',.49,[(0,.9),(1.2,2.1),(1.2,4.1)])
-    run('VLED',.27,[(.7,-.5),(1.3,-.5),(1.7,-.9)])
-    run('VLED',.44,[(1.7,-.9),(2.6,-1.8),(2.6,-2.1)])
-    run('VLED',.20,[(.7,-2.4),(2.6,-2.4),(2.6,-2.1)])
-    run('VLED',.30,[(2.6,-1.8),(3.5,-1.8),(4.5,-.8)])
-    run('GND',.27,[(.7,.5),(1.3,.5),(1.7,.9)])
-    run('GND',.44,[(1.7,.9),(4.5,.9)])
-    for x in (2.2,3.1):
-        run('GND',.38,[(x,.9),(x,2.)])
-        via('GND',(x,2.))
-    run('FB',.17,[(-.8,-.5),(-.8,-2.4)])
-    run('FB',.17,[(-2,-1.6),(-1.6,-1.6),(-.8,-2.4)])
-    run('SYS',.27,[(-.7,.5),(-1.7,.5)])
-    run('SYS',.45,[(-1.7,.5),(-3.3,.5)])
-    run('SYS',.48,[(-1.7,.5),(-1.7,1.4),(-1.2,1.9),(-1.2,4.1)])
-    via('SYS',(-1.7,1.4),(-3.3,1.9))
-    run('SYS',.42,[(-3.3,.5),(-3.3,1.9)])
-    for x in (-6.7,-5.9):
-        run('GND',.42,[(x,.5),(x,1.9)])
-        via('GND',(x,1.9))
-    done('U9.1 U9.3 U9.4 U9.5 U9.6 L1.1 L1.2 C26.1 C26.2 C27.1 C27.2 C28.1 C28.2 R39.2 R40.1 R40.2')
+    via('GND',(0,-.4),(0,.4))
+    run('GND',.23,[(-1,-.8),(-.4,-.8),(0,-.4)])
+    run('GND',.28,[(-1,-.8),(-1.5,-1.3),(-1.5,-2.6)])
+    run('GND',.46,[(-1.5,-2.6),(-2.2,-3.3),(-3.4,-3.3)])
+    run('GND',.36,[(-3.4,-3.3),(-3.9,-3.3),(-5.2,-2.0)])
+    for x,y in [(-1.5,-2.6),(-3.4,-3.3),(-5.2,-2.)]:
+        run('GND',.40,[(x,y),(x,y-1.5)])
+        via('GND',(x,y-1.5))
+    run('VLED',.24,[(-1,-.3),(-1.7,-.3)])
+    run('VLED',.43,[(-1.7,-.3),(-5.3,-.3)])
+    run('VLED',.31,[(-5.3,-.3),(-5.3,5.1)])
+    run('FB',.16,[(-1,.3),(-1.5,.3),(-3.,1.8),(-3.7,1.8),(-3.7,3.2)])
+    run('BS_ILIM',.17,[(-.9,.8),(-.9,1.9)])
+    run('GND',.25,[(-.9,3.4),(0,4.3)])
+    run('GND',.25,[(-2.4,3.4),(-2.4,4.6)])
+    via('GND',(0,4.3),(-2.4,4.6))
+    run('SW',.25,[(1,-.2),(1.7,-.2)])
+    run('SW',.46,[(1.7,-.2),(4.6,-.2)])
+    run('SYS',.25,[(1,-.8),(1,-1.1),(1.5,-1.6)])
+    run('SYS',.48,[(1.5,-1.6),(1.5,-4.1)])
+    run('SYS',.54,[(1.5,-2.6),(4.6,-2.6)])
+    run('SYS',.48,[(4.6,-2.6),(4.6,-3.8)])
+    via('SYS',(1.5,-4.1),(4.6,-3.8))
+    run('LED_PG',.16,[(1.1,.8),(1.1,4.3)])
+    run('LIGHT_EN',.16,[(1,.3),(1.4,.3),(2.7,1.6),(2.7,2.6),(3.8,2.6)])
+    via('LIGHT_EN',(3.8,2.6))
+    done('U9.1 U9.2 U9.3 U9.4 U9.5 U9.6 U9.7 U9.8 U9.9 L1.1 L1.2 C26.1 C26.2 C27.1 C27.2 '
+         'C28.1 C28.2 R39.1 R39.2 R40.1 R40.2 C31.1 C31.2 R44.1 R44.2 R45.1 R45.2')
     # Power-path IC. Two exposed-pad vias, epoxy filled and plated over.
     origin=d['U2'].x,d['U2'].y
     via('GND',(-.4,0),(.4,0))
@@ -153,11 +160,16 @@ def create(model):
     run('+3V3',.2,[(-.8,-.2),(-1.5,-.2)])
     run('+3V3',.2,[(.8,-.8),(1.5,-.8)])
     via('GND',(1.5,.2))
-    via('+3V3',(-1.5,-.2),(1.5,-.8))
-    done('U6.2 U6.3 U6.9 U6.10 U6.6 U6.7 U6.8')
+    # Tap the supply below the two local capacitors. A via beside pin 10
+    # can land on a little isolated island of In3 after VLED and RGB escape.
+    run('+3V3',.25,[(1.5,-.8),(2.3,0),(4.4,0)])
+    run('+3V3',.25,[(4.4,0),(4.4,1.4)])
+    via('+3V3',(-1.5,-.2),(4.4,1.4))
+    done('C6.1 C7.1 U6.2 U6.3 U6.9 U6.10 U6.6 U6.7 U6.8')
     # I2C trunk is on B, with a continuous In4 reference. The two drops to U1 attach to this tree.
     origin=0,0
     yt=d['U4'].y-7.5
+    run('LIGHT_EN',.16,[(11.8,yt+10.1),(14.6,yt+7.3),(14.6,yt+2.7),(17.3,yt),(m-1.3,yt)],1)
     run('SCL',.15,[(7.6,28.5),(12.0,28.5),(17.3,33.8),(17.3,yt-1.1),(m-1.3,yt-1.1),(m-.2,yt)],2)
     run('SDA',.15,[(8.,30.8),(11.5,30.8),(16.3,35.6),(16.3,yt+1.5),(m-.6,yt+1.5),(m+.9,yt)],2)
     # Cores in the adjacent layers are not used as nets to route between IC pins.
@@ -170,7 +182,7 @@ def create(model):
             lay=(-1 if p.net else -2) if p.drill else c.side*2
             base.append(f'P {name} {lay} {xy(p.x,p.y)} {xy(p.w,p.h)} {p.net or "NC"} {int(name in routed)}')
             if p.net and name not in routed:count[p.net]+=1
-    priority=('GND SYS +3V3 MOTION SDA SCL LIGHT_EN EPD_BUSY EPD_RST EPD_DC EPD_CS EPD_SCK EPD_MOSI '
+    priority=('GND SYS +3V3 MOTION SDA SCL LIGHT_EN LED_PG EPD_BUSY EPD_RST EPD_DC EPD_CS EPD_SCK EPD_MOSI '
               'CC_A CC_B USB_IN VBUS CE_N PG_N CHG_N ILIM USB_HIGH BAT TS NTC2 SWDIO SWDCLK RESET_N '
               'KEY_L KEY_R HAPTIC VMOT MOTOR_N PACK+ EPD_V COLD_IN HOT_IN T_OK T_BIAS VBAT_SENSE '
               'CC_A_ADC CC_B_ADC').split()
