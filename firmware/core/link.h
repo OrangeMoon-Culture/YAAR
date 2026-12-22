@@ -10,7 +10,7 @@
 #ifndef YAAR_MAJOR
 #define YAAR_MAJOR 1
 #define YAAR_MINOR 2
-#define YAAR_PATCH 0
+#define YAAR_PATCH 1
 #endif
 #define YAAR_FORMAT 1
 enum y_op {
@@ -18,7 +18,7 @@ enum y_op {
  Y_READ=16, Y_ACK, Y_RELEASE,
  Y_PAPER=32, Y_PUT, Y_SAVE, Y_SHOW, Y_PANEL, Y_ERASE, Y_PAGE_READ,
  Y_UPGRADE=48, Y_SEND, Y_APPLY, Y_ABORT,
- Y_TEST=64, Y_HEALTH, Y_GOAL
+ Y_TEST=64, Y_HEALTH, Y_GOAL, Y_LAMP_CHECK
 };
 enum y_code {
  Y_OK, Y_UNKNOWN, Y_ACCESS, Y_ARGUMENT, Y_STATE, Y_CONFLICT, Y_IO, Y_POWER, Y_CRC, Y_BUSY, Y_IMAGE
@@ -46,7 +46,8 @@ struct y_device {
  uint8_t paper[EP_PAPER_BYTES];
  uint16_t faults;
  uint32_t seq,size,pos,crc,desired,last_slot,drops,test_at;
- bool ready,authenticated,reboot,closed,released;
+ bool ready,authenticated,reboot,closed,released,lamp_hold,probe;
+ uint32_t lamp_failed;
 };
 bool y_owner_read(const uint8_t page[28],unsigned model,uint8_t owner[16]);
 void y_init(struct y_device *,struct ep *,struct ep_nvm *,struct y_port,uint8_t,const uint8_t[16]);

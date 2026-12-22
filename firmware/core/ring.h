@@ -7,7 +7,7 @@
 #define Y_RING_MIN_MV 3650
 #define Y_RING_MAX_MV 4280
 enum y_switch { Y_DISABLE, Y_ENABLE, Y_MONITOR };
-enum y_lamp_result { Y_LAMP_OK, Y_LAMP_DIM, Y_LAMP_RAIL, Y_LAMP_BUS, Y_LAMP_COOLDOWN };
+enum y_lamp_result { Y_LAMP_OK, Y_LAMP_DIM, Y_LAMP_RAIL, Y_LAMP_BUS, Y_LAMP_COOLDOWN, Y_LAMP_LOCKED };
 struct y_lamp_io {
  struct y_bus bus;
  /* All callbacks use bus.ctx. Select returns zero on success.
@@ -20,10 +20,14 @@ struct y_lamp_io {
 };
 struct y_ring {
  struct y_lamp_io io;
- uint32_t lit,failed;
- bool active,retry,uncertain;
+ uint32_t lit,failed,previous_fault,probe_at;
+ uint8_t strikes;
+ bool active,retry,uncertain,probing;
  uint8_t last[Y_COLOURS];
 };
+static inline bool y_ring_held(const struct y_ring *r){return r->strikes>=3;}
+enum y_lamp_result y_ring_loss(struct y_ring *,uint32_t now);
+enum y_lamp_result y_ring_probe(struct y_ring *,uint32_t now,const uint8_t *rgb);
 enum y_lamp_result y_ring_off(struct y_ring *);
 enum y_lamp_result y_ring_render(struct y_ring *,uint32_t now,const uint8_t *rgb);
 #endif

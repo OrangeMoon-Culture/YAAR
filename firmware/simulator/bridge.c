@@ -5,6 +5,7 @@
 #include "link.h"
 #include "controls.h"
 #include "mock_ring.h"
+#include "lamp_policy.h"
 #include <tinycrypt/hmac.h>
 #include <string.h>
 #define N 4
@@ -224,7 +225,7 @@ EXPORT(state) uint8_t *sim_state(unsigned i){
  ep_render(s,&out);
  if(!i&&window)out.indicator=s->now%500<250?EP_BLUE:EP_DARK;
  struct lamp_model *m=&lamps[i];
- if(!i&&control.test)out.motor=control.test==4&&s->now-control.test_at<85;
+ if(!i)y_test_pattern(&control,&out);
  memset(io,0,72);memcpy(io,m->regs+0x14,30);
  io[65]=m->reason;io[66]=m->ring.active;io[67]=m->fault;
  ep_put16(io+68,m->starts);ep_put16(io+70,m->frames);

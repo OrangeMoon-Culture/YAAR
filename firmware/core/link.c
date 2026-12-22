@@ -90,7 +90,7 @@ static void abort_job(struct y_device *d){
  d->job=Y_IDLE;d->pos=0;d->size=0;wipe(d->paper,sizeof d->paper);
 }
 void y_close(struct y_device *d){
- d->closed=true;d->authenticated=false;d->test=0;wipe(d->nonce,16);abort_job(d);
+ d->closed=true;d->authenticated=false;d->test=0;d->probe=false;wipe(d->nonce,16);abort_job(d);
  ep_link(d->s,false);
  if(d->send_after&&d->s->bound)ep_send(d->s,d->send_after);
  d->send_after=0;
@@ -112,7 +112,7 @@ static void status(struct y_device *d,uint8_t *b){
  ep_put16(b+6,s->battery);ep_put16(b+8,s->count);ep_put32(b+10,s->generation);
  ep_put32(b+14,ep_digest(s));ep_put32(b+18,ep_time(s));memcpy(b+22,s->id,6);
  memcpy(b+28,d->salt,16);encode(b+44,&s->pending);
- b[55]=d->cards|(s->page<<2)|(d->panel<<3)|((!ep_high_load(s)||s->battery<Y_RING_MIN_MV)<<4);
+ b[55]=d->cards|(s->page<<2)|(d->panel<<3)|((!ep_high_load(s)||s->battery<Y_RING_MIN_MV)<<4)|(d->lamp_hold<<5);
  ep_put16(b+56,d->faults);
  uint32_t elapsed=s->now-s->timer_at;
  if(s->timer_on&&s->timer_ms>elapsed)ep_put32(b+58,s->timer_ms-elapsed);
@@ -180,10 +180,18 @@ static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,u
   if(n!=4||ep_get32(p)<1704067200u||ep_get32(p)>=4102444800u)return Y_ARGUMENT;
   y_energy_sync(&d->energy,s,d->salt,ep_get32(p));return y_rotate(d)<0?Y_IO:Y_OK;
  }
+ if(op==Y_LAMP_CHECK){
+  if(n)return Y_ARGUMENT;
+  if(!d->lamp_hold)return Y_STATE;
+  if(!ep_high_load(s)||s->battery<Y_RING_MIN_MV)return Y_POWER;
+  if(d->test||d->job||d->screen==Y_DRAWING||s->now-d->lamp_failed<Y_RING_RETRY_MS)return Y_BUSY;
+  d->test=5;d->probe=true;d->test_at=s->now;return Y_OK;
+ }
  if(op==Y_TEST){
   if(n!=1||p[0]>4)return Y_ARGUMENT;
   if(p[0]&&(!ep_high_load(s)||(p[0]<=3&&s->battery<Y_RING_MIN_MV)))return Y_POWER;
-  d->test=p[0];d->test_at=s->now;return Y_OK;
+  if(p[0]>=1&&p[0]<=3&&d->lamp_hold)return Y_STATE;
+  d->probe=false;d->test=p[0];d->test_at=s->now;return Y_OK;
  }
  if(op==Y_BIND){
   if(s->bound||s->count||n||s->io_fault)return Y_STATE;

@@ -1,5 +1,5 @@
-Node v24.11.1 / WASM af853975fadb8b3745f61383dd8a6b5653698101a6fc0b6d5deeed1e359421fc
-Firmware 1.2.0
+Node v24.11.1 / WASM f6b506213f5b977bbb477ec9b4601b85733b9839497b33b2c76a0184c6ca69e6
+Firmware 1.2.1
 ok 1 - wire primitives and ownership QR match the factory encoding
 ok 2 - AK50 · handshake, applied on close, durable configuration, 20-byte transport
 ok 3 - AK50 · two-way intent, per-peer deduplication, bad receipt, reset, durable clear

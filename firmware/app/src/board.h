@@ -1,7 +1,7 @@
 #ifndef YAAR_BOARD_H
 #define YAAR_BOARD_H
 #include "link.h"
-#include "ring.h"
+#include "lamp_policy.h"
 #include "controls.h"
 #include <zephyr/kernel.h>
 #include <zephyr/drivers/gpio.h>

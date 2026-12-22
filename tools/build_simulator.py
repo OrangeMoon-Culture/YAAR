@@ -21,6 +21,7 @@ files += [
         "echo.c",
         "lights.c",
         "ring.c",
+        "lamp_policy.c",
         "nvm.c",
         "controls.c",
         "link.c",

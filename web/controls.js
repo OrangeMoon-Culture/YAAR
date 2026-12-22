@@ -188,13 +188,24 @@ export function diagnose(d) {
     无线丢弃: s.dropped + ' 包',
     电子纸: s.panel ? screenText[s.screen] : '未启用',
     ...(s.ringColdLimited ? { 灯环启动: '等待电源恢复并达到 3.65 V' } : {}),
+    ...(s.lampHeld ? { 灯环保护: '已暂停自动启动' } : {}),
     故障标志: flagNames(s.faults).join('、') || (s.storageFault ? '存储写入失败' : '无'),
   }
   return `<div class="stack">
     <dl class="details">${Object.entries(rows)
       .map(([k, v]) => `<dt>${e(k)}</dt><dd>${e(v)}</dd>`)
       .join('')}</dl>
-    ${s.faults & 4096 ? hint('灯环电源曾异常。请停止反复点灯，检查供电和反馈线路。重启后重新诊断。', 'alert') : ''}
+    ${
+      s.lampHeld
+        ? `<section class="stack">
+      <h3>灯环已暂停</h3>
+      <p>供电或通信反复异常。先检查电池、线束和灯控电路。若有发热、异味或变形，立即停止使用。确认排除故障后，可进行一次低亮绿灯检查。</p>
+      ${!s.ringColdLimited ? button('lamp-check', '试亮一次', 'sync', 'orange') : hint('电源恢复并达到 3.65 V 后才允许试灯。')}
+      </section>`
+        : s.faults & 4096
+          ? hint('灯环电源曾异常。请检查供电和反馈线路。故障记录保留至重启。', 'alert')
+          : ''
+    }
     <div class="actions">${button('refresh-device', '重新读取', 'sync')}${s.bound && s.health ? button('energy', '留电到散场', 'battery') : ''}</div>
     ${
       !d.version?.demo

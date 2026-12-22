@@ -25,6 +25,7 @@ def parser():
         ("health", "仪表读数、时钟与保电计划"),
         ("bind", "初次绑定"),
         ("locate", "寻物灯"),
+        ("lamp-check", "排除灯环故障后，执行一次低亮绿灯检查"),
         ("abort", "终止传输"),
     ]:
         sub.add_parser(cmd, help=desc)
@@ -124,6 +125,13 @@ async def execute(args):
             return
         if cmd in ("bind", "locate", "abort"):
             await s.call(Op[cmd.upper()])
+        elif cmd == "lamp-check":
+            await s.call(Op.LAMP_CHECK)
+            await asyncio.sleep(1.8)
+            if (await s.info()).cards & 32:
+                print("未通过检查，仍暂停灯环。请检查硬件。")
+            else:
+                print("反馈通过，仍须目视确认绿灯和亮度。")
         elif cmd == "config":
             values = {
                 k: v

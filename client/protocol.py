@@ -59,6 +59,7 @@ class Op(IntEnum):
     TEST = 64
     HEALTH = 65
     GOAL = 66
+    LAMP_CHECK = 67
 
 
 class ProtocolError(Exception):
@@ -187,6 +188,7 @@ class Info:
             connected=True,
             bound=self.bound,
             mode=MODES[self.config.mode],
+            lamp_held=bool(self.cards & 32),
             ring_cold_limited=bool(self.cards & 16),
             ring_rail_fault=bool(self.faults & 4096),
             lamp_driver_fault=bool(self.faults & 2),

@@ -29,6 +29,7 @@ export const OP = Object.freeze({
   TEST: 64,
   HEALTH: 65,
   GOAL: 66,
+  LAMP_CHECK: 67,
 })
 const errors = [
   '完成',
@@ -166,6 +167,7 @@ export function parseStatus(b) {
     page: (b[55] >> 2) & 1,
     panel: !!(b[55] & 8),
     ringColdLimited: !!(b[55] & 16),
+    lampHeld: !!(b[55] & 32),
     faults: get16(b, 56),
     timer: get32(b, 58),
     limit: get32(b, 62),

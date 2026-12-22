@@ -1,4 +1,5 @@
 #include "mock_ring.h"
+#include "lamp_policy.h"
 #include <string.h>
 
 static int select_rail(void *ctx,enum y_switch mode){
@@ -44,20 +45,12 @@ void lamp_poll(struct lamp_model *m,struct y_device *d){
  struct ep *s=m->pass;
  struct ep_output frame;
  ep_render(s,&frame);
- if(d&&d->test){
-  if(s->now-d->test_at>3000||s->asleep||s->low)d->test=0;
-  else{
-   memset(frame.pixel,0,sizeof frame.pixel);
-   frame.motor=d->test==4&&s->now-d->test_at<85;
-   if(d->test<=3)for(unsigned i=0;i<EP_PIXELS;i++)frame.pixel[i][d->test-1]=72;
-  }
- }
+ if(d)y_test_pattern(d,&frame);
  if(!ep_high_load(s)||frame.motor||(d&&(d->job==Y_FW_JOB||d->screen==Y_DRAWING))){
   y_ring_off(&m->ring);
   return;
  }
- enum y_lamp_result result=y_ring_render(&m->ring,s->now,&frame.pixel[0][0]);
- if(result==Y_LAMP_BUS&&d)d->faults|=YF_LED;
- if(result==Y_LAMP_RAIL&&d)d->faults|=YF_LED_RAIL;
- if(result!=Y_LAMP_COOLDOWN&&(result||m->ring.active))m->reason=(uint8_t)result;
+ enum y_lamp_result result=y_lamp_update(d,&m->ring,s->now,&frame.pixel[0][0]);
+ if(y_ring_held(&m->ring))m->reason=Y_LAMP_LOCKED;
+ else if(result!=Y_LAMP_COOLDOWN&&(result||m->ring.active))m->reason=(uint8_t)result;
 }

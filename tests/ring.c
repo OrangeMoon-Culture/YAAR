@@ -1,5 +1,5 @@
 /* GPIO and I2C failure injection for the same rail driver compiled for Zephyr. */
-#include "ring.h"
+#include "lamp_policy.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -164,8 +164,63 @@ static void failures(void){
  r=mock(&p);r.io.wait_ms=NULL;
  CHECK(y_ring_render(&r,0,green)==Y_LAMP_RAIL&&!p.enabled);
 }
+static void repeated_faults(void){
+ struct probe p;
+ struct y_ring r=mock(&p);
+ static struct ep s;
+ struct y_device d={.s=&s};
+ struct ep_output o={0};
+ s.battery=3800;s.connected=true;
+ const uint32_t base=UINT32_MAX-1000;
+ p.missing=true;
+ for(unsigned j=0;j<3;j++){
+  CHECK(y_lamp_update(&d,&r,base+j*3000u,red)==Y_LAMP_RAIL);
+  CHECK(r.strikes==j+1&&d.lamp_hold==(j==2));
+ }
+ CHECK(d.faults==YF_LED_RAIL);
+ p.missing=false;
+ for(unsigned t=9000;t<=86400000u;t+=1000){
+  CHECK(y_lamp_update(&d,&r,base+t,red)==Y_LAMP_LOCKED);
+ }
+ CHECK(p.enabled==3&&d.lamp_hold&&!p.on);
+ d.test=5;d.probe=true;d.test_at=s.now=base+86401000u;
+ y_test_pattern(&d,&o);
+ CHECK(!o.motor&&o.pixel[9][1]==24&&o.pixel[9][0]==0);
+ CHECK(!y_lamp_update(&d,&r,s.now,&o.pixel[0][0])&&r.probing&&p.enabled==4);
+ s.now+=599;
+ CHECK(!y_lamp_update(&d,&r,s.now,green)&&r.probing&&d.lamp_hold);
+ /* A disconnect midway through the check must leave the latch set. */
+ s.connected=false;
+ y_test_pattern(&d,&o);
+ CHECK(!d.test);
+ CHECK(y_lamp_update(&d,&r,++s.now,red)==Y_LAMP_LOCKED&&!p.on);
+ s.connected=true;
+ d.test=5;d.probe=true;d.test_at=s.now+=4000;
+ CHECK(!y_lamp_update(&d,&r,s.now,green)&&p.on);
+ CHECK(y_ring_loss(&r,s.now+200)==Y_LAMP_RAIL);
+ CHECK(y_lamp_update(&d,&r,s.now+700,green)==Y_LAMP_LOCKED&&!p.on);
+ CHECK(d.lamp_hold);
+ p.mv=3580;
+ d.test=5;d.probe=true;d.test_at=s.now+=4000;
+ CHECK(y_lamp_update(&d,&r,s.now,green)==Y_LAMP_DIM&&!p.on&&d.lamp_hold);
+ p.mv=3750;
+ d.test=5;d.probe=true;d.test_at=s.now+=4000;
+ CHECK(y_lamp_update(&d,&r,s.now,green)==Y_LAMP_OK&&r.probing);
+ CHECK(y_lamp_update(&d,&r,s.now+600,green)==Y_LAMP_OK&&!r.probing);
+ CHECK(!d.lamp_hold&&!r.strikes&&d.faults==YF_LED_RAIL);
+ s.now+=1501;
+ y_test_pattern(&d,&o);CHECK(!d.test&&!d.probe);
+ CHECK(!y_ring_off(&r));
+ p.mv=3580;
+ for(unsigned i=1;i<=5;i++)CHECK(y_ring_render(&r,s.now+3000*i,red)==Y_LAMP_DIM&&!r.strikes);
+ p.mv=3750;p.stuck=true;
+ CHECK(y_ring_render(&r,s.now+20000,red)==Y_LAMP_RAIL&&r.strikes==1);
+ CHECK(y_ring_render(&r,s.now+79999,red)==Y_LAMP_RAIL&&r.strikes==2);
+ CHECK(y_ring_render(&r,s.now+139999,red)==Y_LAMP_RAIL&&r.strikes==1);
+}
 int main(void){
- boot();edges();failures();
+ boot();edges();failures();repeated_faults();
+ printf("PASS persistent failure lockout for 24 h, authenticated trial pattern, disconnect, brownout, recovery and 60 s reset\n");
  printf("PASS %u assertions: PG qualification (64 traces), cached frames, startup voltage, wrap, reset and injected I2C/GPIO faults\n",checks);
  return 0;
 }

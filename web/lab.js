@@ -207,7 +207,9 @@ export class Lab {
 const keys = ['左键', '右键', '长左', '长右', '双键', '长双键', '双左', '双右']
 const powerLabels = ['断开', '广播', '省电', '标准', '增强', '组队', '同频', '配置', '静止']
 function railLabel(v) {
-  return ['灯环恢复', '等待电池达到 3.65 V', '灯环电源未就绪', '灯控通信失败'][v.lampReason]
+  return ['灯环恢复', '等待电池达到 3.65 V', '灯环电源未就绪', '灯控通信失败', '等待重试', '灯环已暂停'][
+    v.lampReason
+  ]
 }
 function nodeCard(l, i) {
   const model = i ? (i % 2 ? 'EF47' : 'AK50') : l.b.model
@@ -259,7 +261,7 @@ export function lab(d) {
           <div class="row"><h2>灯环保护 · A</h2><b id="rail-state" role="status"></b></div>
           <p id="rail-stats" class="mono"></p>
           <div class="actions">${['解除故障', '反馈卡高', '灯控无应答'].map((title, i) => button('sim-rail', title, '', 'small', `data-fault="${[0, 2, 3][i]}"`)).join('')}</div>
-          <p>故障后至少等 3 秒再试。可快进 7 秒。电源和通信故障会在诊断中保留到重启。</p>
+          <p>每次失败至少等 3 秒。快进 7 秒可模拟三次失败，触发自动暂停。先解除故障，再连接主挂件，在设备诊断中点“试亮一次”。故障记录保留到重启。</p>
         </section>`
         : ''
     }

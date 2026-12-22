@@ -116,6 +116,8 @@ def board(model, path):
             "nrfx_gppi_conn_alloc",
             "io_render",
             "y_ring_render",
+            "y_lamp_update",
+            "y_test_pattern",
             "power_ring_mv",
             "power_lost",
             "radio_poll",

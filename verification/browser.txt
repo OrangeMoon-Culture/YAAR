@@ -1,6 +1,6 @@
 Headless msedge, Chromium 159.0.4402.72, synthetic fixtures only
 PASS 6 pages at 21 widths (320 to 1920 CSS px), signed-in synthetic station
-PASS PG loss and NACK in driver, dark bookmark, retry, fault readback, mobile rail exercise
+PASS PG loss and NACK in driver, dark bookmark, lockout, explicit recheck and fault readback, mobile rail exercise
 PASS local end time, reserve and cancel, 12 minute power exercise, verified RAM, and mobile energy layout
 PASS WebCrypto ↔ WASM login, configuration after disconnect, timer, locate and two isolated model journals
 PASS Simulated encounter → encrypted IndexedDB → reload → verified SQLite receipt → hardware journal ACK

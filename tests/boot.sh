@@ -18,7 +18,7 @@ mkdir -p .work/test verification
 gcc "${flags[@]}" tests/boot_board.c "${files[@]}" -o .work/test/boot_board
 gcc -std=c11 -Wall -Wextra -Werror -O2 -Ifirmware/core tests/images.c firmware/core/image.c firmware/core/echo.c -o .work/test/images_board
 [ "${1:-}" != "--compile" ] || exit 0
-from="${1:-.work/images/0.9.0}"
+from="${1:-.work/images/1.2.0}"
 to="${2:-.work/images/$(tr -d '\r\n' < firmware/release.txt)}"
 for model in AK50 EF47; do
   other=EF47

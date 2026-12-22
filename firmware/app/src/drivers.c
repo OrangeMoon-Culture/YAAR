@@ -89,29 +89,18 @@ bad:
  badge.faults|=YF_LED_RAIL;
  return -EIO;
 }
-static void report_rail(void){
- if(atomic_get(&rail_lost)){
-  badge.faults|=YF_LED_RAIL;
-  /* A forced blank, including by a haptic pulse, must retain retry backoff. */
-  ring.failed=k_uptime_get_32();
-  ring.retry=true;
- }
-}
 bool lights_off(void){
  if(!light_ok)return true;
- bool ok=y_ring_off(&ring)==Y_LAMP_OK;
- if(!ok)badge.faults|=YF_LED_RAIL;
- report_rail();
- if(ok)atomic_set(&rail_lost,0);
- return ok;
+ enum y_lamp_result result=y_ring_off(&ring);
+ if(atomic_set(&rail_lost,0)){
+  /* An interrupt immediately before a commanded blank is still a real fault. */
+  result=y_ring_loss(&ring,k_uptime_get_32());
+ }
+ y_lamp_status(&badge,&ring,result);
+ return !ring.uncertain;
 }
 void lights_render(const uint8_t *rgb){
  if(!light_ok)return;
- enum y_lamp_result result=y_ring_render(&ring,k_uptime_get_32(),rgb);
- if(result==Y_LAMP_RAIL)badge.faults|=YF_LED_RAIL;
- if(result==Y_LAMP_BUS)badge.faults|=YF_LED;
- if(!ring.active&&!ring.uncertain){
-  report_rail();
-  atomic_set(&rail_lost,0);
- }
+ (void)y_lamp_update(&badge,&ring,k_uptime_get_32(),rgb);
+ if(!ring.active)atomic_set(&rail_lost,0);
 }

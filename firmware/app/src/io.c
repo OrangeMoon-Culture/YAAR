@@ -49,14 +49,7 @@ static void show(unsigned value){
  shown=value;
 }
 void io_render(struct ep_output *o){
- if(badge.test&&(pass.now-badge.test_at>3000||pass.asleep||pass.low))badge.test=0;
- if(badge.test){
-  memset(o->pixel,0,sizeof o->pixel);
-  o->motor=0;
-  if(badge.test<=3){
-   for(unsigned i=0;i<EP_PIXELS;i++)o->pixel[i][badge.test-1]=72;
-  }else if(pass.now-badge.test_at<85)o->motor=1;
- }
+ y_test_pattern(&badge,o);
  if(badge.faults&(YF_KEY|YF_GUARD|YF_ADC|YF_STORE|YF_RADIO))o->indicator=EP_AMBER;
  if(radio_control_active()&&!pass.connected)o->indicator=pass.now%500<250?EP_BLUE:EP_DARK;
  if(pass.asleep)o->indicator=EP_DARK;

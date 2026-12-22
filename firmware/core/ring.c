@@ -4,15 +4,24 @@
 #include <string.h>
 
 enum y_lamp_result y_ring_off(struct y_ring *r){
- r->active=false;
+ r->active=r->probing=false;
  r->uncertain=!r->io.select||r->io.select(r->io.bus.ctx,Y_DISABLE);
  memset(r->last,0,sizeof r->last);
  return r->uncertain?Y_LAMP_RAIL:Y_LAMP_OK;
 }
 static enum y_lamp_result fault(struct y_ring *r,uint32_t t,enum y_lamp_result cause){
+ /* Suppress a persistent fault without treating a normal low battery as one.
+  * A failed manual probe never starts a fresh series of automatic retries. */
+ if((cause==Y_LAMP_BUS||cause==Y_LAMP_RAIL)&&!y_ring_held(r)){
+  if(t-r->previous_fault>=60000u)r->strikes=0;
+  ++r->strikes;r->previous_fault=t;
+ }
  r->failed=t;
  r->retry=true;
  return y_ring_off(r)?Y_LAMP_RAIL:cause;
+}
+enum y_lamp_result y_ring_loss(struct y_ring *r,uint32_t now){
+ return fault(r,now,Y_LAMP_RAIL);
 }
 static enum y_lamp_result write(struct y_ring *r,uint8_t reg,const uint8_t *b,size_t n){
  struct y_lamp_io *io=&r->io;
@@ -52,7 +61,7 @@ static enum y_lamp_result start(struct y_ring *r){
  r->active=true;
  return Y_LAMP_OK;
 }
-enum y_lamp_result y_ring_render(struct y_ring *r,uint32_t now,const uint8_t *rgb){
+static enum y_lamp_result apply(struct y_ring *r,uint32_t now,const uint8_t *rgb,bool probe){
  if(r->uncertain&&y_ring_off(r))return Y_LAMP_RAIL;
  if(!rgb)return fault(r,now,Y_LAMP_BUS);
  bool lit=false;
@@ -60,10 +69,15 @@ enum y_lamp_result y_ring_render(struct y_ring *r,uint32_t now,const uint8_t *rg
  if(r->active&&r->io.good(r->io.bus.ctx)!=1)return fault(r,now,Y_LAMP_RAIL);
  if(!lit&&(!r->active||now-r->lit>250u))return r->active?y_ring_off(r):Y_LAMP_OK;
  if(!r->active){
+  if(y_ring_held(r)&&!probe)return Y_LAMP_LOCKED;
   if(r->retry&&now-r->failed<Y_RING_RETRY_MS)return Y_LAMP_COOLDOWN;
   r->retry=false;
   enum y_lamp_result e=start(r);
   if(e)return fault(r,now,e);
+  if(probe){r->probing=true;r->probe_at=now;}
+ }
+ if(r->probing&&lit&&now-r->probe_at>=600u){
+  r->strikes=0;r->probing=false;
  }
  if(lit)r->lit=now;
  if(!memcmp(r->last,rgb,Y_COLOURS))return Y_LAMP_OK;
@@ -71,4 +85,11 @@ enum y_lamp_result y_ring_render(struct y_ring *r,uint32_t now,const uint8_t *rg
  if(result)return fault(r,now,result);
  memcpy(r->last,rgb,Y_COLOURS);
  return Y_LAMP_OK;
+}
+enum y_lamp_result y_ring_render(struct y_ring *r,uint32_t now,const uint8_t *rgb){
+ return apply(r,now,rgb,false);
+}
+enum y_lamp_result y_ring_probe(struct y_ring *r,uint32_t now,const uint8_t *rgb){
+ if(!y_ring_held(r)||r->active)return Y_LAMP_LOCKED;
+ return apply(r,now,rgb,true);
 }

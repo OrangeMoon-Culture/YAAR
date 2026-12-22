@@ -659,6 +659,17 @@ async function act(action, ds) {
       await session(false).info()
       render()
       return modal('设备诊断', C.diagnose(d))
+    case 'lamp-check': {
+      const s = session(false)
+      if (d.version?.demo) d.lab.advance(3200)
+      await s.call(OP.LAMP_CHECK)
+      if (d.version?.demo) d.lab.advance(1700)
+      else await new Promise((resolve) => setTimeout(resolve, 1800))
+      const checked = await s.info()
+      render()
+      modal('设备诊断', C.diagnose(d))
+      return toast(checked.lampHeld ? '仍有异常，灯环保持暂停' : '反馈检查通过，仍需确认灯色')
+    }
     case 'test':
       await session(false).call(OP.TEST, bytes(+ds.index))
       return toast('测试指令已收到，请观察挂件')
