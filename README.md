@@ -11,6 +11,7 @@
 - [板上固件、签名和烧录包生成](firmware/README.md) 与 [MCUboot 验证](verification/boot.txt)
 - [共用状态机与帧处理](firmware/core/echo.c) 和 [灯效](firmware/core/lights.c)
 - [控制协议和电脑端离线备份](docs/03-设备协议与本地备份.md) 与 [传输和重试测试](verification/link.txt)
+- [本地相遇站与隐私规则](station/README.md) 以及 [账户、同步和好友测试](verification/service.txt)
 - [确定性测试](tests/core.c) 与 [运行记录](verification/core.txt)
 - [蓝牙发现与功耗估算](engineering/discovery.py)
 
