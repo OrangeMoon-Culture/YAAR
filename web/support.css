@@ -1689,3 +1689,38 @@ form[data-form='goal'] details p {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.liner-block {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.liner-previews {
+  display: grid;
+  grid-template-columns: 50fr 47fr 54fr;
+  max-width: 408px;
+  width: 100%;
+  align-self: center;
+  margin-inline: auto;
+  padding: 16px;
+  gap: 5%;
+  align-items: center;
+  background: #dfe7e4;
+  border-radius: 15px;
+}
+.liner-pair {
+  display: grid;
+  gap: clamp(10px, 3vw, 26px);
+  min-width: 0;
+}
+.liner-previews canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  border-radius: 3px;
+  box-shadow: 0 3px 7px #14293024;
+}
+.liner-studio p {
+  font-size: 14px;
+  color: var(--quiet);
+}

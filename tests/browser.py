@@ -422,6 +422,21 @@ def card_studio(v):
     v.act("paper-zoom")
     v.snapshot("paper-large")
     v.close()
+    v.act("liners")
+    v.snapshot("liners")
+    original = v.download("liner-pdf")
+    assert original.startswith(b"%PDF-1.4") and original.endswith(b"%%EOF\n")
+    (WORK / "default-inserts.pdf").write_bytes(original)
+    start = len(v.requests)
+    v.fill("linerTitle", "雨后<山/>")
+    custom = v.download("liner-pdf")
+    assert custom != original and custom.count(b"/Subtype /Image") == 8
+    assert not v.l('dialog [name="linerTitle"] + *').count()
+    assert not any("雨后" in str(r) for r in v.requests[start:])
+    assert not any("/api/" in addr for addr, _ in v.requests[start:])
+    v.close()
+    assert v.download("bin") == a
+    passed("Offline A4 insert and two-mode label export isolates custom captions from e-paper and APIs")
     v.act("write-paper")
     v.done()
     assert "回读一致" in v.texts("#toast")
@@ -563,12 +578,15 @@ def offline(v, db_path):
       files.push(...rows.map(r=>new URL(r.url).pathname))}return files}"""
     )
     assert not any(u.startswith("/api") for u in cache_urls)
-    assert "/bench.wasm" in cache_urls
+    assert "/bench.wasm" in cache_urls and "/insert.js" in cache_urls
     v.page.reload()
     v.idle()
     v.act("standalone")
     v.tab("paper")
     assert len(v.download("bin")) == 5000
+    v.act("liners")
+    assert v.download("liner-pdf").startswith(b"%PDF")
+    v.close()
     v.tab("lab")
     v.act("sim-scene", "[data-key=team]")
     v.act("sim-act")

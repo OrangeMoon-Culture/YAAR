@@ -22,6 +22,7 @@ import * as V from './views.js'
 import * as C from './controls.js'
 import { readPlan, planView } from './energy.js'
 import { paper, blankPaper, drawCard, paperGuide, importArt, pack } from './paper.js'
+import { drawInsert, drawLegend, printSheet } from './insert.js'
 import { Lab, lab, paintLab } from './lab.js'
 import { ticket, review, localDate, loadReview } from './review.js'
 
@@ -58,6 +59,9 @@ let busy = false,
   importRow,
   labLoop
 const card = () => d.paper.cards[d.paper.page]
+function drawFronts(value) {
+  for (const m of ['AK50', 'EF47']) drawInsert($('#liner-' + m), m, 8, value)
+}
 const painter = () => drawCard($('#paper-canvas'), card(), d.paper.page)
 
 function toast(text, bad = false) {
@@ -775,6 +779,34 @@ async function act(action, ds) {
     case 'account':
       return modal(labels[ds.op], V.accountForm(ds.op, ds.name))
 
+    case 'liners': {
+      modal(
+        '垫纸与操作贴',
+        `<div class="stack liner-studio">
+       <div class="liner-previews">
+        <canvas id="liner-AK50" aria-label="明日方舟垫纸，标称 50 × 100 毫米"></canvas>
+        <canvas id="liner-EF47" aria-label="终末地垫纸，标称 47 × 120 毫米"></canvas>
+        <div class="liner-pair">
+         <canvas id="guide-day" aria-label="日常操作贴，双纹键对应连接、计时和雷达"></canvas>
+         <canvas id="guide-team" aria-label="组队操作贴，单纹键对应集合、已就位和退出"></canvas>
+        </div>
+       </div>
+       ${field('垫纸下方的称呼（可选）', 'linerTitle', '', 8, 'text', 'autocomplete="off" placeholder="最多 8 个字，留空使用原图"')}
+       <p>一页包含两款垫纸及各自的日常、组队操作贴。只在本机排版，不会自动带入个人资料。</p>
+       ${hint('A4 实际大小打印，先量两条校准线。白圈要透光，操作贴放在电子纸下方。', 'file')}
+       ${button('liner-pdf', '下载 A4 裁切图', 'download', 'orange')}
+      </div>`,
+        true
+      )
+      drawLegend($('#guide-day'), 'AK50', 'daily', 10)
+      drawLegend($('#guide-team'), 'EF47', 'team', 10)
+      return drawFronts('')
+    }
+    case 'liner-pdf': {
+      const caption = $('input[name="linerTitle"]', dialog).value
+      const file = await printSheet(caption)
+      return downloadFile('YAAR-FA1-inserts.pdf', file, 'application/pdf')
+    }
     case 'paper-zoom': {
       modal('纸卡预览', '<canvas width="200" height="200" id="paper-large"></canvas>')
       return drawCard($('#paper-large'), card(), d.paper.page)
@@ -1000,6 +1032,7 @@ document.addEventListener('change', (ev) => {
 })
 document.addEventListener('input', (ev) => {
   const el = ev.target
+  if (el.name === 'linerTitle') return drawFronts(el.value)
   if (el.id === 'friend-search') {
     const term = el.value.toLowerCase().trim()
     all('#friend-list .person-row').forEach((row) => {

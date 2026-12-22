@@ -156,6 +156,10 @@ export function paper(d) {
      ${toggle('inverse', '反转黑白', '', c.inverse)}
     </form>
     ${hint('屏幕断电后仍显示最后一张。避免写手机号、订单号、个人住址等敏感内容。', 'lock')}
+    <section class="liner-block stack">
+      ${title('纸质配件', '为两种尺寸打印灯位垫纸和背面操作贴。')}
+      ${button('liners', '制作垫纸与操作贴', 'file')}
+    </section>
    </section>
    <div class="right-stack">
     <section class="panel stack preview">

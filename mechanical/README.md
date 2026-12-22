@@ -9,6 +9,12 @@
 
 两包各含一份彩色总装 STEP、七个分件 STL、五张 DXF、物料清单、中文装配卡和 SHA-256 校验表。STEP 可在 CAD 中逐件隐藏。PCB 与器件按 C1 设计生成，未包含铜箔微结构、锡膏厚度和螺纹牙型。金属壳、按钮、线束和整屏按占位实体核对。打印请用底孔版 STL 并做后加工。电子装配、线序和首板检查还要对照 [C1 接线图](../docs/06-贴装复核与接线.md)。
 
+![两款 FA1 正反面](../docs/preview/fa1.png)
+
+[AK50 电子舱方向分解图](../docs/preview/ak50-fa1.png) · [EF47 通光面方向分解图](../docs/preview/ef47-fa1.png) · [两款 A4 裁切图](../output/pdf/YAAR-FA1-inserts.pdf) · [打印坐标回读](../verification/inserts.txt)
+
+上图是几何预览。透明片用简化反射，插卡图为原创排版。电子纸内容来自应用 200 × 200 的实际点阵，位置和阅读方向为装配目标。背面操作贴是可选附件。分解图沿板法向分开功能组，线束保持就位曲线，装配动作请以装配卡为准。
+
 ## 从样品到可制造件，仍需核对什么
 
 1. [原安装视频](https://www.bilibili.com/video/BV1hvd1BHE7A/?t=93)和[硬件知识库](https://tongdiaojihua.com/knowledge-base/01-hardware.md)支持采用从底槽装盖板的动作。卡标称宽高有[商品资料](../docs/01-产品调研与取舍.md)。[第三方模型页面](https://3dgo.app/models/makerworld/2498688)只能为 5 mm 厚度提供参考。本项目用 5 mm 做行程样件，不能视为两类产品全部批次的厚度。6.40 mm 可调空间从扩散片上表面算起。换卡时先测最厚处再算边框。
@@ -32,3 +38,17 @@ python mechanical/source/package.py --check --scene
 - 线束以相切样条和圆弧扫掠。曲面间最短距离算法在 EF47 屏线与支架间曾返回不稳定的零值，改用布尔交集并逐段独立采样中心点到实体的距离。按弧长间距不超过 0.20，再减半步距和线束半径，线束间距两边都扣。最小剩余量 0.18 mm 在 J3 端靠板处，需要抽检线径与变形。屏线分叉区为外包盒。弯曲半径是样点值。
 - 重新读取每包的 STEP，对照每个命名件的有效性、实体数、解析边界和体积。复读 DXF 的单位、闭环数和长宽。STL 须定向一致、单体、闭合、正体积，再沿面法向抽查近似平行壁。验证还包含过厚卡、超大电池、放错按钮、松带挡盖和屏幕平推碰电感等负对照。
 - 开放式按键、USB 孔和通光孔均未作防水认证。本模型不能用于推断实际亮度、温升、佩戴续航、振动噪声或天线效率。
+
+## 预览与纸样生成
+
+先在 CAD 虚拟环境运行带 --scene 的检查。切换到应用测试环境，安装 Playwright、PyMuPDF、NumPy、Shapely、sexpdata 等依赖。预览使用 Edge 或本地 Chromium 和 Blender 4.3。
+
+```sh
+python mechanical/preview/export.py
+blender --background --factory-startup --python-exit-code 1 --python mechanical/preview/render.py -- --view gallery --samples 64 --width 2640 --out docs/preview/fa1.png
+blender --background --factory-startup --python-exit-code 1 --python mechanical/preview/render.py -- --view stack --model AK50 --samples 64 --width 2120 --out docs/preview/ak50-fa1.png
+blender --background --factory-startup --python-exit-code 1 --python mechanical/preview/render.py -- --view layers --model EF47 --samples 64 --width 2120 --out docs/preview/ef47-fa1.png
+python mechanical/preview/check_sheet.py
+```
+
+[灯位垫纸与操作贴](../web/insert.js)由应用直接生成。最后一条命令会打开成品文件，以 20 px/mm 读取圆窗中心、直径和横竖校准线。位置参考分别从主板文件读取，比较前把器件面 X 投影到通光面。要发布新纸样，先运行 python -m tests.browser，再给最后一条命令加 --publish。文字与图案在设备上渲染为图像，系统字体可能有差异。关键信息另见[文字按键说明](../docs/04-应用与试验台.md)。
