@@ -57,6 +57,8 @@ class Op(IntEnum):
     APPLY = 50
     ABORT = 51
     TEST = 64
+    HEALTH = 65
+    GOAL = 66
 
 
 class ProtocolError(Exception):
@@ -186,6 +188,68 @@ class Info:
         return obj
 
 
+TREND_REASONS = (
+    "参考区间可用",
+    "需要约十分钟稳定放电",
+    "未检测到电量计",
+    "与独立电压读数不符",
+    "已接入 USB",
+    "供电受限",
+    "两种放电估算不一致",
+    "读数跳变，正在重新收集",
+    "变化太小",
+    "电池电压偏低，请先充电",
+)
+
+
+def health_report(b):
+    if len(b) != 44 or b[0] != 1 or b[2] > 2 or b[40] >= len(TREND_REASONS):
+        raise ProtocolError("仪表状态版本或长度不匹配")
+    flags, meta = b[1], b[3]
+    meter, trend = bool(flags & 8), bool(flags & 64)
+
+    def number(i):
+        return int.from_bytes(b[i : i + 2], "little")
+
+    def epoch(i):
+        return int.from_bytes(b[i : i + 4], "little") or None
+
+    if (
+        number(6) > 25600
+        or b[23] > 11
+        or (trend and (not meter or b[40] or not flags & 16))
+        or (trend and (not number(16) or number(16) > number(18) or number(24) > number(26)))
+    ):
+        raise ProtocolError("仪表数据不一致")
+    return dict(
+        simulated=bool(meta & 2),
+        rtc_online=bool(flags & 1),
+        clock_valid=bool(flags & 2),
+        clock_conflict=bool(meta & 16),
+        board_c=struct.unpack_from("b", b, 10)[0] if flags & 4 else None,
+        matched=bool(flags & 16),
+        gauge_mv=number(4) if meter else None,
+        percent=round(number(6) / 256, 2) if meter and flags & 16 else None,
+        sample_age_s=number(20) if meter else None,
+        samples=b[23],
+        window_rate=number(34) / 100 if b[23] == 11 else None,
+        gauge_rate=number(42) / 100 if b[23] == 11 else None,
+        epoch=epoch(36),
+        until=epoch(12),
+        reserve=b[22],
+        budget=number(32) / 100 if epoch(12) and flags & 16 else None,
+        stage=("按原设置", "平衡", "保留电量")[b[2]],
+        estimate=TREND_REASONS[b[40]],
+        minutes_to_floor=[number(24) // 15 * 15, (number(26) + 14) // 15 * 15]
+        if trend and epoch(12)
+        else None,
+        stored=bool(flags & 128),
+        write_pending=bool(meta & 64),
+        goal_restored=bool(meta & 4),
+        timer_restored=bool(meta & 8),
+    )
+
+
 def records(data):
     for mine, peer, stamp, db, kind, topic, aux in struct.iter_unpack("<6s6sIbBBB", data):
         yield dict(
@@ -257,6 +321,22 @@ class Session:
         if state.model != self.model or state.count > 1536:
             raise ProtocolError("状态损坏")
         return state
+
+    async def health(self):
+        return health_report(await self.call(Op.HEALTH))
+
+    async def goal(self, target=0, reserve=0):
+        if (
+            type(target) is not int
+            or type(reserve) is not int
+            or not (
+                (target == 0 and reserve == 0)
+                or (1704067200 <= target < 4102444800 and 10 <= reserve <= 50)
+            )
+        ):
+            raise ValueError("请填写有效的散场时间和 10–50% 的保留电量")
+        await self.call(Op.GOAL, u32(target) + bytes([reserve]))
+        return await self.health()
 
     def seed(self, state):
         if not state.bound or state.model != self.model or state.salt == bytes(16):

@@ -36,6 +36,7 @@ void io_render(struct ep_output *output);
 uint32_t io_next_wait(void);
 bool io_moving(uint32_t now);
 void io_off(void);
+struct y_bus instrument_bus(void);
 int lights_init(void);
 int lights_render(const uint8_t *rgb);
 void lights_off(void);

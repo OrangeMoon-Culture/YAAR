@@ -1,6 +1,7 @@
 #ifndef YAAR_LINK_H
 #define YAAR_LINK_H
 #include "nvm.h"
+#include "energy.h"
 #define YAAR_RX 244
 #define YAAR_TX 244
 #define YAAR_INFO 76
@@ -8,7 +9,7 @@
 #define YAAR_AGE 1800u
 #ifndef YAAR_MAJOR
 #define YAAR_MAJOR 1
-#define YAAR_MINOR 0
+#define YAAR_MINOR 1
 #define YAAR_PATCH 0
 #endif
 #define YAAR_FORMAT 1
@@ -17,7 +18,7 @@ enum y_op {
  Y_READ=16, Y_ACK, Y_RELEASE,
  Y_PAPER=32, Y_PUT, Y_SAVE, Y_SHOW, Y_PANEL, Y_ERASE, Y_PAGE_READ,
  Y_UPGRADE=48, Y_SEND, Y_APPLY, Y_ABORT,
- Y_TEST=64
+ Y_TEST=64, Y_HEALTH, Y_GOAL
 };
 enum y_code {
  Y_OK, Y_UNKNOWN, Y_ACCESS, Y_ARGUMENT, Y_STATE, Y_CONFLICT, Y_IO, Y_POWER, Y_CRC, Y_BUSY, Y_IMAGE
@@ -39,6 +40,7 @@ struct y_device {
  struct ep *s;
  struct ep_nvm *n;
  struct y_port port;
+ struct y_energy energy;
  uint8_t model,owner[16],salt[16],nonce[16],panel,cards,screen,charging,usb_high;
  uint8_t job,job_page,send_after,test,attempts;
  uint8_t paper[EP_PAPER_BYTES];

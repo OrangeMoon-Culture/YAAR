@@ -118,7 +118,7 @@ unsigned ep_profile_id(const struct ep *s){
  case EP_RADAR:
   if(s->count==EP_CAP||s->io_fault)return EP_PASSIVE;
   if(s->boosting||s->armed)return EP_BURST;
-  if(!(s->cfg.options&EP_ECONOMY))return EP_NORMAL;
+  if(!s->conserve&&!(s->cfg.options&EP_ECONOMY))return EP_NORMAL;
   return s->stationary?EP_REST:EP_ECO;
  case EP_TEAM:return EP_SQUAD_RX;
  case EP_SYNC:return s->cfg.effect==EP_SOLID?EP_PASSIVE:EP_SYNC_RX;
@@ -217,7 +217,7 @@ static void show_signal(struct ep *s,unsigned cmd,uint16_t id,uint8_t ttl,unsign
  }
  s->last_cmd=(uint8_t)cmd;s->message_visible=true;s->signal_at=now;
  s->msg=(struct ep_msg){now+delay,now+delay,id,(uint8_t)cmd,ttl};
- s->forwarding=origin||((s->cfg.options&EP_RELAY)&&!s->low&&ttl>0);
+ s->forwarding=origin||((s->cfg.options&EP_RELAY)&&s->conserve<2&&!s->low&&ttl>0);
  s->msg_at=now;
  buzz(s,cmd==EP_READY?1:2);
 }

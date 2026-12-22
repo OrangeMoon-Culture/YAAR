@@ -21,11 +21,15 @@ def parser():
     for cmd, desc in [
         ("scan", "扫描"),
         ("info", "电量、故障与设置"),
+        ("health", "仪表读数、时钟与保电计划"),
         ("bind", "初次绑定"),
         ("locate", "寻物灯"),
         ("abort", "终止传输"),
     ]:
         sub.add_parser(cmd, help=desc)
+    goal = sub.add_parser("goal", help="按剩余分钟数制定散场保电计划，填 0 清除")
+    goal.add_argument("minutes", type=int, metavar="0 或 5…1440")
+    goal.add_argument("--reserve", type=int, default=20, metavar="10…50")
     config = sub.add_parser("config", help="修改指定的设置，断开后生效")
     for field in Config.__dataclass_fields__:
         config.add_argument(
@@ -86,6 +90,19 @@ async def execute(args):
             raise ValueError("归属码文件与板型不匹配")
         state = await s.login()
         cmd = args.cmd
+        if cmd in ("health", "goal"):
+            if cmd == "health":
+                result = await s.health()
+            elif not args.minutes:
+                result = await s.goal()
+            elif 5 <= args.minutes <= 1440:
+                result = await s.goal(
+                    (await s.info()).epoch + max(301, args.minutes * 60), args.reserve
+                )
+            else:
+                raise ValueError("请填写 5–1440 分钟，或用 0 清除")
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return
         if cmd in ("bind", "locate", "abort"):
             await s.call(Op[cmd.upper()])
         elif cmd == "config":

@@ -1,0 +1,5 @@
+PASS budget boundaries, 10-minute agreement, 2/3 sample hysteresis, reserve floor, expiry, opt-out and tick wrap
+PASS mismatch, charging, missing meter, plugged without pack, outlier, stale, flat, and saturated rates
+PASS warm reset countdown, expiry, cancellation, 128 single-bit flips, 17 interrupted writes, binding change and RTC loss
+PASS LED caps, team and sync profiles, direct messages and deliberate calls survive relay shedding
+PASS 3339 checks, synthetic instruments only

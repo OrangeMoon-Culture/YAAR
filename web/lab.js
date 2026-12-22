@@ -1,6 +1,7 @@
 import { e, button, tiny, title, hint, icon, signals, TOPICS, tabs, $, all } from './ui.js'
 import { Bench } from './device.js'
-import { MODES, unhex, b64, unb64 } from './wire.js'
+import { energyNote } from './energy.js'
+import { MODES, unhex, b64, unb64, energyStages } from './wire.js'
 
 const codes = ['A', 'B', 'C', 'D']
 const edges = [
@@ -36,6 +37,12 @@ const scenes = {
     '错开起点',
     '四台使用同一节奏，A 先重置节拍。观察相位重新靠拢。',
     [-65, -68, -72, -65, -64, -61],
+  ],
+  energy: [
+    '散场保电',
+    '快进 12 分钟',
+    '模拟 A 带 80% 电量入场，8 小时后希望还剩 20%。用固定放电曲线验证判断逻辑。快进后接入 USB，观察省电状态解除。',
+    [],
   ],
   manual: ['自由试验', '短按双键', '沿用当前设置。使用下方按键、链路强度和电压输入，自行构建场景。', []],
 }
@@ -98,6 +105,10 @@ export class Lab {
   }
   setup(scene) {
     if (this.b.state().connected) throw new Error('请先断开虚拟挂件')
+    if (this.scene === 'energy' && scene !== 'energy') {
+      this.b.plan()
+      this.b.inject(74, -15)
+    }
     this.scene = scene
     const cfg = scenes[scene]
     this.rssi.forEach((_, k) => this.setLink(k, cfg[3][k] ?? off))
@@ -118,10 +129,16 @@ export class Lab {
               : { mode: 2, color, topics: !i ? 16 : i === 1 ? 1 : 0 }
       )
     }
+    if (scene === 'energy') {
+      this.b.inject(80, -60)
+      this.b.plan(8 * 3600, 20)
+      this.log('模拟耗电 12.48 个百分点/小时，开始保电观察')
+    }
     this.advance(50)
   }
   act() {
     if (this.b.state().connected) throw new Error('请先断开虚拟挂件')
+    if (this.scene === 'energy') this.advance(720000)
     if (this.scene === 'team') this.b.press(0, 0)
     if (this.scene === 'anchor') this.setLink(2, -58)
     if (this.scene === 'crowd' || this.scene === 'touch')
@@ -157,6 +174,7 @@ export class Lab {
           if (v.guard === 2 && was.guard !== 2) note('同队信号中断')
           if (v.signal && was.signal !== v.signal) note(signals[v.signal])
           if (v.motor && !was.motor) note('振动脉冲')
+          if (v.conserve !== was.conserve) note(energyStages[v.conserve])
           if (v.low !== was.low) note(v.low ? '低电量' : '电压恢复')
           if (v.mode !== was.mode) note(MODES[v.mode] + '模式')
         }
@@ -213,6 +231,14 @@ export function lab(d) {
         <div class="row"><p>${e(scene[2])}</p>${button('sim-act', scene[1], 'play', 'orange')}</div></div>`
       }
     </section>
+    ${
+      l.scene === 'energy'
+        ? `<section class="panel stack" id="energy-lab">
+     <div class="row"><h2>散场预算 · A</h2><b id="energy-mode"></b></div>
+     <p id="energy-state"></p><p id="energy-rates"></p>
+     </section>`
+        : ''
+    }
     <div class="columns">
      <div class="panel stack">
        ${title('链路强度', '从 −100 到 −25 dBm，滑至最左断开。对两个方向同时生效。')}
@@ -229,7 +255,7 @@ export function lab(d) {
        <div class="actions">
         ${button('sim-power', l.usb ? '拔下 USB' : '接入 USB', 'battery', 'small')}
         ${l.usb ? button('sim-interlock', l.thermal ? '模拟温控断开' : '模拟温控恢复', 'battery', 'small') : ''}
-        ${button('sim-reboot', '断电重启', 'sync', 'small')}
+        ${button('sim-reboot', '固件重启', 'sync', 'small')}
         ${button('sim-reset', '重置试验台', 'bin', 'small danger')}
        </div>
      </div>
@@ -256,6 +282,7 @@ function status(v) {
   if (v.guard === 2) return '同队信号中断'
   if (v.trend) return '同队强度 ' + v.trend + ' / 4'
   if (v.topic) return TOPICS.filter((_, i) => v.topic & (1 << i)).join(' · ')
+  if (v.conserve) return energyStages[v.conserve] + ' · ' + powerLabels[v.profile]
   if (v.timer) return '计时剩余 ' + v.pc + '%'
   if (v.mode === 3) return '相位 ' + v.phase + ' ms'
   return powerLabels[v.profile]
@@ -267,6 +294,28 @@ export function paintLab(l) {
   const el = $('#timer-read')
   if (!el) return
   setText(el, (l.b.now / 1000).toFixed(1) + ' s')
+  if ($('#energy-lab')) {
+    const h = l.b.health()
+    setText($('#energy-mode'), energyStages[h.stage])
+    setText(
+      $('#energy-state'),
+      (h.percent === null ? '—' : h.percent.toFixed(1) + '%') +
+        ' · ' +
+        energyNote(h) +
+        ' · ' +
+        h.count +
+        ' / 11 个样本'
+    )
+    setText(
+      $('#energy-rates'),
+      h.budget !== null
+        ? '每小时预算 ' +
+            h.budget.toFixed(1) +
+            ' 个百分点' +
+            (h.trend ? '，估计消耗 ' + h.lower.toFixed(1) + ' 至 ' + h.upper.toFixed(1) + ' 个百分点' : '')
+        : '等待有效读数'
+    )
+  }
   all('[data-node]').forEach((node) => {
     const v = l.b.state(+node.dataset.node)
     setText($('[data-role="mode"]', node), MODES[v.mode])

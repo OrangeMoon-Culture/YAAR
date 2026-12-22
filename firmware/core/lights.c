@@ -112,6 +112,10 @@ void ep_render(const struct ep *s,struct ep_output *o){
  if(s->restricted||s->battery<=3520){memset(o->pixel,0,sizeof o->pixel);o->motor=0;return;}
  if(!ep_high_load(s))o->motor=0;
  unsigned brightness=(s->low&&s->cfg.brightness>28)?28:s->cfg.brightness;
+ if(s->conserve){
+  unsigned limit=s->conserve==1?56:24;
+  if(brightness>limit)brightness=limit;
+ }
  /* Keep the whole ring below 12 fully driven channels in steady state.
     Current-limited in hardware even if software stops refreshing. */
  unsigned total=0;

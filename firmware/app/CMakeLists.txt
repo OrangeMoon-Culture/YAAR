@@ -8,6 +8,6 @@ target_compile_definitions(app PRIVATE YAAR_MAJOR=${CMAKE_MATCH_1}
     YAAR_MINOR=${CMAKE_MATCH_2} YAAR_PATCH=${CMAKE_MATCH_3})
 target_include_directories(app PRIVATE ../core)
 target_sources(app PRIVATE ../core/echo.c ../core/lights.c ../core/nvm.c ../core/link.c
-    ../core/controls.c ../core/image.c ../core/panel.c src/guard.c src/io.c src/power.c src/drivers.c
+    ../core/instruments.c ../core/energy.c ../core/controls.c ../core/image.c ../core/panel.c src/guard.c src/io.c src/power.c src/drivers.c
     src/main.c src/port.c src/ble.c src/display.c)
 target_compile_options(app PRIVATE -Wall -Wextra -Werror)

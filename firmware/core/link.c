@@ -168,12 +168,16 @@ static int transfer(struct y_device *d,uint8_t op,const uint8_t *p,unsigned n,ui
 
 static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,uint8_t *b,unsigned *len){
  struct ep *s=d->s;
- if((op==Y_INFO||op==Y_LOCATE||op==Y_ABORT)&&n)return Y_ARGUMENT;
+ if((op==Y_INFO||op==Y_HEALTH||op==Y_LOCATE||op==Y_ABORT)&&n)return Y_ARGUMENT;
  if(op==Y_INFO){status(d,b);*len=YAAR_INFO;return Y_OK;}
  if(d->reboot||d->released)return Y_BUSY;
+ if(op==Y_HEALTH){
+  y_energy_poll(&d->energy,s,d->salt);
+  y_energy_health(&d->energy,s,b);*len=Y_HEALTH_LEN;return Y_OK;
+ }
  if(op==Y_CLOCK){
   if(n!=4||ep_get32(p)<1704067200u||ep_get32(p)>=4102444800u)return Y_ARGUMENT;
-  ep_clock(s,ep_get32(p));return y_rotate(d)<0?Y_IO:Y_OK;
+  y_energy_sync(&d->energy,s,d->salt,ep_get32(p));return y_rotate(d)<0?Y_IO:Y_OK;
  }
  if(op==Y_TEST){
   if(n!=1||p[0]>4)return Y_ARGUMENT;
@@ -200,7 +204,10 @@ static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,u
  case Y_LOCATE:ep_locate(s);return Y_OK;
  case Y_TIMER:
   if(n!=1||p[0]>180)return Y_ARGUMENT;
-  ep_timer(s,p[0]);return Y_OK;
+  ep_timer(s,p[0]);y_energy_poll(&d->energy,s,d->salt);return Y_OK;
+ case Y_GOAL:
+  if(n!=5||!y_energy_goal(&d->energy,s,d->salt,ep_get32(p),p[4]))return Y_ARGUMENT;
+  return Y_OK;
  case Y_CALL:
   if(n!=1||p[0]<EP_CALL||p[0]>EP_WAIT||s->pending.mode!=EP_TEAM||!s->pending.team)return Y_ARGUMENT;
   d->send_after=p[0];return Y_OK;
@@ -225,7 +232,7 @@ static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,u
   s->bound=false;wipe(d->salt,16);
   s->pending=(struct ep_config){EP_BEACON,EP_HEART,90,EP_HAPTIC|EP_REDUCE_FLASH,0,0,0,25,0};
   if(y_persist(d)){s->bound=true;s->pending=old;memcpy(d->salt,salt,16);return Y_IO;}
-  ep_timer(s,0);d->last_slot=UINT32_MAX;d->released=true;
+  y_energy_forget(&d->energy,s);d->last_slot=UINT32_MAX;d->released=true;
   if(ep_retire_previous(d->n,EP_SETTINGS)){d->faults|=YF_STORE;return Y_IO;}
   return Y_OK;
  }

@@ -115,6 +115,15 @@ def board(model, path):
             "io_render",
             "radio_poll",
             "y_handle",
+            "y_energy_start",
+            "y_energy_poll",
+            "y_energy_goal",
+            "y_energy_sync",
+            "y_energy_health",
+            "y_gauge_read",
+            "y_clock_read",
+            "y_clock_store",
+            "instrument_bus",
             "boot_request_upgrade",
             "boot_write_img_confirmed",
             "y_finish",
@@ -135,7 +144,7 @@ def board(model, path):
     check("MIN_SECTOR_COUNT=99" in ninja, "boot simulator/real sector count")
     return [
         f"PASS {model} Rev B: {len(GPIO)} GPIO maps+polarities, 4 active/sleep bus pins, 3 ADC channels, RESET + SWD",
-        f"PASS {model}: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions",
+        f"PASS {model}: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. gauge, calendar and power policy",
         f"{model}: boot {sizes['boot']}/65536 B, unsigned app {sizes['app']}/401408 B including header space, allocated RAM sections {memory}/262144 B",
     ]
 

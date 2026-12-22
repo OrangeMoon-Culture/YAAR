@@ -66,7 +66,7 @@ struct ep {
  uint8_t id[6], candidate[6], partner[6];
  uint8_t actions, return_mode, resume_mode, page, bg, notify, topic, event_seen, last_cmd;
  uint8_t haptic, relay_pos, touch_count, guard_state, low_count, relay_allowance;
- uint8_t trend, strong_streak, alert_repeats, peer_ack;
+ uint8_t conserve, trend, strong_streak, alert_repeats, peer_ack;
  int8_t filtered;
  bool bound, connected, valid_time, usb, restricted, low, asleep, io_fault, stationary;
  bool armed, boosting, targeting, confirmed, reminding, alert, tone, locating;

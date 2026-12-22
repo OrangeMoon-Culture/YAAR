@@ -27,6 +27,8 @@ export const OP = Object.freeze({
   APPLY: 50,
   ABORT: 51,
   TEST: 64,
+  HEALTH: 65,
+  GOAL: 66,
 })
 const errors = [
   '完成',
@@ -172,6 +174,79 @@ export function parseStatus(b) {
     dropped: get32(b, 72),
   }
 }
+export const energyStages = ['按原设置', '平衡省电', '保留电量']
+export const energyReasons = [
+  '可估算',
+  '需要约 10 分钟稳定放电',
+  '电量计无响应，请检查硬件',
+  '电量计与电压采样不符，稍后再试',
+  '接入 USB 时暂停估算',
+  '供电受限，暂停估算',
+  '放电速度不稳定，暂缓估算',
+  '采样中断或电量突变，重新收集数据',
+  '电量变化太小，暂缓估算',
+  '电池电压偏低，请先充电',
+]
+export function parseHealth(b) {
+  if (b.length !== 44 || b[0] !== 1 || !energyStages[b[2]] || !energyReasons[b[40]])
+    throw new WireError('仪表状态版本或长度不匹配')
+  const f = b[1],
+    a = b[3],
+    meter = !!(f & 8),
+    trend = !!(f & 64),
+    matched = !!(f & 16)
+  const target = get32(b, 12),
+    reserve = b[22]
+  if (
+    get16(b, 6) > 25600 ||
+    b[23] > 11 ||
+    (matched && !meter) ||
+    (target ? reserve < 10 || reserve > 50 : reserve !== 0) ||
+    (trend &&
+      (!matched ||
+        b[40] !== 0 ||
+        b[23] < 11 ||
+        !get16(b, 16) ||
+        get16(b, 16) > get16(b, 18) ||
+        get16(b, 24) > get16(b, 26)))
+  )
+    throw new WireError('仪表数据不一致')
+  return {
+    meter,
+    matched,
+    trend,
+    target,
+    reserve,
+    stage: b[2],
+    reason: b[40],
+    rtc: !!(f & 1),
+    backup: !!(f & 2),
+    stored: !!(f & 128),
+    hibernate: !!(f & 32),
+    boardC: f & 4 ? (b[10] << 24) >> 24 : null,
+    locked: !!(a & 1),
+    demo: !!(a & 2),
+    restored: !!(a & 4),
+    timerRestored: !!(a & 8),
+    conflict: !!(a & 16),
+    usb: !!(a & 32),
+    pending: !!(a & 64),
+    mv: meter ? get16(b, 4) : null,
+    percent: matched ? get16(b, 6) / 256 : null,
+    rawRate: meter ? (((get16(b, 8) << 16) >> 16) * 208) / 1000 : null,
+    age: get16(b, 20),
+    count: b[23],
+    lower: get16(b, 16) / 100,
+    upper: get16(b, 18) / 100,
+    minutes:
+      trend && target ? [Math.floor(get16(b, 24) / 15) * 15, Math.ceil(get16(b, 26) / 15) * 15] : null,
+    rtcTime: get32(b, 28),
+    budget: target && matched ? get16(b, 32) / 100 : null,
+    observed: b[23] === 11 ? get16(b, 34) / 100 : null,
+    epoch: get32(b, 36),
+    reported: b[23] === 11 ? get16(b, 42) / 100 : null,
+  }
+}
 export async function receiptOf(batch) {
   const raw = unb64(batch.data)
   if (raw.length !== batch.count * 20 || crc32(raw) !== batch.crc) throw new Error('记录校验失败')
@@ -231,7 +306,7 @@ export class Session {
       if (expectedModel && MODELS[hello[2]] !== expectedModel) throw new Error('这份归属码属于另一种板型')
       const s = new Session(transport, key, hello)
       await s.call(OP.AUTH)
-      await s.call(OP.CLOCK, u32(Math.floor(Date.now() / 1000)))
+      await s.call(OP.CLOCK, u32(transport.epoch?.() || Math.floor(Date.now() / 1000)))
       await s.info()
       return s
     } catch (err) {
@@ -294,8 +369,28 @@ export class Session {
       const seed = await hmac(this.key, join(utf8('SEED'), status.salt))
       status.unit = hex(await sha256(join(utf8('YAAR1'), seed))).slice(0, 24)
     }
+    const [major, minor] = status.version.split('.').map(Number)
+    if (!status.reboot && (major > 1 || (major === 1 && minor >= 1))) {
+      try {
+        status.health = parseHealth(await this.call(OP.HEALTH))
+      } catch (err) {
+        if (!(err instanceof DeviceError && [1, 9].includes(err.code))) throw err
+      }
+    }
     this.state = status
     return status
+  }
+  async goal(target = 0, reserve = 0) {
+    if (
+      !Number.isInteger(target) ||
+      !Number.isInteger(reserve) ||
+      (target === 0
+        ? reserve !== 0
+        : target < 1704067200 || target >= 4102444800 || reserve < 10 || reserve > 50)
+    )
+      throw new Error('请填写有效的散场时间和 10–50% 的保留电量')
+    await this.call(OP.GOAL, join(u32(target), bytes(reserve)))
+    return this.info()
   }
   async discoverySeed() {
     if (!this.state?.bound) throw new Error('设备尚未绑定')

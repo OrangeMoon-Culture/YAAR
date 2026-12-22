@@ -17,7 +17,7 @@ sim = Path("firmware/simulator")
 files = [sim / "memory.c", sim / "bridge.c"]
 files += [
     Path("firmware/core") / name
-    for name in ("echo.c", "lights.c", "nvm.c", "controls.c", "link.c")
+    for name in ("echo.c", "lights.c", "nvm.c", "controls.c", "link.c", "energy.c", "instruments.c")
 ]
 files += [TC / "lib/source" / name for name in ("sha256.c", "hmac.c", "utils.c")]
 env = dict(
@@ -26,12 +26,15 @@ env = dict(
     ZIG_LOCAL_CACHE_DIR=str(ROOT / ".work/zig-local"),
 )
 web.mkdir(exist_ok=True)
+version = (ROOT / "firmware/release.txt").read_text().strip().split(".")
+assert len(version) == 3 and all(v.isdecimal() for v in version)
 cmd = zig + [
     "cc",
     "-target",
     "wasm32-freestanding",
     "-std=c11",
     "-Oz",
+    *[f"-DYAAR_{k}={v}" for k, v in zip(("MAJOR", "MINOR", "PATCH"), version)],
     "-fno-builtin",
     "-ffreestanding",
     "-nostdlib",

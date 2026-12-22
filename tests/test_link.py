@@ -39,6 +39,37 @@ class TestLink(unittest.IsolatedAsyncioTestCase):
             changed = page[:i] + bytes([page[i] ^ 1]) + page[i + 1 :]
             self.assertFalse(self.b.hw.fixture_owner(changed, 1))
 
+    async def test_health_no_hardware(self):
+        await self.s.login(NOW)
+        h = await self.s.health()
+        self.assertFalse(h["rtc_online"])
+        self.assertIsNone(h["percent"])
+        self.assertEqual(h["epoch"], NOW)
+        self.assertIsNone(h["minutes_to_floor"])
+        await self.rejects(Op.HEALTH, b"a", 3)
+        await self.rejects(Op.GOAL, u32(NOW + 900) + bytes([20]), 4)
+        await self.s.call(Op.BIND)
+        for target, reserve in (
+            (0, 20),
+            (NOW, 10),
+            (NOW + 299, 10),
+            (NOW + 86401, 10),
+            (NOW + 600, 51),
+        ):
+            await self.rejects(Op.GOAL, u32(target) + bytes([reserve]), 3)
+        for target, reserve in ((NOW, 0), (0, 30), (True, 30), (NOW, 9), (NOW, 51)):
+            with self.assertRaises(ValueError):
+                await self.s.goal(target, reserve)
+        active = await self.s.goal(NOW + 480 * 60, 25)
+        self.assertEqual(active["until"], NOW + 28800)
+        self.assertFalse(active["stored"])
+        self.assertTrue(active["write_pending"])
+        self.assertEqual(active["stage"], "按原设置")
+        self.assertIsNone((await self.s.goal())["until"])
+        await self.s.goal(NOW + 300, 10)
+        await self.s.call(Op.CLOCK, u32(NOW + 300))
+        self.assertIsNone((await self.s.health())["until"])
+
     async def test_handshake(self):
         await self.owner()
         self.assertEqual(

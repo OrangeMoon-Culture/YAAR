@@ -16,6 +16,8 @@ import {
   crc32,
   bytes,
   verifyImage,
+  parseHealth,
+  parseStatus,
   receiptOf,
   SERVICE,
   CONTROL,
@@ -215,7 +217,7 @@ test('Web Bluetooth API adapter handles busy responses, DataView offsets and dis
   let reply = await w.read(),
     busy = true,
     drops = 0,
-    writes = 0
+    writes = []
   const ch = {
     async readValue() {
       if (busy) {
@@ -225,7 +227,7 @@ test('Web Bluetooth API adapter handles busy responses, DataView offsets and dis
       return new DataView(bytes(0, ...reply, 0).buffer, 1, reply.length)
     },
     async writeValueWithResponse(v) {
-      writes++
+      writes.push(v[0])
       reply = await w.exchange(v)
     },
   }
@@ -256,10 +258,93 @@ test('Web Bluetooth API adapter handles busy responses, DataView offsets and dis
   globalThis.isSecureContext = true
   const s = await chooseBadge({ key }, false, () => drops++, bt)
   assert.equal(s.state.model, 'AK50')
-  assert.equal(writes, 3)
+  assert.deepEqual(writes, [OP.AUTH, OP.CLOCK, OP.INFO, OP.HEALTH])
   device.dispatchEvent(new Event('gattserverdisconnected'))
   assert.equal(drops, 1)
   await assert.rejects(s.info(), WireError)
+})
+test('previous release skips instruments and preserves basic status', async () => {
+  const b = await bench(),
+    s = await b.connect()
+  const older = await s.call(OP.INFO)
+  older[3] = 0
+  older[4] = 1
+  const calls = []
+  s.call = async (op) => {
+    calls.push(op)
+    return older
+  }
+  assert.equal(parseStatus(older).version, '1.0.1')
+  assert.equal((await s.info()).health, undefined)
+  assert.deepEqual(calls, [OP.INFO])
+  s.close()
+})
+test('clock and meter data, reserve policy, session loss, interrupted I2C and reboot', async () => {
+  for (const model of ['AK50', 'EF47']) {
+    const b = await bench(model)
+    b.inject(80, -60)
+    const s = await b.connect(true)
+    const h = s.state.health,
+      at = h.epoch
+    assert.equal(h.percent, 80)
+    assert.ok(h.demo && h.backup && h.matched)
+    assert.equal(h.reason, 7)
+    assert.equal(h.boardC, 27)
+    assert.equal(h.rawRate, -12.48)
+    for (const input of [bytes(0), new Uint8Array(44), bytes(1, 255, 3, ...new Uint8Array(41))])
+      assert.throws(() => parseHealth(input), WireError)
+    for (const args of [
+      [0, 20],
+      [1, 20],
+      [at + 500, 51],
+      [4e11, 15],
+      [at + 400, 10.2],
+    ])
+      await assert.rejects(s.goal(...args))
+    await assert.rejects(s.goal(at + 299, 10), DeviceError)
+    await s.call(OP.TIMER, bytes(30))
+    const { health: plan } = await s.goal(at + 8 * 3600, 20)
+    assert.ok(plan.stored && plan.target === at + 8 * 3600)
+    s.close()
+    b.advance(300000)
+    b.advance(300000)
+    assert.equal(b.state().conserve, 0)
+    b.advance(120000)
+    assert.equal(b.state().conserve, 1)
+    const active = b.health()
+    assert.equal(active.observed.toFixed(1), '12.5')
+    assert.ok(
+      active.upper > active.budget &&
+        active.minutes[1] > active.minutes[0] &&
+        active.minutes.every((x) => x % 15 === 0)
+    )
+    assert.equal(b.state().profile, 2)
+    b.boot(true, at + 721)
+    const v = b.health()
+    assert.ok(v.timerRestored && v.restored && v.stored)
+    assert.ok(b.state().timer && b.state().pc < 65)
+    b.inject(19, -15)
+    assert.equal(b.state().conserve, 2)
+    b.power(0, 3800, true)
+    assert.equal(b.state().conserve, 0)
+    b.advance(1000)
+    assert.equal(b.health().reason, 4)
+    b.power(0, 3800)
+    b.inject(50, -20, 2)
+    assert.equal(b.health().reason, 3)
+    assert.equal(b.health().percent, null)
+    b.inject(44, -20, 1)
+    assert.equal(b.health().reason, 2)
+    b.inject(59, -20, 3)
+    assert.ok(!b.health().backup && !b.health().stored)
+    b.boot(true, at + 800)
+    assert.equal(b.health().target, 0)
+    assert.ok(!b.state().timer)
+    const k = await b.connect()
+    assert.ok(k.state.health.backup)
+    assert.ok((await k.goal()).health.target === 0)
+    k.close()
+  }
 })
 test('reply corruption closes a session before a destructive action can follow', async () => {
   const b = await bench()

@@ -20,7 +20,8 @@ import {
   MODES_NOTE,
   signals,
 } from './ui.js'
-import { MODES } from './wire.js'
+import { MODES, energyReasons } from './wire.js'
+import { checkpointNote } from './energy.js'
 import { flagNames, current } from './views.js'
 
 export function connectForm() {
@@ -166,6 +167,22 @@ export function diagnose(d) {
       ? (s.charging ? 'USB · 充电中' : 'USB 接入') + (s.high ? ' · 高电流档' : ' · 限流档')
       : '电池',
     校时: s.clock ? stamp(s.epoch) : '时间无效',
+    ...(s.health
+      ? {
+          电量计: s.health.matched
+            ? Math.round(s.health.percent) + '% · ' + s.health.mv + ' mV'
+            : energyReasons[s.health.reason],
+          板上时钟: s.health.backup
+            ? '已校时'
+            : s.health.conflict
+              ? '时间不一致'
+              : s.health.rtc
+                ? '需校时'
+                : '无响应',
+          板上温度: s.health.boardC === null ? '无读数' : s.health.boardC + ' °C · 非电芯温度',
+          重启续计: s.health.timerRestored ? '已恢复' : s.health.stored && s.timer ? '已备份' : '—',
+        }
+      : {}),
     记录空间: s.count + ' / 1536',
     批次编号: s.generation,
     无线丢弃: s.dropped + ' 包',
@@ -176,7 +193,7 @@ export function diagnose(d) {
     <dl class="details">${Object.entries(rows)
       .map(([k, v]) => `<dt>${e(k)}</dt><dd>${e(v)}</dd>`)
       .join('')}</dl>
-    ${button('refresh-device', '重新读取', 'sync')}
+    <div class="actions">${button('refresh-device', '重新读取', 'sync')}${s.bound && s.health ? button('energy', '留电到散场', 'battery') : ''}</div>
     ${
       !d.version?.demo
         ? `<h3>硬件自测</h3>
@@ -191,6 +208,7 @@ export function timer(s) {
   const mins = Math.ceil(s.timer / 60000)
   return `<form data-form="timer" class="stack">
     <p>${mins ? '上次读取还剩约 ' + mins + ' 分钟。重新开始会替换原计时。' : '开始后可断开连接，时间到了挂件会提醒你并保存一条记录。'}</p>
+    ${hint(checkpointNote(s.health), 'clock')}
     ${field('计时分钟数', 'minutes', s.cfg.timer, 3, 'number', 'min="1" max="180" required')}
     ${submit(mins ? '重新计时' : '开始计时', 'clock')}
     ${mins ? button('stop-timer', '停止计时', 'close') : ''}

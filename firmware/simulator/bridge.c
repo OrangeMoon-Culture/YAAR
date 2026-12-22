@@ -20,6 +20,64 @@ static uint32_t flash_rev,window_at,last_tx[N];
 static bool window;
 static int rssi[N][N];
 static const uint8_t test_key[16]={1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16};
+/* Synthetic I2C register maps. The firmware polls these through the identical
+ * battery, clock, checkpoint and policy code used by the two ARM builds. */
+static struct meter {
+ uint8_t rtc[256],fg[256];
+ uint32_t epoch,base_ms,soc_at;
+ int32_t start,rate;
+ int fault;
+} meter;
+static void be(unsigned reg,unsigned value){
+ meter.fg[reg]=(uint8_t)(value>>8);meter.fg[reg+1]=(uint8_t)value;
+}
+static int instrument_read(void *ctx,uint8_t addr,uint8_t reg,uint8_t *p,size_t n){
+ (void)ctx;
+ struct ep *s=&nodes[0];
+ if(n+reg>256)return -1;
+ if(addr==Y_RTC){
+  if(meter.fault==4)return -1;
+  if(reg==1&&!y_calendar_encode(meter.epoch+(s->now-meter.base_ms)/1000u,meter.rtc+1))return -1;
+  memcpy(p,meter.rtc+reg,n);
+ }else if(addr==Y_GAUGE){
+  if(meter.fault==1)return -1;
+  if(reg==2){
+   uint32_t age=s->now-meter.soc_at;
+   int64_t soc=meter.start+((int64_t)meter.rate*208*256*age)/3600000000LL;
+   be(2,(meter.fault==2?4200u:s->battery)*64u/5u);
+   be(4,soc<0?0:soc>25600?25600:(unsigned)soc);
+   be(0x16,(unsigned)meter.rate);
+  }
+  memcpy(p,meter.fg+reg,n);
+ }else return -1;
+ return 0;
+}
+static int instrument_write(void *ctx,uint8_t addr,uint8_t reg,const uint8_t *p,size_t n){
+ (void)ctx;
+ if(reg+n>256||addr!=Y_RTC||meter.fault==4)return -1;
+ if(reg==13&&n==1)meter.rtc[13]&=*p;
+ else memcpy(meter.rtc+reg,p,n);
+ if(reg==1&&n==7){meter.epoch=y_calendar_decode(p);meter.base_ms=nodes[0].now;}
+ return 0;
+}
+static const struct y_bus instruments={NULL,instrument_read,instrument_write};
+static void energy_poll(void){y_energy_poll(&control.energy,&nodes[0],control.salt);}
+EXPORT(inject) int inject(unsigned soc,int rate,int fault){
+ if(soc>25600u||rate< -500||rate>500||fault<0||fault>4)return 0;
+ meter.start=(int32_t)soc;meter.rate=rate;meter.fault=fault;meter.soc_at=nodes[0].now;
+ if(fault==3)meter.rtc[13]|=3;
+ control.energy.inspected=control.energy.measured=nodes[0].now-60000u;
+ energy_poll();return 1;
+}
+EXPORT(plan) int plan(uint32_t duration,unsigned reserve){
+ struct ep *s=&nodes[0];
+ if(s->connected||duration>86400u)return 0;
+ return y_energy_goal(&control.energy,s,control.salt,duration?ep_time(s)+duration:0,reserve);
+}
+EXPORT(health) uint8_t *health(void){
+ y_energy_health(&control.energy,&nodes[0],io);
+ return io;
+}
 static int put(void *ctx,uint32_t off,const void *buf,size_t n){
  (void)ctx;
  if(off>sizeof nor||n>sizeof nor-off)return -1;
@@ -43,7 +101,10 @@ EXPORT(nv_size) unsigned nv_size(void){return EP_STORAGE_SIZE;}
 EXPORT(revision) unsigned revision(void){return flash_rev;}
 EXPORT(boot) int sim_boot(unsigned model,unsigned resume,uint32_t epoch,uint32_t generation){
  if(model<1||model>2)return -1;
- if(!resume)memset(nor,255,sizeof nor);
+ if(!resume){memset(nor,255,sizeof nor);memset(&meter,0,sizeof meter);}
+ meter.base_ms=meter.soc_at=0;meter.epoch=epoch;meter.fault=0;
+ meter.start=74*256;meter.rate=-15;be(8,0x11);
+ meter.rtc[15]=27;meter.rtc[17]=Y_RTC_MARK;meter.rtc[0xc0]=0x40;
  window=false;flash_rev=0;
  for(unsigned i=0;i<N;i++){
   uint8_t id[6]={0xee,0x10,0x01,0x02,0x00,(uint8_t)(i+1)};
@@ -65,11 +126,13 @@ EXPORT(boot) int sim_boot(unsigned model,unsigned resume,uint32_t epoch,uint32_t
   s->cfg.mode=EP_RADAR;s->cfg.brightness=142;s->cfg.color=1;s->pending=s->cfg;
   if(y_persist(&control))return -1;
  }
+ y_energy_start(&control.energy,s,instruments,control.salt,true);
  return y_rotate(&control)<0?-1:0;
 }
 static void actions(unsigned i){
  struct ep *s=&nodes[i];
  if(!i){
+  energy_poll();
   if(s->actions&EP_W_LINK){window=true;window_at=s->now;}
   if(s->actions&EP_W_PAGE){
    if(control.panel&&(control.cards&(1<<s->page))){
@@ -109,6 +172,7 @@ EXPORT(power) void sim_power(unsigned i,unsigned mv,unsigned usb){
  battery_at[i]=nodes[i].now;
  bool ready=y_pack_step(&packs[i],nodes[i].now,usb!=0,thermal[i],mv,true);
  ep_supply(&nodes[i],mv,usb!=0,ready);
+ if(!i)energy_poll();
 }
 EXPORT(tick) void sim_tick(uint32_t now){
  uint8_t frames[N][EP_LEN];
@@ -123,6 +187,7 @@ EXPORT(tick) void sim_tick(uint32_t now){
    ep_supply(s,s->battery,true,ready);
   }
  }
+ energy_poll();
  if(control.screen==Y_NEED_POWER&&ep_high_load(&nodes[0])&&nodes[0].battery>=3750)
   control.screen=Y_DONE;
  (void)y_rotate(&control);
@@ -144,7 +209,7 @@ EXPORT(state) uint8_t *sim_state(unsigned i){
  struct ep_output out;
  ep_render(s,&out);
  if(!i&&window)out.indicator=s->now%500<250?EP_BLUE:EP_DARK;
- memset(io,0,64);memcpy(io,out.pixel,30);
+ memset(io,0,65);memcpy(io,out.pixel,30);
  io[30]=out.indicator;io[31]=out.motor;io[32]=out.trend;io[33]=out.timer_pc;
  io[34]=out.topic;io[35]=out.signal;io[36]=out.fault;
  io[37]=s->cfg.mode;io[38]=s->cfg.effect;io[39]=(uint8_t)ep_profile_id(s);
@@ -153,7 +218,7 @@ EXPORT(state) uint8_t *sim_state(unsigned i){
  io[48]=s->connected;io[49]=!i&&window;io[50]=s->low;io[51]=s->asleep;
  ep_put16(io+52,s->phase);ep_put16(io+54,s->cfg.team);
  io[56]=s->guard_state;io[57]=s->cfg.brightness;io[58]=s->cfg.color;
- io[59]=s->cfg.options;io[60]=s->cfg.topics;io[61]=s->bound;io[62]=s->timer_on;io[63]=s->restricted;
+ io[59]=s->cfg.options;io[60]=s->cfg.topics;io[61]=s->bound;io[62]=s->timer_on;io[63]=s->restricted;io[64]=s->conserve;
  return io;
 }
 EXPORT(open_session) uint8_t *sim_open(void){

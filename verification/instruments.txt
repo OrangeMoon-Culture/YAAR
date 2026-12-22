@@ -1,0 +1,4 @@
+PASS 27759 UTC days x 6 instants vs gmtime, midnight, leap days, BCD and weekday corruption
+PASS 88 clock transaction cuts including partial writes, POR, low voltage, stopped clock and user RAM
+PASS 65536 signed gauge rates, scale, plausibility, read errors and ADC disagreement
+TOTAL 1788050 assertions

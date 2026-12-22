@@ -1,3 +1,4 @@
+import { energyNote } from './energy.js'
 import {
   e,
   attr,
@@ -233,6 +234,17 @@ export function preflight(d) {
     'diagnose',
     2
   )
+  if (s.health) {
+    const h = s.health
+    add(
+      false,
+      'battery',
+      h.target ? '散场保电 · ' + clock(h.target) + ' 留 ' + h.reserve + '%' : '留电到散场',
+      energyNote(h),
+      'energy',
+      h.target && (h.stage === 2 || h.reason === 2 || h.reason === 3) ? 2 : 1
+    )
+  }
   add(
     s.count < 1230,
     'journal',
@@ -307,7 +319,7 @@ export function desk(d) {
         <div class="device-name"><h2>${e(b.label)}</h2>${!online && (h?.devices.length > 1 || d.version?.demo) ? tiny('switch-unit', '切换挂件', 'swap') : b.unit ? tiny('edit-unit', '编辑设备', 'edit') : ''}</div>
         <p>${MODEL_NAMES[model]} · ${e(b.operator || '回声通行证')}${s ? ' · 固件 ' + e(s.version) : ''}</p>
         <div class="metrics">
-          ${kpi('电压', s && s.mv ? (s.mv / 1000).toFixed(2) : '—', s?.mv ? 'V' : '', 'battery')}
+          ${s?.health?.percent != null ? kpi(s.health.demo ? '模拟电量' : '电量估算', Math.round(s.health.percent), '%', 'battery') : kpi('电压', s && s.mv ? (s.mv / 1000).toFixed(2) : '—', s?.mv ? 'V' : '', 'battery')}
           ${kpi('待同步', online ? s.count : '—', online ? '条' : '', 'journal')}
           ${kpi('预设模式', s ? MODES[s.cfg.mode] : '—', '', 'radar')}
         </div>

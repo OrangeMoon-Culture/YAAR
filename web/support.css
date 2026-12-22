@@ -1621,3 +1621,71 @@ progress::-webkit-progress-value {
     font-size: 10px;
   }
 }
+
+.energy-meter {
+  background: var(--dark);
+  color: #fff;
+  border-radius: 12px;
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+}
+.energy-meter b {
+  font-size: 18px;
+}
+.energy-meter p,
+.energy-meter small {
+  color: #daeeee;
+}
+.energy-meter .row > span {
+  color: var(--ice);
+  font-weight: 600;
+}
+.energy-meter .time-band b {
+  font-size: 15px;
+}
+.energy-gauge {
+  background: #3d545b;
+  height: 9px;
+  position: relative;
+  border-radius: 2px;
+}
+.energy-gauge i {
+  display: block;
+  height: 100%;
+  background: var(--ice);
+  border-radius: 2px;
+}
+.energy-gauge em {
+  position: absolute;
+  top: -4px;
+  height: 17px;
+  width: 3px;
+  background: #ff8c59;
+  box-shadow: 0 0 0 1px #162b34;
+}
+.plan-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  gap: 14px;
+}
+.plan-fields input {
+  max-width: 100%;
+  min-width: 0;
+}
+form[data-form='goal'] summary {
+  color: var(--mint);
+  cursor: pointer;
+  font-weight: 600;
+}
+form[data-form='goal'] details p {
+  margin-top: 12px;
+}
+#energy-mode {
+  color: var(--mint);
+}
+@media (max-width: 490px) {
+  .plan-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

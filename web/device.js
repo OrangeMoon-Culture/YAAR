@@ -1,4 +1,4 @@
-import { SERVICE, CONTROL, Session, WireError, MODELS, configBytes, get16 } from './wire.js'
+import { SERVICE, CONTROL, Session, WireError, MODELS, configBytes, get16, parseHealth } from './wire.js'
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 function deadline(p, ms = 45000) {
@@ -102,7 +102,8 @@ export class Bench {
   view(addr, len) {
     return new Uint8Array(this.x.memory.buffer, addr, len)
   }
-  boot(resume = true, epoch = Math.floor(Date.now() / 1000)) {
+  boot(resume = true, epoch = null) {
+    if (epoch == null) epoch = resume && this.seq ? this.health().epoch : Math.floor(Date.now() / 1000)
     this.now = 0
     this.seq = (this.seq || 0) + 1
     const gen = (crypto.getRandomValues(new Uint32Array(1))[0] % 1000000000) + 4096
@@ -126,6 +127,15 @@ export class Bench {
   power(i, mv, usb = false, thermal = true) {
     this.x.power(i, mv, usb ? (thermal ? 1 : 2) : 0)
   }
+  inject(percent, rate, fault = 0) {
+    if (!this.x.inject(Math.round(percent * 256), rate, fault)) throw new Error('电量计模拟参数超出范围')
+  }
+  plan(seconds = 0, reserve = 0) {
+    if (!this.x.plan(seconds, reserve)) throw new Error('请先断开虚拟连接，再检查散场目标')
+  }
+  health() {
+    return parseHealth(this.view(this.x.health(), 44))
+  }
   configure(i, overrides) {
     this.io.set(configBytes({ ...DEFAULT_CFG, ...overrides }))
     if (!this.x.configure(i)) throw new Error('请先断开配置连接，再更改试验条件')
@@ -139,7 +149,7 @@ export class Bench {
     this.x.press(i, code)
   }
   state(i = 0) {
-    const v = this.view(this.x.state(i), 64)
+    const v = this.view(this.x.state(i), 65)
     return {
       pixels: v.slice(0, 30),
       indicator: v[30],
@@ -172,6 +182,7 @@ export class Bench {
       bound: v[61],
       timer: v[62],
       restricted: v[63],
+      conserve: v[64],
     }
   }
   transport(small = false) {
@@ -183,6 +194,7 @@ export class Bench {
     }
     return {
       small,
+      epoch: () => this.health().epoch,
       read: async () => {
         check()
         this.io.set(crypto.getRandomValues(new Uint8Array(16)))

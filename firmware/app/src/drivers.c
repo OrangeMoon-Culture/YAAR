@@ -16,6 +16,21 @@ static uint32_t lit_at,last_fail;
 static atomic_t last_motion;
 static uint8_t prev[30];
 
+static int instrument_read(void *ctx,uint8_t address,uint8_t index,uint8_t *data,size_t n){
+ ARG_UNUSED(ctx);
+ if(!device_is_ready(bus)||!n||n>Y_RAM_SIZE)return -EIO;
+ return i2c_write_read(bus,address,&index,1,data,n);
+}
+static int instrument_write(void *ctx,uint8_t address,uint8_t index,const uint8_t *data,size_t n){
+ ARG_UNUSED(ctx);
+ uint8_t payload[1+Y_RAM_SIZE]={index};
+ if(!device_is_ready(bus)||!n||n>Y_RAM_SIZE)return -EIO;
+ memcpy(payload+1,data,n);
+ return i2c_write(bus,payload,1+n,address);
+}
+struct y_bus instrument_bus(void){
+ return (struct y_bus){NULL,instrument_read,instrument_write};
+}
 static bool reg(unsigned address,uint8_t index,uint8_t value){
  return i2c_reg_write_byte(bus,address,index,value)==0;
 }

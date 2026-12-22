@@ -184,6 +184,45 @@ def layout(v):
     passed("6 pages at 21 widths (320 to 1920 CSS px), signed-in synthetic station")
 
 
+def energy(v):
+    v.tab("desk")
+    v.act("energy")
+    assert "模拟电量" in v.texts("dialog") and "启用保电" in v.texts("dialog")
+    v.fill("reserve", "25")
+    v.submit("goal")
+    v.done()
+    assert "留 25%" in v.texts()
+    v.act("energy")
+    v.dlg("cancel-goal")
+    v.done()
+    v.tab("lab")
+    v.act("disconnect")
+    v.act("sim-scene", '[data-key="energy"]')
+    v.act("sim-act")
+    assert "平衡省电" in v.texts("#energy-mode")
+    assert "可能提前" in v.texts("#energy-state")
+    v.snapshot("budget-bench")
+    v.act("sim-connect")
+    v.act("energy")
+    assert "预留线" in v.texts("dialog") and "已读回" in v.texts("dialog")
+    v.snapshot("budget")
+    v.click("dialog summary")
+    for w in [640, 412, 360, 320]:
+        v.check_width(w)
+    v.screen("budget-mobile")
+    v.dlg("cancel-goal")
+    v.done()
+    v.page.set_viewport_size({"width": 1360, "height": 925})
+    v.tab("lab")
+    v.act("disconnect")
+    v.act("sim-reset")
+    v.dlg("confirmed")
+    v.act("sim-connect")
+    passed(
+        "local end time, reserve and cancel, 12 minute power exercise, verified RAM, and mobile energy layout"
+    )
+
+
 def device(v):
     v.tab("desk")
     v.act("diagnose")
@@ -619,7 +658,9 @@ def main():
     parser.add_argument(
         "--channel", default="msedge", help="Use 'chromium' for the Playwright default binary"
     )
-    parser.add_argument("--axe", type=Path, help="Optional local axe.min.js for accessibility checks")
+    parser.add_argument(
+        "--axe", type=Path, help="Optional local axe.min.js for accessibility checks"
+    )
     parser.add_argument("--report", action="store_true")
     args = parser.parse_args()
     WORK.mkdir(exist_ok=True, parents=True)
@@ -632,6 +673,7 @@ def main():
             with serve() as (url, db):
                 v = Visit(browser, url, axe=args.axe)
                 layout(v)
+                energy(v)
                 device(v)
                 simulate_and_sync(v, db)
                 card_studio(v)

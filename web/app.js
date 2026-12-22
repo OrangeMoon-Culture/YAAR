@@ -20,6 +20,7 @@ import { chooseBadge } from './device.js'
 import { api, StationError, stage, syncRow, listLocal, removeLocal, portableBatch } from './archive.js'
 import * as V from './views.js'
 import * as C from './controls.js'
+import { readPlan, planView } from './energy.js'
 import { paper, blankPaper, drawCard, paperGuide, importArt, pack } from './paper.js'
 import { Lab, lab, paintLab } from './lab.js'
 import { ticket, review, localDate, loadReview } from './review.js'
@@ -666,6 +667,15 @@ async function act(action, ds) {
     case 'timer':
       if (!d.session) return connect()
       return modal('挂件倒计时', C.timer(await session().info()))
+    case 'energy': {
+      const s = await session().info()
+      render()
+      return modal('留电到散场', planView(s.health))
+    }
+    case 'cancel-goal': {
+      const s = await session().goal()
+      return done(s.health?.pending ? '计划已取消，时钟内存未确认，请稍后再检查' : '已取消保电，恢复原设置')
+    }
     case 'stop-timer':
       return control(OP.TIMER, bytes(0), '已停止计时')
     case 'update':
@@ -845,6 +855,14 @@ async function submitForm(form, trigger) {
       } finally {
         code.key.fill(0)
       }
+    }
+    case 'goal': {
+      const s = session()
+      const { target, reserve } = readPlan(data, (await s.info()).epoch)
+      const status = await s.goal(target, reserve)
+      const h = status.health
+      if (!h || h.target !== target || h.reserve !== reserve) throw new Error('未能确认计划，请重读设备')
+      return done(h.stored ? '已保存计划，散场时自动恢复' : '本次计划已生效，重启后需重新检查')
     }
     case 'config': {
       const s = session(),

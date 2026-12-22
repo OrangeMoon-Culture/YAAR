@@ -52,6 +52,9 @@ int main(void){
  }
  if(!badge.ready||!self_test(&port)||rotate_unclocked(k_uptime_get_32()))faults();
  if(ep_mount(&journal,nv,&pass)||y_restore(&badge))faults();
+ ep_tick(&pass,k_uptime_get_32());
+ y_energy_start(&badge.energy,&pass,instrument_bus(),badge.salt,false);
+ if(y_rotate(&badge)<0)faults();
  if(paper_init())badge.faults|=YF_PANEL;
  if(radio_init())faults();
  watchdog_feed();
@@ -62,6 +65,7 @@ int main(void){
   ep_tick(&pass,k_uptime_get_32());
   power_poll();
   io_keys(k_uptime_get_32());
+  y_energy_poll(&badge.energy,&pass,badge.salt);
   if(pass.actions&EP_W_LINK){
    pass.actions&=~EP_W_LINK;
    radio_control();
