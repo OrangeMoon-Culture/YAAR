@@ -1,0 +1,30 @@
+Mixed grid DC screen. 60 C, 30/15 um outer/inner, 18 um through plating.
+Battery and USB via currents, shared return paths and both GND layers.
+Source at a single pad. Excludes connectors except the stated NTC allowance, switch and LDO losses.
+AK50
+  left USB return: charge offsets at TS/TPS3700/ladder 0.777/0.765/0.766 mV
+    NTC offset incl. 80 mOhm lead <= 18.62 mV. Lead ceiling 131.0 mOhm at 223 mA.
+    Detector vs divider ground 0.002 mV. Rail+ground screen 0.641 mV.
+  right USB return: charge offsets at TS/TPS3700/ladder 0.784/0.797/0.801 mV
+    NTC offset incl. 80 mOhm lead <= 18.64 mV. Lead ceiling 130.9 mOhm at 223 mA.
+    Detector vs divider ground 0.004 mV. Rail+ground screen 0.683 mV.
+  J2 return at 700 mA: 2.723 mV. Single USB return at 366 mA <= 2.018 mV.
+  U2.10 to L1.1 plus U9.9 to J2.4: 7.842 mV cold, 4.856 mV white
+    Equivalent screen 11.793 and 11.425 mOhm vs 15 mOhm path allowance.
+    No-USB 665 mA discharge: pack negative could sit 55.27 mV below detector ground.
+    The 30 mV allowance applies to charging. Measure supplement/recovery transients separately.
+  U3.5 to U7.1 and J3.2 return: 3.108 mV before FET, EPD_V and cable.
+EF47
+  left USB return: charge offsets at TS/TPS3700/ladder 0.776/0.762/0.765 mV
+    NTC offset incl. 80 mOhm lead <= 18.62 mV. Lead ceiling 131.0 mOhm at 223 mA.
+    Detector vs divider ground 0.003 mV. Rail+ground screen 0.589 mV.
+  right USB return: charge offsets at TS/TPS3700/ladder 0.785/0.793/0.799 mV
+    NTC offset incl. 80 mOhm lead <= 18.64 mV. Lead ceiling 130.9 mOhm at 223 mA.
+    Detector vs divider ground 0.006 mV. Rail+ground screen 0.631 mV.
+  J2 return at 700 mA: 2.702 mV. Single USB return at 366 mA <= 1.991 mV.
+  U2.10 to L1.1 plus U9.9 to J2.4: 8.196 mV cold, 5.073 mV white
+    Equivalent screen 12.324 and 11.937 mOhm vs 15 mOhm path allowance.
+    No-USB 665 mA discharge: pack negative could sit 55.27 mV below detector ground.
+    The 30 mV allowance applies to charging. Measure supplement/recovery transients separately.
+  U3.5 to U7.1 and J3.2 return: 2.164 mV before FET, EPD_V and cable.
+PASS two mesh resolutions, all contacts and cases, residual and power balance checks.

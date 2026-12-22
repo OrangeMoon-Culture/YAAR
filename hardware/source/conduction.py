@@ -28,7 +28,7 @@ TEMP = 60
 
 
 class Network:
-    def __init__(self, model, pcb, net):
+    def __init__(self, model, pcb, net, *, split_planes=False):
         self.net = net
         self.parent = {}
         self.edges = {}
@@ -74,7 +74,10 @@ class Network:
             if net in PLANES:
                 # Full barrel resistance to an ideal common plane from each routing layer.
                 for z in range(3):
-                    add((x, y, z), SHEET, BARREL)
+                    if split_planes:
+                        self.root((x, y, z))
+                    else:
+                        add((x, y, z), SHEET, BARREL)
             else:
                 add((x, y, 0), (x, y, 1), BARREL * 0.65)
                 add((x, y, 1), (x, y, 2), BARREL * 0.35)
@@ -96,7 +99,10 @@ class Network:
                     ):
                         join(name, key)
                 if pad.drill and net in PLANES:
-                    join(name, SHEET)
+                    if split_planes:
+                        self.root(name)
+                    else:
+                        join(name, SHEET)
                 require(name in self.parent, (model, net, name))
         require(len(self.edges) > 0, net)
 

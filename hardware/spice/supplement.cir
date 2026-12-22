@@ -1,0 +1,63 @@
+YAAR charger sharing and split temperature return, connected cable
+* Sensitivity experiment only. Deliberately force a light demand even outside
+* firmware's allowed temperature window. No emulation of TS or silicon delays.
+.param source=.090 cell=3.52 path=.59 rtn=.085 threshold=.040
+.param ntc=10k rail=3.24 ca=9u cb=14u cc=9u cd=.4u hold=.137 trip=.400 enabled=1
+* Positive battery current discharges the pack. A common negative lead moves
+* the thermistor reference below board ground when the battery supplements USB.
+Vpack open ret {cell}
+Rlead 0 ret {rtn}
+Rpack open bat {path-rtn}
+Cbat bat 0 {ca} IC={cell}
+* Simplified input loop and DPPM. Stop charging before supplement.
+Bsource 0 sys I=min({source},max(0,(4.40-V(sys))/.3))
+Bsup bat sys I=max(0,(V(bat,sys)-{threshold})/.115)
+Bcharge requested 0 V=max(0,min(.223,min((V(sys)-4.19)*5,min((4.23-V(bat))*2,(V(sys,bat)-.04)*4))))
+Bpermit charge 0 V=V(requested)*min(1,max(0,(V(gate)-.20)/.25))
+Bchg sys bat I=V(charge)
+Csys sys 0 {cb} IC=4.35
+* Independent regulator. 40 mA logic and 15 mA auxiliary, including LP5030.
+Blog reg 0 V=min({rail},V(sys)-.145)
+Bpass sys vdd I=min(.300,max(0,V(reg,vdd)/.14))
+Ccore vdd 0 {cc} IC={rail}
+Ilogic vdd 0 40m
+Ibase sys 0 15m
+* Hold 610 mA for 750 us independent of reservoir charging. Then a long steady input.
+Ilamp sys 0 DC 0 PWL(0 0 1m 0 1.05m .610 1.8m .610 1.85m 0
++ 3m 0 3.01m {hold} 34m {hold} 34.01m 0)
+* Always plugged, so PGOOD and the low-R bias PMOS are assumed on.
+R25 vdd sense 10k
+R26 sense hot 100k
+R27 hot cold 20k
+R28 cold 0 28k
+R29 vdd gate 100k
+R30 gate 0 1meg
+C23 gate 0 {cd} IC={2.90*enabled}
+Rntc sense ret {ntc}
+Vref ref 0 {trip}
+Sh gate 0 ref hot sa
+Sc gate 0 cold ref sb
+.model sa SW(Ron=83 Roff=1e12 Vt=0.00275 Vh=0.00275)
+.model sb SW(Ron=83 Roff=1e12 Vt=-0.00275 Vh=0.00275)
+Bdiff drop 0 V=V(bat,sys)
+Bdraw current 0 V=V(open,bat)/({path}-{rtn})
+Bcharging err 0 V=V(charge)*max(0,V(bat,sys)-{threshold})
+.option method=gear reltol=2e-5
+.tran 2u 50m 0 2u uic
+.meas tran sys_floor MIN v(sys)
+.meas tran core_floor MIN v(vdd)
+.meas tran pack_max MAX v(current)
+.meas tran pack_min MIN v(current)
+.meas tran gnd_lo MIN v(ret)
+.meas tran gnd_hi MAX v(ret)
+.meas tran pass_max MAX v(drop)
+.meas tran cold_lo MIN v(cold)
+.meas tran hot_hi MAX v(hot)
+.meas tran gate_hi MAX v(gate)
+.meas tran gate_lo MIN v(gate)
+.meas tran charge_max MAX v(charge)
+.meas tran coincidence MAX v(err)
+.meas tran steady AVG v(current) FROM=16m TO=29m
+.meas tran restore FIND v(sys) AT=39.01m
+.meas tran after_15ms FIND v(sys) AT=49.01m
+.end
