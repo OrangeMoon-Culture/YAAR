@@ -1,196 +1,444 @@
 // Node 22+ host to the production C engine compiled into the offline web application.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
-import {Bench,chooseBadge,DEFAULT_CFG} from '../web/device.js'
-import {WireError,Session,DeviceError,OP,configBytes,ownerCode,hex,unhex,unb64,crc32,bytes,
-  verifyImage,receiptOf,SERVICE,CONTROL,utf8} from '../web/wire.js'
-const binary=readFileSync(new URL('../web/bench.wasm',import.meta.url))
-const bench=(model='AK50',nv=null)=>Bench.create(model,nv,binary)
-const code='0102030405060708090a0b0c0d0e0f10'
-const key=unhex(code)
-const illustration=Uint8Array.from({length:5000},(_,i)=>(i*51)&255)
+import { readFileSync } from 'node:fs'
+import { Bench, chooseBadge, DEFAULT_CFG } from '../web/device.js'
+import {
+  WireError,
+  Session,
+  DeviceError,
+  OP,
+  configBytes,
+  ownerCode,
+  hex,
+  unhex,
+  unb64,
+  crc32,
+  bytes,
+  verifyImage,
+  receiptOf,
+  SERVICE,
+  CONTROL,
+  utf8,
+} from '../web/wire.js'
+const binary = readFileSync(new URL('../web/bench.wasm', import.meta.url))
+const bench = (model = 'AK50', nv = null) => Bench.create(model, nv, binary)
+const code = '0102030405060708090a0b0c0d0e0f10'
+const key = unhex(code)
+const illustration = Uint8Array.from({ length: 5000 }, (_, i) => (i * 51) & 255)
 
-test('wire primitives and ownership QR match the factory encoding',()=>{
-  assert.equal(crc32(utf8('123456789')),0xcbf43926)
-  assert.deepEqual(ownerCode('YAAR1:EF47:'+code.toUpperCase()),{model:'EF47',key})
-  for(const s of [code.slice(2),'f'.repeat(32),'0'.repeat(32),'12zz',code+'!', 'YAAR1:BAD:'+code])
-    assert.throws(()=>ownerCode(s))
-  assert.equal(hex(configBytes(DEFAULT_CFG)),'028e120000000119000000')
-  assert.throws(()=>configBytes({...DEFAULT_CFG,mode:4,team:0}))
+test('wire primitives and ownership QR match the factory encoding', () => {
+  assert.equal(crc32(utf8('123456789')), 0xcbf43926)
+  assert.deepEqual(ownerCode('YAAR1:EF47:' + code.toUpperCase()), { model: 'EF47', key })
+  for (const s of [code.slice(2), 'f'.repeat(32), '0'.repeat(32), '12zz', code + '!', 'YAAR1:BAD:' + code])
+    assert.throws(() => ownerCode(s))
+  assert.equal(hex(configBytes(DEFAULT_CFG)), '028e120000000119000000')
+  assert.throws(() => configBytes({ ...DEFAULT_CFG, mode: 4, team: 0 }))
 })
-for(const model of ['AK50','EF47']){
-  test(model+' · handshake, applied on close, durable configuration, 20-byte transport',async()=>{
-    const b=await bench(model)
-    await assert.rejects(Session.connect(b.transport(),key,model==='AK50'?'EF47':'AK50'),/板型/)
-    await assert.rejects(Session.connect(b.transport(),new Uint8Array(16)),WireError)
-    const s=await b.connect(true)
-    assert.equal(s.model,model)
-    assert.equal(s.state.unit.length,24)
-    if(model==='AK50')assert.equal(s.state.unit,'ca1363310df006d51527f237')
-    assert.equal((await s.discoverySeed()).length,64)
-    assert.equal(s.state.count,0)
-    assert.equal(await s.download(),null)
-    const cfg={...DEFAULT_CFG,mode:3,options:4,timer:120,effect:1}
-    assert.deepEqual((await s.configure(cfg)).cfg,cfg)
-    assert.equal(b.state().mode,2)
+for (const model of ['AK50', 'EF47']) {
+  test(model + ' · handshake, applied on close, durable configuration, 20-byte transport', async () => {
+    const b = await bench(model)
+    await assert.rejects(Session.connect(b.transport(), key, model === 'AK50' ? 'EF47' : 'AK50'), /板型/)
+    await assert.rejects(Session.connect(b.transport(), new Uint8Array(16)), WireError)
+    const s = await b.connect(true)
+    assert.equal(s.model, model)
+    assert.equal(s.state.unit.length, 24)
+    if (model === 'AK50') assert.equal(s.state.unit, 'ca1363310df006d51527f237')
+    assert.equal((await s.discoverySeed()).length, 64)
+    assert.equal(s.state.count, 0)
+    assert.equal(await s.download(), null)
+    const cfg = { ...DEFAULT_CFG, mode: 3, options: 4, timer: 120, effect: 1 }
+    assert.deepEqual((await s.configure(cfg)).cfg, cfg)
+    assert.equal(b.state().mode, 2)
     s.close()
-    assert.equal(b.state().mode,3)
-    const c=await bench(model,b.nv.slice())
-    const w=await c.connect(true)
-    assert.deepEqual(w.state.cfg,cfg)
-    let calls=0
-    await w.putCard(1,illustration,()=>calls++)
-    assert.equal(calls,Math.ceil(5000/11))
-    assert.deepEqual(await w.getCard(1),illustration)
+    assert.equal(b.state().mode, 3)
+    const c = await bench(model, b.nv.slice())
+    const w = await c.connect(true)
+    assert.deepEqual(w.state.cfg, cfg)
+    let calls = 0
+    await w.putCard(1, illustration, () => calls++)
+    assert.equal(calls, Math.ceil(5000 / 11))
+    assert.deepEqual(await w.getCard(1), illustration)
     w.close()
   })
-  test(model+' · two-way intent, per-peer deduplication, bad receipt, reset, durable clear',async()=>{
-    const b=await bench(model)
-    b.link(0,1,-40)
-    b.press(0,0);b.press(1,0)
+  test(model + ' · two-way intent, per-peer deduplication, bad receipt, reset, durable clear', async () => {
+    const b = await bench(model)
+    b.link(0, 1, -40)
+    b.press(0, 0)
+    b.press(1, 0)
     b.advance(4900)
-    assert.equal(b.state().confirmed,0)
-    assert.equal(b.state().count,1)
+    assert.equal(b.state().confirmed, 0)
+    assert.equal(b.state().count, 1)
     b.advance(1900)
-    assert.ok(b.state().confirmed&&b.state(1).confirmed)
-    let s=await b.connect()
-    const batch=await s.download()
-    assert.equal(batch.count,1)
-    assert.equal(unb64(batch.data)[17],2)
-    const r=await receiptOf(batch)
-    for(const k of Object.keys(r)){
-      await assert.rejects(s.ack(batch,{...r,[k]:null}),/回执/)
-      assert.equal((await s.info()).count,1)
+    assert.ok(b.state().confirmed && b.state(1).confirmed)
+    let s = await b.connect()
+    const batch = await s.download()
+    assert.equal(batch.count, 1)
+    assert.equal(unb64(batch.data)[17], 2)
+    const r = await receiptOf(batch)
+    for (const k of Object.keys(r)) {
+      await assert.rejects(s.ack(batch, { ...r, [k]: null }), /回执/)
+      assert.equal((await s.info()).count, 1)
     }
-    await assert.rejects(s.call(OP.RELEASE,utf8('DROP')),DeviceError)
+    await assert.rejects(s.call(OP.RELEASE, utf8('DROP')), DeviceError)
     b.boot()
-    await assert.rejects(s.ack(batch,r),WireError)
-    s=await b.connect()
-    assert.deepEqual(await s.download(),batch)
-    b.link(0,2,-55)
+    await assert.rejects(s.ack(batch, r), WireError)
+    s = await b.connect()
+    assert.deepEqual(await s.download(), batch)
+    b.link(0, 2, -55)
     b.advance(2000)
-    assert.equal(b.state().count,1) // scanning suspended while linked
-    assert.equal((await s.ack(batch,r)).count,0)
+    assert.equal(b.state().count, 1) // scanning suspended while linked
+    assert.equal((await s.ack(batch, r)).count, 0)
     s.close()
     b.boot()
-    assert.equal(b.state().count,0)
+    assert.equal(b.state().count, 0)
   })
 }
-test('three similar-strength participants veto the touch, ordinary encounters remain',async()=>{
-  const b=await bench()
-  for(let i=0;i<3;i++){
-    b.press(i,0)
-    for(let j=i+1;j<3;j++)b.link(i,j,-40-i)
+test('three similar-strength participants veto the touch, ordinary encounters remain', async () => {
+  const b = await bench()
+  for (let i = 0; i < 3; i++) {
+    b.press(i, 0)
+    for (let j = i + 1; j < 3; j++) b.link(i, j, -40 - i)
   }
   b.advance(9500)
-  for(let i=0;i<3;i++)assert.equal(b.state(i).confirmed,0)
-  assert.equal(b.state().count,2)
-  const raw=unb64((await (await b.connect()).download()).data)
-  assert.deepEqual([raw[17],raw[37]],[1,1])
+  for (let i = 0; i < 3; i++) assert.equal(b.state(i).confirmed, 0)
+  assert.equal(b.state().count, 2)
+  const raw = unb64((await (await b.connect()).download()).data)
+  assert.deepEqual([raw[17], raw[37]], [1, 1])
 })
-test('team-only relay carries a signal across two intermediaries, expires and warns on separation',async()=>{
-  const b=await bench()
-  for(let i=0;i<4;i++){
-    b.configure(i,{mode:4,options:154,team:i===3?89:88})
-    if(i)b.link(i-1,i,-52)
+test('team-only relay carries a signal across two intermediaries, expires and warns on separation', async () => {
+  const b = await bench()
+  for (let i = 0; i < 4; i++) {
+    b.configure(i, { mode: 4, options: 154, team: i === 3 ? 89 : 88 })
+    if (i) b.link(i - 1, i, -52)
   }
-  b.advance(1000);b.press(0,6);b.advance(2000)
-  assert.equal(b.state(2).signal,2)
-  assert.equal(b.state(3).signal,0)
-  b.configure(3,{mode:4,options:154,team:88})
+  b.advance(1000)
+  b.press(0, 6)
+  b.advance(2000)
+  assert.equal(b.state(2).signal, 2)
+  assert.equal(b.state(3).signal, 0)
+  b.configure(3, { mode: 4, options: 154, team: 88 })
   b.advance(12000)
-  b.press(0,4);b.advance(3000)
-  assert.equal(b.state(3).signal,3)
-  b.link(2,3,-127);b.advance(47000)
-  assert.equal(b.state(3).signal,0)
-  assert.equal(b.state(3).guard,2)
-  assert.equal(b.state(3).trend,0)
+  b.press(0, 4)
+  b.advance(3000)
+  assert.equal(b.state(3).signal, 3)
+  b.link(2, 3, -127)
+  b.advance(47000)
+  assert.equal(b.state(3).signal, 0)
+  assert.equal(b.state(3).guard, 2)
+  assert.equal(b.state(3).trend, 0)
 })
-test('pause, inactivity, wake by USB, bookmark, timer and lighthouse',async()=>{
-  const b=await bench()
-  b.link(0,3,-73);b.press(0,5);b.advance(5000)
-  assert.equal(b.state().count,0)
-  b.press(0,5);b.advance(5000)
-  b.press(0,4);b.press(0,4)
-  const s=await b.connect()
-  await s.call(OP.TIMER,bytes(1));s.close()
+test('pause, inactivity, wake by USB, bookmark, timer and lighthouse', async () => {
+  const b = await bench()
+  b.link(0, 3, -73)
+  b.press(0, 5)
+  b.advance(5000)
+  assert.equal(b.state().count, 0)
+  b.press(0, 5)
+  b.advance(5000)
+  b.press(0, 4)
+  b.press(0, 4)
+  const s = await b.connect()
+  await s.call(OP.TIMER, bytes(1))
+  s.close()
   b.advance(62000)
-  assert.equal(b.state().timer,0)
-  for(let i=0;i<3;i++)b.power(0,3300)
-  assert.equal(b.state().asleep,1)
-  await assert.rejects(b.connect(),/唤醒/)
-  b.power(0,3670,true)
-  const v=await b.connect()
-  const data=unb64((await v.download()).data)
-  assert.deepEqual([data[17],data[37],data[57]],[4,5,6])
-  assert.equal(data[18]+data[19]*256,1008)
-  assert.equal(v.state.usb,true)
+  assert.equal(b.state().timer, 0)
+  for (let i = 0; i < 3; i++) b.power(0, 3300)
+  assert.equal(b.state().asleep, 1)
+  await assert.rejects(b.connect(), /唤醒/)
+  b.power(0, 3670, true)
+  const v = await b.connect()
+  const data = unb64((await v.download()).data)
+  assert.deepEqual([data[17], data[37], data[57]], [4, 5, 6])
+  assert.equal(data[18] + data[19] * 256, 1008)
+  assert.equal(v.state.usb, true)
 })
-test('cancelled card write keeps old image, display needs panel enabled, release rotates unit',async()=>{
-  const b=await bench()
-  let s=await b.connect()
-  const unit=s.state.unit
-  await s.putCard(0,illustration)
-  await assert.rejects(s.call(OP.SHOW,bytes(0)),DeviceError)
-  const ac=new AbortController()
-  await assert.rejects(s.putCard(0,new Uint8Array(5000),()=>ac.abort(),ac.signal),/取消/)
-  assert.deepEqual(await s.getCard(0),illustration)
-  await s.call(OP.PANEL,bytes(1))
-  await s.call(OP.SHOW,bytes(0))
-  assert.equal((await s.info()).screen,3)
-  await s.call(OP.RELEASE,utf8('DROP'))
-  s.close();b.boot()
-  s=await b.connect()
-  assert.equal(s.state.bound,false)
+test('cancelled card write keeps old image, display needs panel enabled, release rotates unit', async () => {
+  const b = await bench()
+  let s = await b.connect()
+  const unit = s.state.unit
+  await s.putCard(0, illustration)
+  await assert.rejects(s.call(OP.SHOW, bytes(0)), DeviceError)
+  const ac = new AbortController()
+  await assert.rejects(
+    s.putCard(0, new Uint8Array(5000), () => ac.abort(), ac.signal),
+    /取消/
+  )
+  assert.deepEqual(await s.getCard(0), illustration)
+  const late = new AbortController()
+  await assert.rejects(
+    s.putCard(
+      0,
+      new Uint8Array(5000),
+      (i, n) => {
+        if (i === n) late.abort()
+      },
+      late.signal
+    ),
+    /取消/
+  )
+  assert.deepEqual(await s.getCard(0), illustration)
+  await s.call(OP.PANEL, bytes(1))
+  await s.call(OP.SHOW, bytes(0))
+  assert.equal((await s.info()).screen, 3)
+  await s.call(OP.RELEASE, utf8('DROP'))
+  s.close()
+  b.boot()
+  s = await b.connect()
+  assert.equal(s.state.bound, false)
   await s.call(OP.BIND)
-  assert.notEqual((await s.info()).unit,unit)
-  assert.equal(s.state.cards,0)
-  assert.equal(s.state.panel,false)
+  assert.notEqual((await s.info()).unit, unit)
+  assert.equal(s.state.cards, 0)
+  assert.equal(s.state.panel, false)
 })
-test('Web Bluetooth API adapter handles busy responses, DataView offsets and disconnect',async()=>{
-  const b=await bench()
-  const w=b.transport()
-  let reply=await w.read(), busy=true,drops=0,writes=0
-  const ch={async readValue(){
-    if(busy){busy=false;return new DataView(new ArrayBuffer(1))}
-    return new DataView(bytes(0,...reply,0).buffer,1,reply.length)
-  },async writeValueWithResponse(v){writes++;reply=await w.exchange(v)}}
-  const device=new EventTarget()
-  device.gatt={async connect(){return this},async getPrimaryService(uuid){
-    assert.equal(uuid,SERVICE)
-    return {async getCharacteristic(u){assert.equal(u,CONTROL);return ch}}
-  },disconnect(){w.close()}}
-  const bt={async requestDevice(opts){assert.deepEqual(opts,{filters:[{services:[SERVICE]}]});return device}}
-  globalThis.isSecureContext=true
-  const s=await chooseBadge({key},false,()=>drops++,bt)
-  assert.equal(s.state.model,'AK50')
-  assert.equal(writes,3)
-  device.dispatchEvent(new Event('gattserverdisconnected'))
-  assert.equal(drops,1)
-  await assert.rejects(s.info(),WireError)
-})
-test('reply corruption closes a session before a destructive action can follow',async()=>{
-  const b=await bench()
-  const s=await b.connect()
-  const exchange=s.link.exchange
-  s.link.exchange=async v=>{
-    const out=await exchange(v);out[10]^=1;return out
+test('Web Bluetooth API adapter handles busy responses, DataView offsets and disconnect', async () => {
+  const b = await bench()
+  const w = b.transport()
+  let reply = await w.read(),
+    busy = true,
+    drops = 0,
+    writes = 0
+  const ch = {
+    async readValue() {
+      if (busy) {
+        busy = false
+        return new DataView(new ArrayBuffer(1))
+      }
+      return new DataView(bytes(0, ...reply, 0).buffer, 1, reply.length)
+    },
+    async writeValueWithResponse(v) {
+      writes++
+      reply = await w.exchange(v)
+    },
   }
-  await assert.rejects(s.info(),WireError)
-  assert.equal(s.closed,true)
-  await assert.rejects(s.call(OP.RELEASE,utf8('DROP')),WireError)
-  assert.equal((await b.connect()).state.bound,true)
+  const device = new EventTarget()
+  device.gatt = {
+    async connect() {
+      return this
+    },
+    async getPrimaryService(uuid) {
+      assert.equal(uuid, SERVICE)
+      return {
+        async getCharacteristic(u) {
+          assert.equal(u, CONTROL)
+          return ch
+        },
+      }
+    },
+    disconnect() {
+      w.close()
+    },
+  }
+  const bt = {
+    async requestDevice(opts) {
+      assert.deepEqual(opts, { filters: [{ services: [SERVICE] }] })
+      return device
+    },
+  }
+  globalThis.isSecureContext = true
+  const s = await chooseBadge({ key }, false, () => drops++, bt)
+  assert.equal(s.state.model, 'AK50')
+  assert.equal(writes, 3)
+  device.dispatchEvent(new Event('gattserverdisconnected'))
+  assert.equal(drops, 1)
+  await assert.rejects(s.info(), WireError)
 })
-if(process.env.YAAR_IMAGES)for(const model of ['AK50','EF47']){
-  test(model+' · actual signed image preflight and wrong target, downgrade, damage rejection',async()=>{
-    const folder=process.env.YAAR_IMAGES+'/'+model+'/'
-    const m=JSON.parse(readFileSync(folder+'manifest.json','utf8'))
-    const img=new Uint8Array(readFileSync(folder+'update.bin'))
-    await verifyImage(model,'0.1.0',m,img)
-    await assert.rejects(verifyImage(model,m.version,m,img))
-    await assert.rejects(verifyImage(model==='AK50'?'EF47':'AK50','0.1.0',m,img))
-    img[1000]^=2
-    await assert.rejects(verifyImage(model,'0.1.0',m,img))
-  })
-}
+test('reply corruption closes a session before a destructive action can follow', async () => {
+  const b = await bench()
+  const s = await b.connect()
+  const exchange = s.link.exchange
+  s.link.exchange = async (v) => {
+    const out = await exchange(v)
+    out[10] ^= 1
+    return out
+  }
+  await assert.rejects(s.info(), WireError)
+  assert.equal(s.closed, true)
+  await assert.rejects(s.call(OP.RELEASE, utf8('DROP')), WireError)
+  assert.equal((await b.connect()).state.bound, true)
+})
+if (process.env.YAAR_IMAGES)
+  for (const model of ['AK50', 'EF47']) {
+    test(
+      model + ' · actual signed image preflight and wrong target, downgrade, damage rejection',
+      async () => {
+        const folder = process.env.YAAR_IMAGES + '/' + model + '/'
+        const m = JSON.parse(readFileSync(folder + 'manifest.json', 'utf8'))
+        const img = new Uint8Array(readFileSync(folder + 'update.bin'))
+        await verifyImage(model, '0.1.0', m, img)
+        await assert.rejects(verifyImage(model, m.version, m, img))
+        await assert.rejects(verifyImage(model === 'AK50' ? 'EF47' : 'AK50', '0.1.0', m, img))
+        img[1000] ^= 2
+        await assert.rejects(verifyImage(model, '0.1.0', m, img))
+      }
+    )
+  }
+
+import { sealBatch, openBatch, stage, syncRow } from '../web/archive.js'
+test('offline backup, altered metadata, stale receipts and retry with expanded journal', async () => {
+  const b = await bench()
+  b.press(0, 4)
+  let s = await b.connect()
+  const rows = new Map()
+  const keep = async (row) => rows.set(row.id, row)
+  const remove = async (id) => rows.delete(id)
+  const post = async (op, v) => {
+    assert.equal(op, 'upload')
+    return receiptOf(v.batch)
+  }
+  const first = await stage(s, '杭州', nullFn, keep)
+  function nullFn() {}
+  assert.ok(!JSON.stringify(first).includes('杭州'))
+  assert.equal((await openBatch(key, first)).city, '杭州')
+  await assert.rejects(openBatch(new Uint8Array(16), first))
+  await assert.rejects(openBatch(key, { ...first, count: 2 }))
+  await assert.rejects(openBatch(key, { ...first, payload: first.payload.slice(0, -4) }))
+  await assert.rejects(syncRow(s.key, first, s, async () => ({}), remove))
+  await assert.rejects(
+    syncRow(
+      s.key,
+      first,
+      s,
+      async () => {
+        throw new Error('offline')
+      },
+      remove
+    )
+  )
+  assert.equal(rows.size, 1)
+  s.close()
+  b.advance(6000)
+  b.press(0, 4)
+  s = await b.connect()
+  assert.equal(s.state.count, 2)
+  const old = await syncRow(key, first, s, post, remove)
+  assert.equal(old.ack, false)
+  assert.equal(s.state.count, 2)
+  const second = await stage(s, '', nullFn, keep)
+  assert.deepEqual(await syncRow(s.key, second, s, post, remove), { count: 2, ack: true })
+  assert.equal(rows.size, 0)
+  assert.equal(s.state.count, 0)
+})
+test('write failure leaves the device journal alone', async () => {
+  const b = await bench()
+  b.press(0, 4)
+  const s = await b.connect()
+  await assert.rejects(
+    stage(
+      s,
+      '',
+      () => {},
+      async () => {
+        throw new Error('storage')
+      }
+    ),
+    /暂存失败/
+  )
+  assert.equal((await s.info()).count, 1)
+})
+
+import { pack, unpack } from '../web/paper.js'
+test('display frame is exactly 200×200, MSB first, white=1, transparent=white', () => {
+  const rgba = unpack(illustration)
+  assert.equal(rgba.length, 160000)
+  assert.equal(rgba[0], 0)
+  assert.equal(rgba[3], 255)
+  assert.deepEqual(pack(rgba), illustration)
+  assert.deepEqual(pack(rgba, false, true), illustration)
+  assert.deepEqual(
+    pack(rgba, true),
+    illustration.map((x) => x ^ 255)
+  )
+  rgba[3] = 0
+  assert.equal(pack(rgba)[0], 128)
+  assert.throws(() => unpack(new Uint8Array(4999)))
+})
+
+import { chapters, totals, dayRange, loadReview } from '../web/review.js'
+import { Lab } from '../web/lab.js'
+test('day review respects date, bookmarks, time gaps and poster minimisation', async () => {
+  const items = [
+    { id: 2, kind: 5, stamp: 1234 },
+    { id: 1, kind: 1, stamp: 1200 },
+    { id: 3, kind: 2, mutual: true, stamp: 1300 },
+    { id: 4, kind: 4, validated: true, stamp: 4000 },
+    { id: 5, kind: 6, stamp: null },
+  ]
+  for (const item of items)
+    Object.assign(item, { note: 'private', peer: { nickname: 'private' }, city: 'private' })
+  assert.deepEqual(
+    chapters(items).map((g) => g.items.length),
+    [1, 2, 1]
+  )
+  assert.deepEqual(totals(items), { meets: 2, touches: 1, places: 1, marks: 1 })
+  assert.throws(() => dayRange('2025-02-29'))
+  const range = dayRange('2028-02-29')
+  assert.ok(range.end > range.start)
+  const r = await loadReview(async (op, data) => {
+    assert.equal(op, 'history')
+    assert.equal(data.start, range.start)
+    return data.before ? { items: items.slice(0, 2) } : { items: items.slice(2, 4), before: 3 }
+  }, '2028-02-29')
+  assert.equal(r.items.length, 4)
+  assert.ok(!JSON.stringify(r.summary).includes('private'))
+})
+test('bench presets: crowded approach then separate third badge, three hops and isolated guard', async () => {
+  const l = await Lab.create('AK50', null, null, binary)
+  l.setup('crowd')
+  l.act()
+  l.advance(6000)
+  assert.deepEqual(
+    l.prev.map((s) => s.confirmed),
+    [0, 0, 0, 0]
+  )
+  l.setLink(1, -80)
+  l.setLink(3, -80)
+  l.advance(7000)
+  assert.deepEqual(
+    l.prev.map((s) => s.confirmed),
+    [1, 1, 0, 0]
+  )
+  l.setup('team')
+  l.act()
+  l.advance(4000)
+  assert.deepEqual(
+    l.prev.map((s) => s.signal),
+    [1, 1, 1, 1]
+  )
+  l.setLink(5, -127)
+  l.advance(46500)
+  assert.deepEqual(
+    l.prev.map((s) => s.guard),
+    [1, 1, 1, 2]
+  )
+})
+
+import { portableBatch } from '../web/archive.js'
+test('import PC and browser backups, strip unknown fields, reject wrong receipt', async () => {
+  const b = await bench()
+  b.press(0, 4)
+  const s = await b.connect()
+  const batch = await s.download()
+  const receipt = await receiptOf(batch)
+  assert.deepEqual(await portableBatch({ ...batch, owner: 'extra' }), batch)
+  const pc = { version: 1, batch, receipt, rows: [{ note: 'discard' }] }
+  assert.deepEqual(await portableBatch(pc), batch)
+  await assert.rejects(portableBatch({ ...pc, receipt: { ...receipt, sha256: 'no' } }))
+})
+
+import { layout } from '../web/badge.js'
+test('Both models mirror the front-view assembly coordinates into the acrylic view', () => {
+  for (const model of ['AK50', 'EF47']) {
+    const rows = readFileSync(
+      new URL('../hardware/' + model + '/placement.csv', import.meta.url),
+      'utf8'
+    ).split(/\r?\n/)
+    const { w, dots } = layout(model)
+    assert.equal(dots.length, 10)
+    dots.forEach((dot, index) => {
+      const line = rows.find((x) => x.startsWith('D' + (index + 1) + ',')).split(',')
+      assert.equal(line[5], 'B')
+      assert.deepEqual(dot, [w - Number(line[3]), Number(line[4])])
+    })
+  }
+})

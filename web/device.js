@@ -1,153 +1,210 @@
-import {SERVICE,CONTROL,Session,WireError,MODELS,configBytes,get16} from './wire.js'
+import { SERVICE, CONTROL, Session, WireError, MODELS, configBytes, get16 } from './wire.js'
 
-const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
-function deadline(p,ms=45000) {
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+function deadline(p, ms = 45000) {
   let timer
-  return Promise.race([p,new Promise((_,reject)=>{
-    timer=setTimeout(()=>reject(new WireError('蓝牙通信超时，请靠近并重新连接')),ms)
-  })]).finally(()=>clearTimeout(timer))
+  return Promise.race([
+    p,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new WireError('蓝牙通信超时，请靠近并重新连接')), ms)
+    }),
+  ]).finally(() => clearTimeout(timer))
 }
 function readBytes(view) {
-  return new Uint8Array(view.buffer,view.byteOffset,view.byteLength).slice()
+  return new Uint8Array(view.buffer, view.byteOffset, view.byteLength).slice()
 }
 
 // Must be entered from an explicit user gesture. Single-characteristic request / reply.
-export async function chooseBadge(owner,small,onDisconnect,bluetooth=navigator.bluetooth) {
-  if(!globalThis.isSecureContext || !bluetooth || !globalThis.crypto?.subtle)
+export async function chooseBadge(owner, small, onDisconnect, bluetooth = navigator.bluetooth) {
+  if (!globalThis.isSecureContext || !bluetooth || !globalThis.crypto?.subtle)
     throw new Error('请在支持 Web Bluetooth 的浏览器中用本机地址或 HTTPS 打开。也可以用电脑端命令行连接。')
-  const device=await bluetooth.requestDevice({filters:[{services:[SERVICE]}]})
-  let closed=false
-  const drop=()=>{
-    if(closed)return
-    closed=true
-    device.removeEventListener('gattserverdisconnected',drop)
+  const device = await bluetooth.requestDevice({ filters: [{ services: [SERVICE] }] })
+  let closed = false
+  const drop = () => {
+    if (closed) return
+    closed = true
+    device.removeEventListener('gattserverdisconnected', drop)
     onDisconnect?.()
   }
-  function disconnect(){
-    if(closed)return
-    closed=true
-    device.removeEventListener('gattserverdisconnected',drop)
+  function disconnect() {
+    if (closed) return
+    closed = true
+    device.removeEventListener('gattserverdisconnected', drop)
     device.gatt?.disconnect()
   }
-  device.addEventListener('gattserverdisconnected',drop)
+  device.addEventListener('gattserverdisconnected', drop)
   try {
-    if(!device.gatt)throw new WireError('当前平台无法使用蓝牙 GATT')
-    const server=await deadline(device.gatt.connect().then(g=>{
-      if(closed){device.gatt.disconnect();throw new WireError('连接已取消')}
-      return g
-    }))
-    const service=await deadline(server.getPrimaryService(SERVICE))
-    const ch=await deadline(service.getCharacteristic(CONTROL))
-    if(!ch.writeValueWithResponse||!ch.readValue)throw new Error('系统不支持有应答写入或读取')
-    const transport={
+    if (!device.gatt) throw new WireError('当前平台无法使用蓝牙 GATT')
+    const server = await deadline(
+      device.gatt.connect().then((g) => {
+        if (closed) {
+          device.gatt.disconnect()
+          throw new WireError('连接已取消')
+        }
+        return g
+      })
+    )
+    const service = await deadline(server.getPrimaryService(SERVICE))
+    const ch = await deadline(service.getCharacteristic(CONTROL))
+    if (!ch.writeValueWithResponse || !ch.readValue) throw new Error('系统不支持有应答写入或读取')
+    const transport = {
       small,
-      async read(){
-        const start=performance.now()
-        while(!closed) {
-          const result=readBytes(await deadline(ch.readValue()))
-          if(result.length!==1||result[0]!==0)return result
-          if(performance.now()-start>30000)throw new WireError('设备长时间忙，请重连后检查状态')
+      async read() {
+        const start = performance.now()
+        while (!closed) {
+          const result = readBytes(await deadline(ch.readValue()))
+          if (result.length !== 1 || result[0] !== 0) return result
+          if (performance.now() - start > 30000) throw new WireError('设备长时间忙，请重连后检查状态')
           await delay(35)
         }
         throw new WireError('蓝牙已断开')
       },
-      async exchange(message){
-        if(closed)throw new WireError('连接已结束')
+      async exchange(message) {
+        if (closed) throw new WireError('连接已结束')
         await deadline(ch.writeValueWithResponse(message))
         return this.read()
       },
-      close:disconnect
+      close: disconnect,
     }
-    return await Session.connect(transport,owner.key,owner.model)
-  } catch(err) {disconnect();throw err}
+    return await Session.connect(transport, owner.key, owner.model)
+  } catch (err) {
+    disconnect()
+    throw err
+  }
 }
 
-export const DEFAULT_CFG=Object.freeze({mode:2,effect:0,brightness:142,options:18,team:0,
-  topics:0,color:1,timer:25,anchor:0})
+export const DEFAULT_CFG = Object.freeze({
+  mode: 2,
+  effect: 0,
+  brightness: 142,
+  options: 18,
+  team: 0,
+  topics: 0,
+  color: 1,
+  timer: 25,
+  anchor: 0,
+})
 
 export class Bench {
-  static async create(model='AK50',snapshot,source) {
-    const wasm=source||await (await fetch('/bench.wasm')).arrayBuffer()
-    const {instance}=await WebAssembly.instantiate(wasm,{})
-    return new Bench(instance.exports,model,snapshot)
+  static async create(model = 'AK50', snapshot, source) {
+    const wasm = source || (await (await fetch('/bench.wasm')).arrayBuffer())
+    const { instance } = await WebAssembly.instantiate(wasm, {})
+    return new Bench(instance.exports, model, snapshot)
   }
-  constructor(exports,model,snapshot) {
-    this.x=exports
-    this.model=model
-    this.io=this.view(exports.buffer(),512)
-    this.nv=this.view(exports.nv(),exports.nv_size())
-    if(snapshot?.length===this.nv.length)this.nv.set(snapshot)
-    this.boot(snapshot?.length===this.nv.length)
+  constructor(exports, model, snapshot) {
+    this.x = exports
+    this.model = model
+    this.io = this.view(exports.buffer(), 512)
+    this.nv = this.view(exports.nv(), exports.nv_size())
+    if (snapshot?.length === this.nv.length) this.nv.set(snapshot)
+    this.boot(snapshot?.length === this.nv.length)
   }
-  view(addr,len) {
-    return new Uint8Array(this.x.memory.buffer,addr,len)
+  view(addr, len) {
+    return new Uint8Array(this.x.memory.buffer, addr, len)
   }
-  boot(resume=true,epoch=Math.floor(Date.now()/1000)) {
-    this.now=0
-    this.seq=(this.seq||0)+1
-    const gen= crypto.getRandomValues(new Uint32Array(1))[0]%1000000000+4096
-    if(this.x.boot(MODELS.indexOf(this.model),resume?1:0,epoch,gen))
+  boot(resume = true, epoch = Math.floor(Date.now() / 1000)) {
+    this.now = 0
+    this.seq = (this.seq || 0) + 1
+    const gen = (crypto.getRandomValues(new Uint32Array(1))[0] % 1000000000) + 4096
+    if (this.x.boot(MODELS.indexOf(this.model), resume ? 1 : 0, epoch, gen))
       throw new Error('虚拟设备启动失败，请重置试验台')
-    this.configure(1,{mode:2,color:3})
-    this.configure(2,{mode:2,color:2})
-    this.configure(3,{mode:5,color:6,anchor:1008})
+    this.configure(1, { mode: 2, color: 3 })
+    this.configure(2, { mode: 2, color: 2 })
+    this.configure(3, { mode: 5, color: 6, anchor: 1008 })
   }
   advance(ms) {
-    const until=this.now+Math.min(Math.max(0,Math.floor(ms)),300000)
-    while(this.now<until){
-      this.now=Math.min(this.now+50,until)
+    const until = this.now + Math.min(Math.max(0, Math.floor(ms)), 300000)
+    while (this.now < until) {
+      this.now = Math.min(this.now + 50, until)
       this.x.tick(this.now)
     }
   }
-  link(i,j,db,both=true) {
-    this.x.link(i,j,db)
-    if(both)this.x.link(j,i,db)
+  link(i, j, db, both = true) {
+    this.x.link(i, j, db)
+    if (both) this.x.link(j, i, db)
   }
-  power(i,mv,usb=false) {
-    this.x.power(i,mv,+usb)
+  power(i, mv, usb = false) {
+    this.x.power(i, mv, +usb)
   }
-  configure(i,overrides) {
-    this.io.set(configBytes({...DEFAULT_CFG,...overrides}))
-    if(!this.x.configure(i))throw new Error('请先断开配置连接，再更改试验条件')
+  configure(i, overrides) {
+    this.io.set(configBytes({ ...DEFAULT_CFG, ...overrides }))
+    if (!this.x.configure(i)) throw new Error('请先断开配置连接，再更改试验条件')
   }
-  peer(i,identity) {
-    if(i===0||identity.length!==6)throw new Error('需要六字节的同伴标识')
+  peer(i, identity) {
+    if (i === 0 || identity.length !== 6) throw new Error('需要六字节的同伴标识')
     this.io.set(identity)
     this.x.identity(i)
   }
-  press(i,code) { this.x.press(i,code) }
-  state(i=0) {
-    const v=this.view(this.x.state(i),64)
-    return {pixels:v.slice(0,30),indicator:v[30],motor:v[31],trend:v[32],pc:v[33],topic:v[34],
-      signal:v[35],fault:v[36],mode:v[37],effect:v[38],profile:v[39],count:get16(v,40),
-      mv:get16(v,42),page:v[44],armed:v[45],confirmed:v[46],target:v[47],connected:v[48],
-      window:v[49],low:v[50],asleep:v[51],phase:get16(v,52),team:get16(v,54),guard:v[56],
-      brightness:v[57],color:v[58],options:v[59],topics:v[60],bound:v[61],timer:v[62]}
+  press(i, code) {
+    this.x.press(i, code)
   }
-  transport(small=false) {
-    if(this.state().connected)throw new Error('虚拟设备已连接')
-    const seq=++this.seq
-    if(!this.state().window)this.press(0,1)
-    const check=()=>{
-      if(this.seq!==seq)throw new WireError('试验台已重启或断开')
+  state(i = 0) {
+    const v = this.view(this.x.state(i), 64)
+    return {
+      pixels: v.slice(0, 30),
+      indicator: v[30],
+      motor: v[31],
+      trend: v[32],
+      pc: v[33],
+      topic: v[34],
+      signal: v[35],
+      fault: v[36],
+      mode: v[37],
+      effect: v[38],
+      profile: v[39],
+      count: get16(v, 40),
+      mv: get16(v, 42),
+      page: v[44],
+      armed: v[45],
+      confirmed: v[46],
+      target: v[47],
+      connected: v[48],
+      window: v[49],
+      low: v[50],
+      asleep: v[51],
+      phase: get16(v, 52),
+      team: get16(v, 54),
+      guard: v[56],
+      brightness: v[57],
+      color: v[58],
+      options: v[59],
+      topics: v[60],
+      bound: v[61],
+      timer: v[62],
     }
-    return {small,read:async()=>{
-      check()
-      this.io.set(crypto.getRandomValues(new Uint8Array(16)))
-      const ptr=this.x.open_session()
-      if(!ptr)throw new WireError('虚拟设备无法唤醒，请先接入模拟电源')
-      return this.view(ptr,20).slice()
-    },exchange:async request=>{
-      check()
-      this.io.set(request)
-      const n=this.x.exchange(request.length)
-      return this.io.slice(0,n)
-    },close:()=>{
-      if(seq===this.seq){this.seq++;this.x.close_session()}
-    }}
   }
-  connect(small=false) {
-    const key=Uint8Array.from({length:16},(_,i)=>i+1)
-    return Session.connect(this.transport(small),key,this.model)
+  transport(small = false) {
+    if (this.state().connected) throw new Error('虚拟设备已连接')
+    const seq = ++this.seq
+    if (!this.state().window) this.press(0, 1)
+    const check = () => {
+      if (this.seq !== seq) throw new WireError('试验台已重启或断开')
+    }
+    return {
+      small,
+      read: async () => {
+        check()
+        this.io.set(crypto.getRandomValues(new Uint8Array(16)))
+        const ptr = this.x.open_session()
+        if (!ptr) throw new WireError('虚拟设备无法唤醒，请先接入模拟电源')
+        return this.view(ptr, 20).slice()
+      },
+      exchange: async (request) => {
+        check()
+        this.io.set(request)
+        const n = this.x.exchange(request.length)
+        return this.io.slice(0, n)
+      },
+      close: () => {
+        if (seq === this.seq) {
+          this.seq++
+          this.x.close_session()
+        }
+      },
+    }
+  }
+  connect(small = false) {
+    const key = Uint8Array.from({ length: 16 }, (_, i) => i + 1)
+    return Session.connect(this.transport(small), key, this.model)
   }
 }

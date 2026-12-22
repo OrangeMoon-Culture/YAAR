@@ -1,0 +1,678 @@
+"""Exercise the application through the shipped HTTP entry point. No real radios or user data."""
+from __future__ import annotations
+
+import argparse
+from contextlib import contextmanager
+from datetime import datetime
+import json
+from pathlib import Path
+import tempfile
+from threading import Thread
+import time
+
+from playwright.sync_api import sync_playwright
+from station.demo import install
+from station.store import initialize, database
+from station.httpd import Server
+
+ROOT = Path(__file__).resolve().parents[1]
+WORK = ROOT / ".work/browser"
+REPORT = ROOT / "verification/browser.txt"
+PASSED = []
+
+
+def passed(name):
+    PASSED.append(name)
+    print("ok", len(PASSED), name, flush=True)
+
+
+@contextmanager
+def serve(demo=True):
+    with tempfile.TemporaryDirectory() as tmp:
+        path = initialize(Path(tmp) / "host.sqlite")
+        if demo:
+            install(path)
+        host = Server(("127.0.0.1", 0), path, demo=demo)
+        thread = Thread(target=host.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield "http://127.0.0.1:%d/" % host.server_port, path
+        finally:
+            host.shutdown()
+            thread.join()
+            host.server_close()
+
+
+class Visit:
+    def __init__(self, browser, url, width=1360, height=925, axe=None):
+        self.context = browser.new_context(
+            viewport={"width": width, "height": height}, locale="zh-CN", accept_downloads=True
+        )
+        self.page = p = self.context.new_page()
+        self.errors = []
+        self.axe = axe
+        self.audits = []
+        self.requests = []
+        self.l = p.locator
+        p.set_default_timeout(5000)
+        p.on("pageerror", lambda err: self.errors.append(str(err)))
+        p.on("request", lambda req: self.requests.append((req.url, req.post_data)))
+        p.on(
+            "response",
+            lambda resp: self.errors.append(str(resp.status) + " " + resp.url)
+            if resp.status >= 500
+            else None,
+        )
+        p.goto(url)
+        self.idle()
+        p.evaluate("navigator.serviceWorker.ready.then(() => true)")
+        p.evaluate(
+            "navigator.serviceWorker.controller ? true : new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',()=>resolve(true),{once:true}))"
+        )
+
+    def idle(self):
+        self.l("body:not([aria-busy]):not(:has(.loader))").wait_for(state="attached")
+        assert not self.errors, self.errors
+
+    def click(self, selector):
+        self.l(selector).first.click()
+        self.idle()
+
+    def act(self, name, extra=""):
+        self.click(f'[data-action="{name}"]' + extra)
+
+    def dlg(self, name, extra=""):
+        self.click(f'dialog [data-action="{name}"]' + extra)
+
+    def close(self):
+        if self.l("dialog[open]").count():
+            self.dlg("close")
+
+    def tab(self, name):
+        self.click(f'nav [data-tab="{name}"]')
+        assert self.l(f'nav [data-tab="{name}"][aria-current=page]').count() == 1
+
+    def submit(self, name):
+        self.click(f'form[data-form="{name}"] [type="submit"]')
+
+    def fill(self, name, value):
+        self.l(f'input[name="{name}"],textarea[name="{name}"]').first.fill(value)
+
+    def screen(self, name):
+        self.page.screenshot(path=str(WORK / f"{name}.png"))
+
+    def texts(self, selector="#page"):
+        return self.l(selector).inner_text()
+
+    def done(self):
+        assert not self.l("dialog[open]").count(), self.texts("dialog")
+        assert not self.l("#toast.on.bad").count(), self.texts("#toast")
+
+    def download(self, action):
+        with self.page.expect_download() as transfer:
+            self.act(action)
+        return transfer.value.path().read_bytes()
+
+    def audit(self, name):
+        if self.axe:
+            if not self.page.evaluate("Boolean(window.axe)"):
+                self.page.evaluate(self.axe.read_text("utf8"))
+            results = self.page.evaluate(
+                """async () => {
+                const data=await axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','best-practice']}})
+                return data.violations.map(v=>[v.id,v.impact,v.nodes.map(n=>[n.target.join(' '),n.failureSummary])])
+            }"""
+            )
+            self.audits.append([name, results])
+        self.idle()
+
+    def snapshot(self, name):
+        self.screen(name)
+        self.audit(name)
+
+    def check_width(self, width):
+        self.page.set_viewport_size({"width": width, "height": 852 if width < 640 else 910})
+        actual = self.page.evaluate("document.documentElement.scrollWidth")
+        assert actual <= width, (width, actual)
+        broken = self.page.evaluate(
+            """() => Array.from(document.querySelectorAll('button,output,h2,.row,.panel,.navlink,.metrics,form,body')).filter(
+          el=>el.getBoundingClientRect().width>0 && el.scrollWidth>el.clientWidth+3 &&
+          !el.closest('.hero,.billboard') && !el.matches('.entry,body')).map(el=>[el.className,el.innerText.slice(0,45),el.clientWidth,el.scrollWidth])"""
+        )
+        assert not broken, (width, broken[:4])
+
+    def finish(self):
+        assert not self.errors, self.errors
+        self.context.close()
+
+
+def layout(v):
+    v.snapshot("entry")
+    v.act("demo", "[data-as=owner]")
+    v.done()
+    assert "模拟连接" in v.texts() and "微光一号" in v.texts()
+    for tab in ("desk", "journal", "people", "paper", "lab", "profile"):
+        v.tab(tab)
+        v.snapshot(tab)
+        for w in [
+            1920,
+            1360,
+            1220,
+            1152,
+            1042,
+            1024,
+            934,
+            920,
+            816,
+            800,
+            688,
+            636,
+            630,
+            480,
+            469,
+            468,
+            428,
+            392,
+            375,
+            360,
+            320,
+        ]:
+            v.check_width(w)
+            if w == 392:
+                v.screen(tab + "-phone")
+        v.page.set_viewport_size({"width": 1360, "height": 925})
+    passed("6 pages at 21 widths (320 to 1920 CSS px), signed-in synthetic station")
+
+
+def device(v):
+    v.tab("desk")
+    v.act("diagnose")
+    assert "3,800" in v.texts("dialog") or "3800" in v.texts("dialog")
+    v.close()
+    v.act("configure")
+    v.snapshot("configuration")
+    v.click("#cfg .modes label:nth-child(5)")
+    v.fill("team", "0248")
+    v.l('select[name="call"]').select_option("3")
+    v.fill("timer", "17")
+    v.click('#cfg [name="opt3"]')
+    v.submit("config")
+    v.done()
+    assert "组队" in v.texts(".hero")
+    v.act("disconnect")
+    v.act("connect")
+    v.act("configure")
+    assert v.l('input[name="team"]').input_value() == "0248"
+    assert v.l('input[name="timer"]').input_value() == "17"
+    v.close()
+    v.act("timer")
+    v.fill("minutes", "6")
+    v.submit("timer")
+    v.done()
+    v.act("timer")
+    v.dlg("stop-timer")
+    v.done()
+    v.act("locate")
+    v.done()
+    v.act("disconnect")
+    v.act("switch-unit")
+    ef = v.l("dialog .person-row").filter(has_text="EF47")
+    ef.click()
+    v.idle()
+    assert "EF47" in v.texts(".hero") and "微光二号" in v.texts(".hero")
+    v.screen("endfield")
+    v.act("disconnect")
+    v.act("switch-unit")
+    v.l("dialog .person-row").filter(has_text="AK50").click()
+    v.idle()
+    assert "AK50" in v.texts(".hero") and "组队" in v.texts(".hero")
+    passed(
+        "WebCrypto ↔ WASM login, configuration after disconnect, timer, locate and two isolated model journals"
+    )
+
+
+def simulate_and_sync(v, db_path):
+    v.tab("lab")
+    v.act("disconnect")
+    v.act("sim-scene", '[data-key="touch"]')
+    v.act("sim-act")
+    v.act("sim-advance", '[data-ms="7000"]')
+    assert "贴贴成功" in v.texts('[data-node="0"]')
+    assert "贴贴成功" in v.texts('[data-node="1"]')
+    v.screen("bench-handshake")
+    v.act("sim-connect")
+    assert "待同步" in v.texts(".hero")
+    v.act("sync")
+    v.fill("city", "上海")
+    v.click('dialog button[value="local"]')
+    v.done()
+    assert "加密暂存" in v.texts("#toast")
+    v.act("archives")
+    with v.page.expect_download() as transfer:
+        v.dlg("local-save")
+    row = json.loads(transfer.value.path().read_text("utf8"))
+    assert "data" not in row and "city" not in row and "上海" not in str(row)
+    assert row["count"] == 1
+    v.close()
+    v.page.reload()
+    v.idle()
+    assert "微光一号" in v.texts(".hero")
+    assert "1 条" in v.texts(".hero").replace("1条", "1 条")
+    v.act("archives")
+    v.dlg("local-upload")
+    v.done()
+    assert "已入档" in v.texts("#toast")
+    assert "0条" in v.texts(".hero").replace(" ", "")
+    with database(db_path) as db:
+        assert (
+            db.value(
+                "SELECT total FROM batches WHERE unit=? AND generation=?",
+                row["unit"],
+                row["generation"],
+            )
+            == 1
+        )
+        assert (
+            db.value(
+                "SELECT kind FROM events WHERE unit=? AND generation=?",
+                row["unit"],
+                row["generation"],
+            )
+            == 2
+        )
+    passed(
+        "Simulated encounter → encrypted IndexedDB → reload → verified SQLite receipt → hardware journal ACK"
+    )
+    v.act("archives")
+    with v.page.expect_download() as download:
+        v.dlg("export-batch")
+        v.dlg("confirmed")
+    original = json.loads(download.value.path().read_text("utf8"))
+    assert original["unit"] == row["unit"]
+    v.act("archives")
+    v.l("#import-archive").set_input_files(
+        {
+            "name": "offline.json",
+            "mimeType": "application/json",
+            "buffer": json.dumps(original).encode(),
+        }
+    )
+    v.idle()
+    v.dlg("confirmed")
+    v.done()
+    assert "已核对" in v.texts("#toast")
+    v.act("archives")
+    v.l("#import-archive").set_input_files(
+        {"name": "sealed.json", "mimeType": "application/json", "buffer": json.dumps(row).encode()}
+    )
+    v.idle()
+    v.done()
+    assert "已入档" in v.texts("#toast")
+    with database(db_path) as db:
+        assert (
+            db.value(
+                "SELECT count(*) FROM batches WHERE unit=? AND generation=?",
+                row["unit"],
+                row["generation"],
+            )
+            == 1
+        )
+    passed("Plain and sealed file reimports are idempotent and cannot clear a different batch")
+
+
+def card_studio(v):
+    v.tab("paper")
+    main = v.l('[name="main"]')
+    main.fill("18:55")
+    v.fill("heading", "会场东入口")
+    v.fill("lines", "舞台前集合\n一起回家")
+    a = v.download("bin")
+    assert len(a) == 5000 and len(set(a)) > 32
+    first = v.download("png")
+    assert first[1:4] == b"PNG"
+    v.act("paper-zoom")
+    v.snapshot("paper-large")
+    v.close()
+    v.act("write-paper")
+    v.done()
+    assert "回读一致" in v.texts("#toast")
+    v.act("paper-page", '[data-key="1"]')
+    b = v.download("bin")
+    assert a != b
+    v.act("write-paper")
+    v.done()
+    v.act("panel")
+    v.dlg("confirmed")
+    v.done()
+    v.act("show-paper")
+    v.done()
+    assert "已完成" in v.texts()
+    v.act("paper-page", '[data-key="0"]')
+    v.fill("heading", "这一行会被回读替换")
+    assert v.download("bin") != a
+    v.act("read-paper")
+    v.dlg("confirmed")
+    assert v.download("bin") == a
+    v.l("#art-file").set_input_files({"name": "art.png", "mimeType": "image/png", "buffer": first})
+    v.idle()
+    assert v.download("bin") == a
+    v.l("#art-file").set_input_files(
+        {"name": "art.bin", "mimeType": "application/octet-stream", "buffer": b}
+    )
+    v.idle()
+    assert v.download("bin") == b
+    v.act("white-paper")
+    v.dlg("confirmed")
+    v.done()
+    v.act("read-paper")
+    v.dlg("confirmed")
+    v.done()
+    assert v.download("bin") == b"\xff" * 5000
+    v.act("erase-paper")
+    v.dlg("confirmed")
+    v.done()
+    assert "A 空白" in v.texts() and "B 已存" in v.texts()
+    passed(
+        "Two-page e-paper editing, PNG and 1-bit imports, readback, simulated display, overwrite white, delete one page"
+    )
+
+
+def journal_and_friends(v):
+    v.tab("journal")
+    v.act("filter", "[data-key=marks]")
+    v.l(".log-row").filter(has_text="此刻书签").first.click()
+    v.idle()
+    note = "东门 <b>雨</b> & 茶"
+    v.fill("note", note)
+    v.click('dialog [name="favorite"]')
+    v.submit("note")
+    v.done()
+    v.act("filter", "[data-key=favorite]")
+    assert note in v.texts()
+    assert not v.l(".memo b").count()
+    v.act("review")
+    # The simulation can run just after midnight, so select a day with a known event.
+    if not v.l("#ticket").count():
+        v.fill("day", datetime.fromtimestamp(time.time() - 1830).strftime("%Y-%m-%d"))
+        v.submit("review-day")
+    assert v.l("#ticket").count()
+    v.snapshot("review")
+    raw = v.download("ticket-save")
+    assert raw[1:4] == b"PNG"
+    v.dlg("ticket-paper")
+    v.dlg("confirmed")
+    assert len(v.download("bin")) == 5000
+    v.tab("journal")
+    v.act("anchors")
+    assert "北门邮局" in v.texts("dialog")
+    v.close()
+    v.act("awards")
+    v.snapshot("awards")
+    assert v.l(".award.earned").count() > 0
+    v.close()
+    passed(
+        "Private notes and escaping, favourites, ticket PNG → e-paper, lighthouse registration and achievements"
+    )
+    v.tab("people")
+    v.l("#friend-search").fill("蓝莓")
+    assert v.l("#friend-list .person-row:visible").count() == 1
+    v.click("#friend-list .person-row:visible")
+    v.dlg("contact", "[data-op=greet]")
+    v.done()
+    v.l("#friend-list .person-row").filter(has_text="蓝莓").click()
+    v.idle()
+    assert "今日已互相问候" in v.texts("dialog")
+    v.dlg("contact", "[data-op=star]")
+    v.act("group", "[data-key=requests]")
+    v.click(".person-row")
+    v.dlg("contact", "[data-op=accept]")
+    v.act("group", "[data-key=friends]")
+    assert v.l("#friend-list .person-row").count() == 4
+    v.act("group", "[data-key=find]")
+    v.l('[name="filter"]').select_option("operator")
+    v.submit("find")
+    v.done()
+    v.click(".person-row")
+    v.dlg("contact", "[data-op=ask]")
+    v.done()
+    v.act("group", "[data-key=requests]")
+    v.click(".person-row")
+    v.dlg("contact", "[data-op=withdraw]")
+    v.done()
+    v.act("notices")
+    if v.l("[data-action=mark-seen]").count():
+        v.dlg("mark-seen")
+    v.close()
+    assert not v.l(".notify b").count()
+    v.act("switch-demo")
+    assert "蓝莓汽水" in v.texts(".topbar")
+    v.tab("people")
+    assert v.l("#friend-list .person-row").count() == 1
+    v.act("switch-demo")
+    passed(
+        "Search, reciprocal greetings, pin, friend approval, matching, withdrawal, notifications, demo switching"
+    )
+
+
+def offline(v, db_path):
+    v.tab("lab")
+    v.act("disconnect")
+    v.act("sim-key", '[data-i="0"][data-code="4"]')
+    v.act("sim-connect")
+    v.context.set_offline(True)
+    v.act("sync")
+    v.fill("city", "南京")
+    v.click("dialog button[value=upload]")
+    assert "加密副本" in v.texts("dialog"), v.texts("dialog")
+    v.close()
+    v.act("archives")
+    assert v.l("dialog [data-action=local-save]").count()
+    v.close()
+    cache_urls = v.page.evaluate(
+        """async()=>{let files=[];for (const name of await caches.keys()) {
+      const rows=await (await caches.open(name)).keys()
+      files.push(...rows.map(r=>new URL(r.url).pathname))}return files}"""
+    )
+    assert not any(u.startswith("/api") for u in cache_urls)
+    assert "/bench.wasm" in cache_urls
+    v.page.reload()
+    v.idle()
+    v.act("standalone")
+    v.tab("paper")
+    assert len(v.download("bin")) == 5000
+    v.tab("lab")
+    v.act("sim-scene", "[data-key=team]")
+    v.act("sim-act")
+    v.act("sim-advance", '[data-ms="7000"]')
+    assert "集合" in v.texts('[data-node="3"]')
+    v.context.set_offline(False)
+    v.page.reload()
+    v.idle()
+    v.act("archives")
+    v.dlg("local-upload")
+    v.done()
+    assert "已入档" in v.texts("#toast"), v.texts("#toast")
+    with database(db_path) as db:
+        assert db.value("SELECT COUNT(*) FROM batches WHERE city='南京'") >= 1
+    passed(
+        "Network loss during upload, offline app reload, private cache exclusion, recovery and upload"
+    )
+
+
+def normal(v, path):
+    v.snapshot("normal-entry")
+    v.act("show-register")
+    v.fill("account", "test.station")
+    v.fill("nickname", "沙洲")
+    v.fill("password", "Testing-only-741852")
+    v.submit("register")
+    v.done()
+    v.tab("profile")
+    v.fill("operator", "青岚")
+    v.fill("city", "成都")
+    v.fill("intro", "见到喜欢的作品就停一会儿。")
+    for opt in ("nearby", "touch", "matchable"):
+        if not v.l("[name=" + opt + "]").is_checked():
+            v.click("[name=" + opt + "]")
+    v.submit("profile")
+    v.done()
+    v.act("accounts")
+    v.dlg("account", "[data-op=add]")
+    v.fill("account", "second.test")
+    v.fill("password", "Testing-only-741852")
+    v.fill("new_password", "Other-testing-369")
+    v.submit("account")
+    v.done()
+    v.act("logout")
+    v.fill("account", "second.test")
+    v.fill("password", "Other-testing-369")
+    v.submit("login")
+    v.tab("profile")
+    assert v.l("input[name=operator]").input_value() == "青岚"
+    v.tab("desk")
+    passed("Non-demo registration, consent controls, profile changes, secondary account login")
+    # Substitute only navigator.bluetooth. Real JS GATT adapter, wire authentication, C NOR
+    # and cookie-authenticated HTTP/SQLite operate unchanged. The test owner never leaves the page.
+    v.page.evaluate(
+        """async () => {
+      const {Bench}=await import('/device.js')
+      const {OP,utf8,SERVICE,CONTROL}=await import('/wire.js')
+      const b=await Bench.create('EF47')
+      const s=await b.connect()
+      await s.call(OP.RELEASE,utf8('DROP'))
+      s.close()
+      b.boot()
+      window.testingBadge=b
+      Object.defineProperty(navigator,'bluetooth',{value:{async requestDevice(filter){
+        if(filter.filters[0].services[0]!==SERVICE)throw Error('filter')
+        const device=new EventTarget()
+        const w=b.transport()
+        let reply=await w.read(),pending=true
+        const c={async writeValueWithResponse(message){reply=await w.exchange(message);pending=true},
+          async readValue(){if(pending){pending=false;return new DataView(new Uint8Array([0]).buffer)}
+            return new DataView(reply.buffer,reply.byteOffset,reply.byteLength)}}
+        device.gatt={async connect(){return this},async getPrimaryService(u){
+          if(u!==SERVICE)throw Error('service')
+          return {async getCharacteristic(u){if(u!==CONTROL)throw Error('uuid');return c}}
+        },disconnect(){w.close()}}
+        return device
+      }}})
+    }"""
+    )
+    owner = "0102030405060708090a0b0c0d0e0f10"
+    v.act("connect")
+    data = {"schema": 1, "model": "EF47", "owner": owner, "serial": "test-serial"}
+    v.l("#owner-file").set_input_files(
+        {"name": "owner.json", "mimeType": "application/json", "buffer": json.dumps(data).encode()}
+    )
+    v.idle()
+    v.submit("connect")
+    assert "关联这台通行证" in v.texts("dialog")
+    v.fill("label", "长风")
+    v.submit("board")
+    v.done()
+    assert "EF47" in v.texts(".hero") and "长风" in v.texts(".hero")
+    v.act("disconnect")
+    v.page.evaluate("testingBadge.press(0,4)")
+    v.act("connect")
+    v.fill("owner", owner)
+    v.submit("connect")
+    v.done()
+    v.act("sync")
+    v.click("dialog button[value=upload]")
+    v.done()
+    assert "设备已确认清空" in v.texts("#toast")
+    assert not any(
+        owner in (body or "").lower() or "test-serial" in (body or "") for _, body in v.requests
+    )
+    assert not v.page.evaluate("localStorage.length")
+    with database(path) as db:
+        assert db.value("SELECT COUNT(*) FROM batches") == 1
+        assert db.value("SELECT COUNT(*) FROM boards WHERE model='EF47' AND seed IS NOT NULL") == 1
+    passed(
+        "Normal station with GATT test double: owner JSON → first binding → bookmark → server sync, no owner in request bodies"
+    )
+    v.act("edit-unit")
+    v.dlg("release")
+    v.fill("confirm", "DROP")
+    v.submit("release")
+    v.done()
+    with database(path) as db:
+        assert db.value("SELECT COUNT(*) FROM boards WHERE seed IS NOT NULL") == 0
+    assert not v.page.evaluate("testingBadge.state().bound")
+    v.tab("profile")
+    v.act("accounts")
+    v.dlg("account", "[data-op=erase]")
+    v.fill("password", "Other-testing-369")
+    v.fill("confirm", "DELETE")
+    v.submit("account")
+    assert v.l("form[data-form=login]").count()
+    with database(path) as db:
+        assert db.value("SELECT COUNT(*) FROM people") == 0
+    passed(
+        "Release clears both simulated device and station, then deletes temporary user and aliases"
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--channel", default="msedge", help="Use 'chromium' for the Playwright default binary"
+    )
+    parser.add_argument("--axe", type=Path, help="Optional local axe.min.js for accessibility checks")
+    parser.add_argument("--report", action="store_true")
+    args = parser.parse_args()
+    WORK.mkdir(exist_ok=True, parents=True)
+    audits = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch(
+            channel=None if args.channel == "chromium" else args.channel, headless=True
+        )
+        try:
+            with serve() as (url, db):
+                v = Visit(browser, url, axe=args.axe)
+                layout(v)
+                device(v)
+                simulate_and_sync(v, db)
+                card_studio(v)
+                journal_and_friends(v)
+                offline(v, db)
+                audits.extend(v.audits)
+                v.finish()
+            with serve(False) as (url, db):
+                v = Visit(browser, url, width=392, height=852, axe=args.axe)
+                normal(v, db)
+                audits.extend(v.audits)
+                v.finish()
+        except Exception:
+            if "v" in locals() and not v.page.is_closed():
+                v.screen("failure")
+                print(
+                    "Browser error", v.errors, v.texts("#toast"), v.l("dialog").text_content()[:220]
+                )
+            raise
+        finally:
+            browser.close()
+    if args.axe:
+        (WORK / "a11y.json").write_text(json.dumps(audits, ensure_ascii=False, indent=2), "utf8")
+        invalid = [r for r in audits if r[1]]
+        assert not invalid, invalid[:2]
+        passed(
+            f"axe-core WCAG 2 A/AA, 2.1 AA and best practice rule checks, {len(audits)} page/dialog states"
+        )
+    if args.report:
+        REPORT.write_bytes(
+            (
+                "\n".join(
+                    [
+                        f"Headless {args.channel}, Chromium {browser.version}, synthetic fixtures only",
+                        *[f"PASS {s}" for s in PASSED],
+                    ]
+                )
+                + "\n"
+            ).encode()
+        )
+
+
+if __name__ == "__main__":
+    main()

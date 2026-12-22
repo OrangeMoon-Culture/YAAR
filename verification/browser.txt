@@ -1,0 +1,13 @@
+Headless msedge, Chromium 159.0.4402.72, synthetic fixtures only
+PASS 6 pages at 21 widths (320 to 1920 CSS px), signed-in synthetic station
+PASS WebCrypto ↔ WASM login, configuration after disconnect, timer, locate and two isolated model journals
+PASS Simulated encounter → encrypted IndexedDB → reload → verified SQLite receipt → hardware journal ACK
+PASS Plain and sealed file reimports are idempotent and cannot clear a different batch
+PASS Two-page e-paper editing, PNG and 1-bit imports, readback, simulated display, overwrite white, delete one page
+PASS Private notes and escaping, favourites, ticket PNG → e-paper, lighthouse registration and achievements
+PASS Search, reciprocal greetings, pin, friend approval, matching, withdrawal, notifications, demo switching
+PASS Network loss during upload, offline app reload, private cache exclusion, recovery and upload
+PASS Non-demo registration, consent controls, profile changes, secondary account login
+PASS Normal station with GATT test double: owner JSON → first binding → bookmark → server sync, no owner in request bodies
+PASS Release clears both simulated device and station, then deletes temporary user and aliases
+PASS axe-core WCAG 2 A/AA, 2.1 AA and best practice rule checks, 12 page/dialog states

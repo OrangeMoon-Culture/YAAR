@@ -1,0 +1,295 @@
+import { e, button, tiny, title, hint, icon, signals, TOPICS, tabs, $, all } from './ui.js'
+import { Bench } from './device.js'
+import { MODES, unhex, b64, unb64 } from './wire.js'
+
+const codes = ['A', 'B', 'C', 'D']
+const edges = [
+  [0, 1],
+  [0, 2],
+  [0, 3],
+  [1, 2],
+  [1, 3],
+  [2, 3],
+]
+const scenes = {
+  touch: [
+    '双向贴贴',
+    '双方按左键',
+    'A 在找小物，B 可以交换。双方开雷达并确认，观察紫色进度和记录去重。',
+    [-41],
+  ],
+  crowd: [
+    '三人相邻',
+    '三人一起按',
+    '三人同时愿意贴贴。强度相近就不选人，试着把 C 调远。',
+    [-41, -43, -127, -42],
+  ],
+  team: [
+    '隔人集合',
+    'A 发起集合',
+    '仅相邻设备可互相听见。A 到 D 需要 B 与 C 代传。断开 C 和 D，快进 46 秒观察提醒。',
+    [-62, -127, -127, -61, -127, -68],
+  ],
+  anchor: ['遇见灯塔', '靠近北门', 'D 是编号 1008 的活动灯塔。移近 A 后，看看重复播发会记几笔。', []],
+  rhythm: [
+    '同频灯光',
+    '错开起点',
+    '四台使用同一节奏，A 先重置节拍。观察相位重新靠拢。',
+    [-65, -68, -72, -65, -64, -61],
+  ],
+  manual: ['自由试验', '短按双键', '沿用当前设置。使用下方按键、链路强度和电压输入，自行构建场景。', []],
+}
+const off = -127
+export class Lab {
+  static async create(model, storage, peers = null, wasm = null) {
+    let image
+    if (storage)
+      try {
+        image = unb64(sessionStorage.getItem(storage) || '')
+      } catch {}
+    let b
+    try {
+      b = await Bench.create(model, image, wasm)
+    } catch (err) {
+      if (!image?.length) throw err
+      b = await Bench.create(model, null, wasm)
+    }
+    return new Lab(b, storage, peers)
+  }
+  constructor(b, storage, peers) {
+    this.b = b
+    this.storage = storage
+    this.peers = peers
+    this.paused = false
+    this.speed = 1
+    this.rssi = edges.map(() => off)
+    this.scene = 'manual'
+    this.rev = -1
+    this.last = performance.now()
+    this.logs = []
+    this.prev = []
+    this.usb = false
+    this.assign()
+  }
+  assign() {
+    this.peers?.forEach((p, i) => {
+      if (p) this.b.peer(i + 1, unhex(p.eid))
+    })
+  }
+  persist() {
+    const rev = this.b.x.revision()
+    if (this.storage && rev !== this.rev)
+      try {
+        sessionStorage.setItem(this.storage, b64(this.b.nv))
+        this.rev = rev
+      } catch {
+        this.storage = null
+      }
+  }
+  log(s) {
+    this.logs.unshift([Math.floor(this.b.now / 100) / 10, s])
+    this.logs.length = Math.min(this.logs.length, 24)
+  }
+  setLink(k, db) {
+    const [i, j] = edges[k]
+    this.rssi[k] = db < -100 ? off : db
+    this.b.link(i, j, this.rssi[k])
+  }
+  setup(scene) {
+    if (this.b.state().connected) throw new Error('请先断开虚拟挂件')
+    this.scene = scene
+    const cfg = scenes[scene]
+    this.rssi.forEach((_, k) => this.setLink(k, cfg[3][k] ?? off))
+    this.log('切换到' + cfg[0])
+    if (scene === 'manual') return
+    for (let i = 0; i < 4; i++) {
+      this.b.power(i, 3800, false)
+      this.usb = false
+      const color = [1, 3, 2, 6][i]
+      this.b.configure(
+        i,
+        scene === 'team'
+          ? { mode: 4, team: 2048, options: 154, color }
+          : scene === 'rhythm'
+            ? { mode: 3, effect: 1, color }
+            : scene === 'anchor' && i === 3
+              ? { mode: 5, anchor: 1008, color }
+              : { mode: 2, color, topics: !i ? 16 : i === 1 ? 1 : 0 }
+      )
+    }
+    this.advance(50)
+  }
+  act() {
+    if (this.b.state().connected) throw new Error('请先断开虚拟挂件')
+    if (this.scene === 'team') this.b.press(0, 0)
+    if (this.scene === 'anchor') this.setLink(2, -58)
+    if (this.scene === 'crowd' || this.scene === 'touch')
+      for (let i = 0; i < (this.scene === 'touch' ? 2 : 3); i++) this.b.press(i, 0)
+    if (this.scene === 'manual') this.b.press(0, 4)
+    if (this.scene === 'rhythm') {
+      this.b.press(0, 0)
+      this.b.press(0, 0)
+      this.b.press(0, 0)
+    }
+    this.log(scenes[this.scene][1])
+    this.advance(50)
+  }
+  step() {
+    const t = performance.now(),
+      ms = Math.floor((t - this.last) * this.speed)
+    this.last = t
+    if (!this.paused) this.advance(Math.min(500, ms))
+  }
+  advance(ms) {
+    // Keep the event log usable even when advancing through a reminder or a short signal.
+    do {
+      const amount = Math.max(0, Math.min(250, ms))
+      this.b.advance(amount)
+      ms -= amount
+      for (let i = 0; i < 4; i++) {
+        const was = this.prev[i],
+          v = this.b.state(i)
+        const note = (text) => this.log(codes[i] + ' · ' + text)
+        if (was) {
+          if (v.count > was.count) note('累计记录 ' + v.count + ' 条')
+          if (v.confirmed && !was.confirmed) note('贴贴确认')
+          if (v.guard === 2 && was.guard !== 2) note('同队信号中断')
+          if (v.signal && was.signal !== v.signal) note(signals[v.signal])
+          if (v.motor && !was.motor) note('振动脉冲')
+          if (v.low !== was.low) note(v.low ? '低电量' : '电压恢复')
+          if (v.mode !== was.mode) note(MODES[v.mode] + '模式')
+        }
+        this.prev[i] = v
+      }
+    } while (ms > 0)
+    this.persist()
+  }
+}
+
+const keys = ['左键', '右键', '长左', '长右', '双键', '长双键', '双左', '双右']
+const powerLabels = ['断开', '广播', '省电', '标准', '增强', '组队', '同频', '配置', '静止']
+function nodeCard(l, i) {
+  const model = i ? (i % 2 ? 'EF47' : 'AK50') : l.b.model
+  const name = i ? l.peers?.[i - 1]?.name || '同伴 ' + codes[i] : '主挂件'
+  const dots = Array.from(
+    { length: 10 },
+    (_, j) =>
+      `<i data-pixel="${j}" style="grid-column:${j < 5 ? 3 : 1};grid-row:${j < 5 ? j + 1 : 10 - j}"></i>`
+  ).join('')
+  return `<div class="sim-node" data-node="${i}">
+    <div class="row"><b>${codes[i]} &nbsp; ${e(name)}</b><small data-role="mode"></small></div>
+    <div class="sim-instrument"><div class="sim-plate ${model === 'EF47' ? 'long' : ''}">${dots}
+      <div class="sim-glyph"><span>${codes[i]}</span><small>${model}</small><i data-role="lamp"></i></div>
+    </div></div>
+    <b class="readout" data-role="message"></b>
+    <small class="mono" data-role="stats"></small>
+    <div class="sim-keys">
+      ${keys.map((k, code) => button('sim-key', k, null, 'small', `data-i="${i}" data-code="${code}"`)).join('')}
+    </div>
+  </div>`
+}
+export function lab(d) {
+  const l = d.lab
+  const connected = l.b.state().connected
+  const scenario = Object.fromEntries(Object.entries(scenes).map(([k, v]) => [k, v[0]]))
+  const scene = scenes[l.scene]
+  return `<div class="stack">
+    <section class="panel bench">
+      <div class="row">
+        <h2><span class="live"></span>模拟挂件</h2>
+        <div class="actions">
+          <span id="timer-read" class="mono">0.0 s</span>
+          ${button('sim-pause', l.paused ? '运行' : '暂停', l.paused ? 'play' : 'stop', 'small')}
+          ${button('sim-advance', '+ 7 秒', null, 'small', 'data-ms="7000"')}
+          ${button('sim-advance', '+ 46 秒', null, 'small', 'data-ms="46000"')}
+        </div>
+      </div>
+      <div class="sim-nodes">${codes.map((_, i) => nodeCard(l, i)).join('')}</div>
+      ${
+        connected
+          ? `<div class="row"><p>主挂件正在配置，断开后恢复收发。</p>${button('disconnect', '断开虚拟连接', 'bluetooth', 'orange')}</div>`
+          : `<div class="scenario">${tabs(scenario, l.scene, 'sim-scene')}
+        <div class="row"><p>${e(scene[2])}</p>${button('sim-act', scene[1], 'play', 'orange')}</div></div>`
+      }
+    </section>
+    <div class="columns">
+     <div class="panel stack">
+       ${title('链路强度', '从 −100 到 −25 dBm，滑至最左断开。对两个方向同时生效。')}
+       <div class="link-grid">${edges
+         .map(
+           ([a, b], i) => `<label class="range"><span>${codes[a]} ↔ ${codes[b]}</span>
+       <input type="range" min="-101" max="-25" data-edge="${i}" value="${Math.max(-101, l.rssi[i])}">
+       <output>${l.rssi[i] === off ? '断开' : l.rssi[i]}</output></label>`
+         )
+         .join('')}</div>
+       <div class="divider"></div>
+       ${title('主挂件电源', '只改变模拟电压，电池容量和射频传播不参与仿真。')}
+       <label class="range"><span>电压</span><input type="range" min="3070" max="4250" step="10" value="${l.b.state().mv}" id="sim-volts"><output>${l.b.state().mv} mV</output></label>
+       <div class="actions">
+        ${button('sim-power', l.usb ? '拔下 USB' : '接入 USB', 'battery', 'small')}
+        ${button('sim-reboot', '断电重启', 'sync', 'small')}
+        ${button('sim-reset', '重置试验台', 'bin', 'small danger')}
+       </div>
+     </div>
+     <section class="panel">
+      ${title('事件记录', '保留最近 24 项')}
+      <div class="log" id="lab-log"></div>
+      ${d.version?.demo && !connected ? button('sim-connect', '连接主挂件并查看记录', 'bluetooth', 'wide') : ''}
+     </section>
+    </div>
+    ${hint('只在模拟环境运行。切换场景会改变模拟设置，并保留主挂件已记下的相遇。同一临时身份的贴贴仅记一次，重新演练可重置试验台。真实挂件不受影响。', 'lab')}
+  </div>`
+}
+function status(v) {
+  if (v.asleep) return '低压休眠'
+  if (v.connected) return '配置中'
+  if (v.window) return '等待连接'
+  if (v.fault) return '检查存储'
+  if (v.low) return '低电模式'
+  if (v.confirmed) return '贴贴成功'
+  if (v.target) return '双方靠近中'
+  if (v.armed) return '等待对方'
+  if (v.signal) return '信号 · ' + signals[v.signal]
+  if (v.guard === 2) return '同队信号中断'
+  if (v.trend) return '同队强度 ' + v.trend + ' / 4'
+  if (v.topic) return TOPICS.filter((_, i) => v.topic & (1 << i)).join(' · ')
+  if (v.timer) return '计时剩余 ' + v.pc + '%'
+  if (v.mode === 3) return '相位 ' + v.phase + ' ms'
+  return powerLabels[v.profile]
+}
+function setText(el, value) {
+  if (el.textContent !== value) el.textContent = value
+}
+export function paintLab(l) {
+  const el = $('#timer-read')
+  if (!el) return
+  setText(el, (l.b.now / 1000).toFixed(1) + ' s')
+  all('[data-node]').forEach((node) => {
+    const v = l.b.state(+node.dataset.node)
+    setText($('[data-role="mode"]', node), MODES[v.mode])
+    setText($('[data-role="message"]', node), status(v))
+    setText($('[data-role="stats"]', node), v.count + ' 条 · ' + v.mv + ' mV' + (v.motor ? ' · 振动' : ''))
+    $('[data-role="lamp"]', node).style.backgroundColor = ['#314750', '#519af5', '#53dba5', '#f4be6a'][
+      v.indicator
+    ]
+    all('[data-pixel]', node).forEach((led, j) => {
+      let values = Array.from(v.pixels.subarray(3 * j, 3 * j + 3))
+      const lit = values.some(Boolean)
+      const color = lit
+        ? 'rgb(' + values.map((x) => Math.round(Math.sqrt(x / 255) * 255)).join(',') + ')'
+        : '#35464a'
+      if (led.dataset.color !== color) {
+        led.dataset.color = color
+        led.style.backgroundColor = color
+        led.style.boxShadow = lit ? '0 0 13px 2px ' + color : 'none'
+      }
+    })
+  })
+  const list = $('#lab-log')
+  if (list.dataset.head !== JSON.stringify(l.logs[0]) || !list.childNodes.length) {
+    list.dataset.head = JSON.stringify(l.logs[0])
+    list.innerHTML =
+      l.logs.map(([t, text]) => `<div><span>${t.toFixed(1)} s</span>${e(text)}</div>`).join('') ||
+      '<p>选择场景或按下虚拟按键。</p>'
+  }
+}

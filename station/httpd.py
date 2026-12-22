@@ -10,6 +10,7 @@ import logging
 import mimetypes
 import re
 import ssl
+import secrets
 import threading
 import time
 from urllib.parse import urlsplit
@@ -52,9 +53,7 @@ class Rate:
             require(len(q) < cap, "操作频繁，请稍后再试", 429)
             q.append(now)
             if len(self.history) > 2048:
-                for k in [
-                    k for k, v in self.history.items() if not v or now - v[-1] >= 60
-                ]:
+                for k in [k for k, v in self.history.items() if not v or now - v[-1] >= 60]:
                     del self.history[k]
 
 
@@ -85,11 +84,10 @@ class Server(ThreadingHTTPServer):
                 require(manifest["model"] == model, "固件目录板型不符")
                 self.updates[model] = {
                     "manifest": manifest,
-                    "image": base64.b64encode(
-                        (folder / "update.bin").read_bytes()
-                    ).decode(),
+                    "image": base64.b64encode((folder / "update.bin").read_bytes()).decode(),
                 }
         self.rate = Rate()
+        self.demo_id = secrets.token_hex(8) if self.demo else None
         self.secure = bool(cert and key)
         self.public_origin = public_origin
         if not self.secure and address[0] not in ("127.0.0.1", "localhost"):
@@ -149,9 +147,7 @@ class Handler(BaseHTTPRequestHandler):
         self.header_rules()
         if session is not None:
             require(re.fullmatch(r"[a-zA-Z0-9_-]*", session), "无效会话")
-            flags = "; HttpOnly; SameSite=Strict; Path=/; Max-Age=" + (
-                "2592000" if session else "0"
-            )
+            flags = "; HttpOnly; SameSite=Strict; Path=/; Max-Age=" + ("2592000" if session else "0")
             if self.server.secure or self.server.public_origin:
                 flags += "; Secure"
             self.send_header("Set-Cookie", "yaar=" + session + flags)
@@ -170,27 +166,19 @@ class Handler(BaseHTTPRequestHandler):
         scheme = "https" if self.server.secure else "http"
         origin = self.server.public_origin or scheme + "://" + authority
         require(
-            authority
-            and len(authority) < 260
-            and not re.search(r"[/@\\?#\s]", authority),
+            authority and len(authority) < 260 and not re.search(r"[/@\\?#\s]", authority),
             "主机地址无效",
             403,
         )
         if self.server.public_origin:
-            require(
-                authority.lower() == urlsplit(origin).netloc.lower(), "域名不符合配置", 403
-            )
+            require(authority.lower() == urlsplit(origin).netloc.lower(), "域名不符合配置", 403)
         elif not self.server.secure:
             require(
                 authority.lower()
                 in (
                     f"127.0.0.1:{self.server.server_port}",
                     f"localhost:{self.server.server_port}",
-                    *(
-                        ["localhost", "127.0.0.1"]
-                        if self.server.server_port == 80
-                        else []
-                    ),
+                    *(["localhost", "127.0.0.1"] if self.server.server_port == 80 else []),
                 ),
                 "请从本机访问",
                 403,
@@ -216,10 +204,11 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(
                     {
                         "version": PUBLIC_VERSION,
+                        "has_session": bool(SimpleCookie(self.headers.get("Cookie", "")).get("yaar")),
                         "demo": self.server.demo,
+                        "demo_id": self.server.demo_id,
                         "firmware": {
-                            m: u["manifest"]["version"]
-                            for m, u in self.server.updates.items()
+                            m: u["manifest"]["version"] for m, u in self.server.updates.items()
                         },
                     }
                 )
@@ -227,16 +216,13 @@ class Handler(BaseHTTPRequestHandler):
             if name == "/":
                 name = "/index.html"
             require(
-                re.fullmatch(r"/[a-zA-Z0-9][a-zA-Z0-9_./-]*", name)
-                and ".." not in name,
+                re.fullmatch(r"/[a-zA-Z0-9][a-zA-Z0-9_./-]*", name) and ".." not in name,
                 "找不到页面",
                 404,
             )
             file = (WEB / name.lstrip("/")).resolve()
             require(
-                file.is_relative_to(WEB)
-                and file.suffix in ALLOWED_EXT
-                and file.is_file(),
+                file.is_relative_to(WEB) and file.suffix in ALLOWED_EXT and file.is_file(),
                 "找不到页面",
                 404,
             )
@@ -251,6 +237,8 @@ class Handler(BaseHTTPRequestHandler):
             )
         except Error as exc:
             self.reply({"error": str(exc)}, exc.status)
+        except CookieError:
+            self.reply({"error": "会话标识无效"}, 400)
         except (ConnectionResetError, BrokenPipeError, TimeoutError):
             self.close_connection = True
 
@@ -275,9 +263,7 @@ class Handler(BaseHTTPRequestHandler):
             require(len(payload) <= MAX_REQUEST, "请求过大", 413)
             self.verify_host()
             require(self.headers.get("X-YAAR") == "1", "缺少客户端版本", 403)
-            require(
-                self.headers.get_content_type() == "application/json", "请使用 JSON", 415
-            )
+            require(self.headers.get_content_type() == "application/json", "请使用 JSON", 415)
             require(re.fullmatch("/api/[a-z.]{1,36}", self.path), "找不到接口", 404)
             action = self.path[5:]
             auth = action in ("login", "register") or action.startswith("account.")
@@ -313,9 +299,7 @@ class Handler(BaseHTTPRequestHandler):
                 token = sign_in(self.server.path, body)
                 self.reply({"ok": True}, session=token)
                 return
-            result, session = execute(
-                self.server.path, action, body, token.value if token else None
-            )
+            result, session = execute(self.server.path, action, body, token.value if token else None)
             self.reply(result, session=session)
         except Error as exc:
             self.close_connection = True

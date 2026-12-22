@@ -2,6 +2,7 @@ test_account_and_revocation (tests.test_station.TestStation.test_account_and_rev
 test_atomicity_retries_and_corruption (tests.test_station.TestStation.test_atomicity_retries_and_corruption) ... ok
 test_four_hour_window_pagination_private_notes (tests.test_station.TestStation.test_four_hour_window_pagination_private_notes) ... ok
 test_full_capacity (tests.test_station.TestStation.test_full_capacity) ... ok
+test_journal_date_filter_honours_passive_rounding (tests.test_station.TestStation.test_journal_date_filter_honours_passive_rounding) ... ok
 test_late_registration_and_batch_growth (tests.test_station.TestStation.test_late_registration_and_batch_growth) ... ok
 test_lighthouse_registration_and_city_award (tests.test_station.TestStation.test_lighthouse_registration_and_city_award) ... ok
 test_matching_filter_greetings_pins_and_block (tests.test_station.TestStation.test_matching_filter_greetings_pins_and_block) ... ok
@@ -12,7 +13,7 @@ test_per_board (tests.test_factory.TestFactory.test_per_board) ... ok
 test_published_images (tests.test_http.TestHTTP.test_published_images) ... ok
 test_session_isolation_and_inputs (tests.test_http.TestHTTP.test_session_isolation_and_inputs) ... ok
 test_two_demo_views (tests.test_http.TestHTTP.test_two_demo_views) ... ok
-Ran 14 tests
+Ran 15 tests
 OK
 test_device_to_sqlite (tests.test_http.TestHTTP) ... ok
 Ran 1 test

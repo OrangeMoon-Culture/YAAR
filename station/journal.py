@@ -123,6 +123,9 @@ def publish_anchor(db, unit, number, name, city, address, until=0):
 def timeline(db, uid, body):
     before = integer(body.get("before", 2**63 - 1), 1, 2**63 - 1)
     limit = integer(body.get("limit", 40), 1, 100)
+    start = integer(body.get("start", 0), 0, 4102444799)
+    end = integer(body.get("end", 4102444800), 1, 4102444800)
+    require(end > start, "日期范围不正确")
     scope = body.get("scope", "all")
     require(scope in ("all", "own", "passive", "touch", "marks", "favorite", "anchors"), "找不到筛选条件")
     mine = db.person(uid)
@@ -147,11 +150,15 @@ def timeline(db, uid, body):
            WHERE (e.uid=:u OR (e.target=:u AND :active=1 AND p.nearby=1 AND e.kind<>4 AND
                    NOT EXISTS(SELECT 1 FROM blocks v WHERE (v.uid=:u AND v.other=e.uid)
                                OR (v.uid=e.uid AND v.other=:u))))
-           AND e.shown=1 AND e.id<:before AND ("""
+           AND e.shown=1 AND e.id<:before
+           AND (CASE WHEN e.uid=:u THEN COALESCE(e.stamp,0)
+                 ELSE (COALESCE(e.stamp,0)/900)*900 END) BETWEEN :start AND :last AND ("""
         + test
         + """) ORDER BY e.id DESC LIMIT :n"""
     )
-    rows = db.db.execute(sql, dict(u=uid, active=mine["nearby"], n=limit + 1, before=before)).fetchall()
+    rows = db.db.execute(
+        sql, dict(u=uid, active=mine["nearby"], n=limit + 1, before=before, start=start, last=end - 1)
+    ).fetchall()
     results = []
     for row in rows[:limit]:
         own = row["uid"] == uid

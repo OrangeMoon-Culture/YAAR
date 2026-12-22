@@ -13,7 +13,14 @@ ok 10 - Web Bluetooth API adapter handles busy responses, DataView offsets and d
 ok 11 - reply corruption closes a session before a destructive action can follow
 ok 12 - AK50 · actual signed image preflight and wrong target, downgrade, damage rejection
 ok 13 - EF47 · actual signed image preflight and wrong target, downgrade, damage rejection
-# tests 13
-# pass 13
+ok 14 - offline backup, altered metadata, stale receipts and retry with expanded journal
+ok 15 - write failure leaves the device journal alone
+ok 16 - display frame is exactly 200×200, MSB first, white=1, transparent=white
+ok 17 - day review respects date, bookmarks, time gaps and poster minimisation
+ok 18 - bench presets: crowded approach then separate third badge, three hops and isolated guard
+ok 19 - import PC and browser backups, strip unknown fields, reject wrong receipt
+ok 20 - Both models mirror the front-view assembly coordinates into the acrylic view
+# tests 20
+# pass 20
 # fail 0
 # skipped 0

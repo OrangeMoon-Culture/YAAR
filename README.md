@@ -4,6 +4,18 @@
 
 当前为工程开发版本。进度以提交中的代码、验证记录为准。没有实物验证覆盖的结论不能作为量产或安全认证。
 
+## 直接体验
+
+Windows 已安装 Python 3.11 或更新版本时，双击 [YAAR-Demo.cmd](YAAR-Demo.cmd)。其他平台可在根目录运行下列命令。无需实物或外部账号。
+
+```sh
+python -m station serve --demo --port 8724 --open
+```
+
+选“以云间的身份体验”，进入“四机试验台”，先断开模拟配置连接，再选择“双向贴贴”或“隔人集合”。[逐步操作与数据边界](docs/04-应用与试验台.md)。真实挂件使用 [YAAR-Station.cmd](YAAR-Station.cmd) 或 `python -m station serve --open`。
+
+![设备中枢演示](docs/preview/desk.png)
+
 ## 入口
 
 - [场景、产品调研与通信方案选型](docs/01-产品调研与取舍.md)
@@ -13,6 +25,7 @@
 - [控制协议和电脑端离线备份](docs/03-设备协议与本地备份.md) 与 [传输和重试测试](verification/link.txt)
 - [本地相遇站与隐私规则](station/README.md) 以及 [账户、同步和好友测试](verification/service.txt)
 - [确定性测试](tests/core.c) 与 [运行记录](verification/core.txt)
+- [离线应用](web/app.js)、[四机固件试验台](firmware/simulator/bridge.c)、[协议测试](verification/browser-protocol.txt)和[浏览器回归](verification/browser.txt)
 - [蓝牙发现与功耗估算](engineering/discovery.py)
 
 在 Linux 或 WSL 中用 `bash tests/native.sh` 运行主机测试，需要 GCC 和 AddressSanitizer。用带 NumPy 的 Python 3 环境执行 `python engineering/discovery.py` 更新无线模型。工具下载、设备专属资料和签名私钥不应跟踪到版本库。

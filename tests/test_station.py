@@ -263,6 +263,23 @@ class TestStation(unittest.TestCase):
         self.assertEqual(next_page["items"][0]["id"], first["id"])
         self.assertIsNone(next_page["before"])
 
+    def test_journal_date_filter_honours_passive_rounding(self):
+        self.add(1)
+        self.add(2)
+        self.up(1, sample(1, 2))
+        rounded = NOW // 900 * 900
+        self.assertNotEqual(rounded, NOW)
+
+        def hits(i, t):
+            return self.run_as(i, "history", start=t, end=t + 1)["items"]
+
+        self.assertEqual(len(hits(1, NOW)), 1)
+        self.assertEqual(len(hits(2, NOW)), 0)
+        self.assertEqual(hits(2, rounded)[0]["stamp"], rounded)
+        self.assertEqual(len(hits(1, rounded)), 0)
+        with self.assertRaises(Error):
+            self.run_as(1, "history", start=NOW, end=NOW)
+
     def test_full_capacity(self):
         self.add(1, nearby=False, touch=False)
         data = b"".join(

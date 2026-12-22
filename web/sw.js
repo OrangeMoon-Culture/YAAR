@@ -1,0 +1,52 @@
+/* Closed list. No API calls, identity, archive or private card is served from Cache Storage. */
+const version = 'yaar-shell-7778bf1eec71c3bc702a'
+const urls = [
+  '/',
+  '/index.html',
+  '/mark.svg',
+  '/app.webmanifest',
+  '/style.css',
+  '/support.css',
+  '/app.js',
+  '/archive.js',
+  '/badge.js',
+  '/controls.js',
+  '/device.js',
+  '/lab.js',
+  '/paper.js',
+  '/review.js',
+  '/ui.js',
+  '/views.js',
+  '/wire.js',
+  '/bench.wasm',
+  '/tinycrypt-license.txt',
+]
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(version).then((cache) => cache.addAll(urls)))
+})
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const name of await caches.keys())
+        if (name.startsWith('yaar-shell-') && name !== version) await caches.delete(name)
+      await self.clients.claim()
+    })()
+  )
+})
+self.addEventListener('fetch', (event) => {
+  const req = event.request
+  const url = new URL(req.url)
+  if (
+    req.method !== 'GET' ||
+    url.origin !== self.location.origin ||
+    url.search ||
+    !urls.includes(url.pathname)
+  )
+    return
+  event.respondWith(
+    (async () => {
+      const cached = await (await caches.open(version)).match(req)
+      return cached || fetch(req)
+    })()
+  )
+})
