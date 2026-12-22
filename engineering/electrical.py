@@ -95,9 +95,9 @@ def report():
     td=-R(29)*.99*.4e-6*math.log(1-.2/3.36)
     verify(td>.00045+.00115,'detector not settled')
     out('Q2 RC to 0.20 V',f'>= {td*1000:.3f} ms vs 1.60 ms start + detector budget (cap >=400 nF)')
-    gate=(3.24/(R(29)*1.01)-.70e-6)/(1/(R(29)*1.01)+1/(R(30)*.99))
+    gate=(3.24/(R(29)*1.01)-.80e-6)/(1/(R(29)*1.01)+1/(R(30)*.99))
     verify(gate>2.5,'Q2 on-state voltage')
-    out('Q2 high with leakage',f'{gate:.3f} V at 700 nA drain on gate net')
+    out('Q2 high with leakage',f'{gate:.3f} V at 800 nA drain on gate net')
     out('NTC2 self-heat bound',f'{(3.36**2/(4*R(25)*.998))/.002:.2f} C using nominal 2 mW/K dissipation')
     currents={'fast charge':limits(18,797,890,975),'precharge':limits(18,70,88,106),
               'CC-qualified input limit':limits(20,1330,1525,1720)}
@@ -138,10 +138,36 @@ def report():
     # Direction: the extra detector must not upgrade a default-current source despite +70 mV ADC error.
     verify(.61+.07<.72 and 2.04+.07<2.12,'CC detection thresholds')
     verify(4.35*div(R(4)*.99,R(5)*1.01)+.032<1.8,'nominal battery ADC headroom')
-    for c in [100e-12,200e-12,300e-12]:
+    verify(R(2)==R(3)==1500,'I2C pull-up rating after adding gauge')
+    # MAX17048 limits rise time to 300 ns. RV-3032 low level specified at 3 mA.
+    sink=(3.36-.4)/(.99*R(2))
+    verify(sink<.003 and 3.36/(.99*R(2))<.003,'I2C pull-down current')
+    out('I2C sink at 0.4 V',f'{sink*1000:.3f} mA, high-drive open drain')
+    for c in [100e-12,150e-12,200e-12]:
         tr=.8473*R(2)*1.01*c
         out('I2C rise at '+str(round(c*1e12))+' pF',f'{tr*1e9:.0f} ns, 100 kHz')
-        verify(tr<1e-6,'I2C slope')
+        verify(tr<300e-9,'I2C slope')
+    for model in ('AK50','EF47'):
+        rows=[v.split() for v in (ROOT/'hardware'/model/'routes.txt').read_text('utf8').splitlines()]
+        for net in ('SDA','SCL'):
+            length=sum(math.dist(list(map(float,v[4:6])),list(map(float,v[6:8])))
+                       for v in rows if v[:2]==['T',net])
+            via=sum(1 for v in rows if v[:2]==['V',net])
+            # Design estimate only. 60 pF gauge, 4 x 12 pF for other receivers,
+            # 0.20 pF/mm, 1 pF/via and 20 pF extra for pads, cross-coupling and probe.
+            pf=60+4*12+length*.20+via+20
+            out(model+' '+net+' geometry estimate',f'{length:.1f} mm, {via} vias, {pf:.1f} pF')
+            verify(pf<200,'I2C geometric screen')
+    verify(R(41)==47000 and R(43)==1000,'interlock feedback')
+    # 2 uA total drain leakage and 1 uA logic input leakage for voltage tests.
+    sense_high=3.24-2e-6*R(41)*1.01-1e-6*R(43)*1.01
+    sense_low=.01+3.36*(R(43)*1.01)/(11000+R(43)*1.01)+1e-6*R(43)*1.01
+    verify(sense_high>3.36*.7 and sense_low<3.24*.3,'feedback margin')
+    out('Q4 isolated readback V',f'low <= {sense_low:.3f}, high >= {sense_high:.3f}, assuming leakage budget')
+    verify(all(D[name].part=='Littelfuse 1206L075/16WR' for name in ('F1','F2')),'fuse choice')
+    verify(vin[2]<.54 and .374<.54,'60 C hold screen')
+    out('PTC hold at 60 C (reference)','540 mA vs 366 mA USB and 374 mA transient model')
+    out('Old USB protector at 60 C','350 mA reference, insufficient for high-limit corner')
     lines.append('PASS analytical limits within the audited assumptions; dynamic faults and physical fit require bench tests.')
     dest=ROOT/'verification'
     (dest/'electrical.txt').write_text('\n'.join(lines)+'\n',encoding='utf8',newline='\n')

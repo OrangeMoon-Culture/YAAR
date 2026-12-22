@@ -4,7 +4,7 @@
 param(
     [switch]$Dev,
     [string]$Keys,
-    [ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+$')][string]$FirmwareVersion='1.0.0',
+    [ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+$')][string]$FirmwareVersion=(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../firmware/release.txt') -Raw).Trim(),
     [ValidateSet('AK50','EF47','Both')][string]$Board='Both',
     [ValidateRange(1,64)][int]$Jobs=8,
     [switch]$Incremental,

@@ -11,7 +11,7 @@ from cryptography.exceptions import InvalidSignature
 from tools.provision import issue, validate, OWNER_PAGE
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = ROOT / ".work/images/1.0.0"
+BASE = ROOT / ".work/images" / (ROOT / "firmware/release.txt").read_text("ascii").strip()
 
 
 @unittest.skipUnless((BASE / "EF47/manifest.json").is_file(), "Build local images first")

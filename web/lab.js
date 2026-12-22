@@ -69,6 +69,7 @@ export class Lab {
     this.logs = []
     this.prev = []
     this.usb = false
+    this.thermal = true
     this.assign()
   }
   assign() {
@@ -223,10 +224,11 @@ export function lab(d) {
          )
          .join('')}</div>
        <div class="divider"></div>
-       ${title('主挂件电源', '只改变模拟电压，电池容量和射频传播不参与仿真。')}
+       ${title('主挂件电源', '接入 USB 后模拟温控断开，观察大负载暂停。采样恢复后自动复查。')}
        <label class="range"><span>电压</span><input type="range" min="3070" max="4250" step="10" value="${l.b.state().mv}" id="sim-volts"><output>${l.b.state().mv} mV</output></label>
        <div class="actions">
         ${button('sim-power', l.usb ? '拔下 USB' : '接入 USB', 'battery', 'small')}
+        ${l.usb ? button('sim-interlock', l.thermal ? '模拟温控断开' : '模拟温控恢复', 'battery', 'small') : ''}
         ${button('sim-reboot', '断电重启', 'sync', 'small')}
         ${button('sim-reset', '重置试验台', 'bin', 'small danger')}
        </div>
@@ -241,6 +243,7 @@ export function lab(d) {
   </div>`
 }
 function status(v) {
+  if (v.restricted) return '供电受限 · 大负载暂停'
   if (v.asleep) return '低压休眠'
   if (v.connected) return '配置中'
   if (v.window) return '等待连接'

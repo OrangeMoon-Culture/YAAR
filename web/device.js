@@ -123,8 +123,8 @@ export class Bench {
     this.x.link(i, j, db)
     if (both) this.x.link(j, i, db)
   }
-  power(i, mv, usb = false) {
-    this.x.power(i, mv, +usb)
+  power(i, mv, usb = false, thermal = true) {
+    this.x.power(i, mv, usb ? (thermal ? 1 : 2) : 0)
   }
   configure(i, overrides) {
     this.io.set(configBytes({ ...DEFAULT_CFG, ...overrides }))
@@ -171,6 +171,7 @@ export class Bench {
       topics: v[60],
       bound: v[61],
       timer: v[62],
+      restricted: v[63],
     }
   }
   transport(small = false) {

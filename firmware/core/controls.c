@@ -51,8 +51,20 @@ int y_keys_step(struct y_buttons *k,uint8_t bits,uint32_t now){
  return event;
 }
 
-/* Negative voltages stand for bad samples. Neither an open port nor an
- * accessory with two live CC lines qualifies for more current. */
+bool y_pack_step(struct y_pack *p,uint32_t now,bool usb,bool thermal,unsigned mv,bool fresh){
+ if(!usb||!thermal||mv<2400||mv>4280){
+  *p=(struct y_pack){0};return false;
+ }
+ if(p->good&&now-p->fresh>1500u)*p=(struct y_pack){0};
+ if(fresh){
+  if(!p->good)p->since=now;
+  if(p->good<3)++p->good;
+  p->fresh=now;
+ }
+ p->on=p->good>=3&&now-p->since>=800u;
+ return p->on;
+}
+/* Reject invalid ADC results, open ports and two live CC lines. */
 unsigned y_cc_side(int a,int b){
  if(a>=720&&a<=2120&&b>=0&&b<150)return 1;
  if(b>=720&&b<=2120&&a>=0&&a<150)return 2;

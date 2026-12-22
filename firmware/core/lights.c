@@ -109,7 +109,8 @@ void ep_render(const struct ep *s,struct ep_output *o){
  uint32_t pulse=t-s->tone_at;
  if(s->tone&&!s->low&&pulse<700&&pulse/220u<s->haptic&&pulse%220u<85)o->motor=1;
  pattern(s,o);
- if(s->low||s->battery<3500)o->motor=0;
+ if(s->restricted||s->battery<=3520){memset(o->pixel,0,sizeof o->pixel);o->motor=0;return;}
+ if(!ep_high_load(s))o->motor=0;
  unsigned brightness=(s->low&&s->cfg.brightness>28)?28:s->cfg.brightness;
  /* Keep the whole ring below 12 fully driven channels in steady state.
     Current-limited in hardware even if software stops refreshing. */

@@ -1,8 +1,8 @@
 Typical DC-bias data, initial and temperature tolerance stack, two extra 10% downside margins.
 Direct rail sums exclude switched loads, IC internals and parasitics. No guaranteed minima.
 AK50   uF                nominal     screen low    screen high
-  +3V3          7 pcs       22.300         9.901         28.244
-  BAT           1 pcs       22.000        10.197         28.331
+  +3V3          8 pcs       22.400         9.963         28.372
+  BAT           2 pcs       22.100        10.259         28.459
   EPD_V         1 pcs        4.700         2.499          5.999
   SYS           6 pcs       30.500        15.966         39.301
   T_OK          1 pcs        1.000         0.563          1.268
@@ -22,8 +22,8 @@ AK50   uF                nominal     screen low    screen high
   C27 SYS        5.478 .. 12.954   >= 4.7 uF
   C23 T_OK       0.563 ..  1.268   >= 0.4 uF
 EF47   uF                nominal     screen low    screen high
-  +3V3          7 pcs       22.300         9.901         28.244
-  BAT           1 pcs       22.000        10.197         28.331
+  +3V3          8 pcs       22.400         9.963         28.372
+  BAT           2 pcs       22.100        10.259         28.459
   EPD_V         1 pcs        4.700         2.499          5.999
   SYS           6 pcs       30.500        15.966         39.301
   T_OK          1 pcs        1.000         0.563          1.268
@@ -42,4 +42,4 @@ EF47   uF                nominal     screen low    screen high
   C26 VLED       8.997 .. 28.331   >= 8 uF
   C27 SYS        5.478 .. 12.954   >= 4.7 uF
   C23 T_OK       0.563 ..  1.268   >= 0.4 uF
-PASS 46 placements, 20 local lower screens, 8 rail upper screens, matched C budgets.
+PASS 50 placements, 20 local lower screens, 8 rail upper screens, matched C budgets.

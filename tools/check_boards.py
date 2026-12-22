@@ -17,6 +17,7 @@ GPIO = {
     "key-r": ("KEY_R", 1),
     "motion": ("MOTION", 0),
     "usb-high": ("USB_HIGH", 0),
+    "pack-ok": ("PACK_OK_N", 1),
     "pg": ("PG_N", 1),
     "charging": ("CHG_N", 1),
     "led-blue": ("LED_BLUE", 1),
@@ -63,7 +64,7 @@ def board(model, path):
     dts = dtlib.DT(str(built / "app/zephyr/zephyr.dts"))
     node = dts.label2node
     user = dts.get_node("/zephyr,user").props
-    check(dts.get_node("/").props["model"].to_string() == f"YAAR {model} Rev A", "board model")
+    check(dts.get_node("/").props["model"].to_string() == f"YAAR {model} Rev B", "board model")
     for p, (net, polarity) in GPIO.items():
         port, idx, active = dtlib.to_nums(user[p + "-gpios"].value)
         name = dts.phandle2node[port].labels[0].replace("gpio", "P")
@@ -72,6 +73,8 @@ def board(model, path):
         for state in ["on", "off"]:
             cfg = node[bus + "_" + state].nodes["group1"].props
             check(("low-power-enable" in cfg) == (state == "off"), bus + " sleep")
+            if bus == "bus" and state == "on":
+                check(cfg["nordic,drive-mode"].to_num() == 7, "SDA/SCL require H0D1")
             values = cfg["psels"].to_nums()
             check(len(values) == len(bits), "bus map width")
             for (func, net), value in zip(bits, values):
@@ -131,7 +134,7 @@ def board(model, path):
     ninja = (built / "boot/build.ninja").read_text(encoding="utf8")
     check("MIN_SECTOR_COUNT=99" in ninja, "boot simulator/real sector count")
     return [
-        f"PASS {model} Rev A: {len(GPIO)} GPIO maps+polarities, 4 active/sleep bus pins, 3 ADC channels, RESET + SWD",
+        f"PASS {model} Rev B: {len(GPIO)} GPIO maps+polarities, 4 active/sleep bus pins, 3 ADC channels, RESET + SWD",
         f"PASS {model}: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions",
         f"{model}: boot {sizes['boot']}/65536 B, unsigned app {sizes['app']}/401408 B including header space, allocated RAM sections {memory}/262144 B",
     ]

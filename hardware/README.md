@@ -1,6 +1,6 @@
-# YAAR 主板 Rev A
+# YAAR 主板 Rev B
 
-工程验证样机。两版均使用自有协议与相同的电气引脚，板框和走线各自独立。
+工程验证样机。Rev B 增加 U10 电量计、U11 温补时钟、Q4 温控状态读取和 TP15。请使用本版固件的高驱动开漏 I²C 和 P0.22 采样设置。两版均使用自有协议与相同的电气引脚，板框和走线各自独立。
 
 | 工程 | 名义板框 | 图纸 | 装配资料 |
 |---|---|---|---|
@@ -22,4 +22,4 @@
 
 修改电路或布局时先编辑 [parts.py](source/parts.py)。手工关键回路和出线要求在 [route_input.py](source/route_input.py)，其余走线由 [router.cpp](source/router.cpp) 搜索并固化在各板的 routes.txt 中。Linux/WSL 上 `bash hardware/source/reroute.sh` 会覆盖走线清单。用 `python hardware/source/verify.py --generate` 重建临时加工前版本并验证，操作会覆盖原理图、PCB 和装配表，手工编辑前先另存分支。改动后须重新检查回流路径、温升、电压裕量和装配。
 
-文件检查合格只说明在所列规则下通过。上板前仍需物料、工艺、机械、热和电源复审。本仓库未提供实物测试或认证结论。
+文件检查合格只说明在所列规则下通过。上板前仍需物料、工艺、机械、热和电源复审。执行 `python hardware/source/topology.py` 检查同名网络的预布线连接、过孔锚点和三项故障注入，执行 `python hardware/source/conduction.py` 复核成板走线与孔铜压降。本仓库未提供实物测试或认证结论。

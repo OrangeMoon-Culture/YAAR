@@ -12,6 +12,9 @@ static struct ep nodes[N];
 static struct y_device control;
 static struct ep_log journal;
 static struct y_buttons keys[N];
+static struct y_pack packs[N];
+static bool thermal[N];
+static uint32_t battery_at[N];
 static uint8_t nor[EP_STORAGE_SIZE],io[512],reply[YAAR_TX];
 static uint32_t flash_rev,window_at,last_tx[N];
 static bool window;
@@ -47,7 +50,7 @@ EXPORT(boot) int sim_boot(unsigned model,unsigned resume,uint32_t epoch,uint32_t
   ep_init(&nodes[i],id,0,generation,true);
   ep_clock(&nodes[i],epoch);
   y_keys_init(&keys[i],0,0);
-  last_tx[i]=0;
+  last_tx[i]=0;thermal[i]=true;battery_at[i]=0;packs[i]=(struct y_pack){0};
   for(unsigned j=0;j<N;j++)rssi[i][j]=-127;
  }
  struct ep *s=&nodes[0];
@@ -70,7 +73,7 @@ static void actions(unsigned i){
   if(s->actions&EP_W_LINK){window=true;window_at=s->now;}
   if(s->actions&EP_W_PAGE){
    if(control.panel&&(control.cards&(1<<s->page))){
-    control.screen=Y_DONE;
+    control.screen=ep_high_load(s)&&s->battery>=3750?Y_DONE:Y_NEED_POWER;
     s->actions|=EP_W_SAVE;
    }else if(!s->connected)s->page^=1;
   }
@@ -101,13 +104,27 @@ EXPORT(keys) int sim_keys(unsigned i,unsigned mask,uint32_t t){
  return code;
 }
 EXPORT(power) void sim_power(unsigned i,unsigned mv,unsigned usb){
- if(i<N)ep_battery(&nodes[i],mv,usb!=0);
+ if(i>=N)return;
+ thermal[i]=usb!=2;
+ battery_at[i]=nodes[i].now;
+ bool ready=y_pack_step(&packs[i],nodes[i].now,usb!=0,thermal[i],mv,true);
+ ep_supply(&nodes[i],mv,usb!=0,ready);
 }
 EXPORT(tick) void sim_tick(uint32_t now){
  uint8_t frames[N][EP_LEN];
  bool send[N]={0};
  if(window&&now-window_at>=90000)window=false;
- for(unsigned i=0;i<N;i++)ep_tick(&nodes[i],now);
+ for(unsigned i=0;i<N;i++){
+  struct ep *s=&nodes[i];ep_tick(s,now);
+  if(s->usb){
+   bool fresh=now-battery_at[i]>=(packs[i].on?1000u:250u);
+   if(fresh)battery_at[i]=now;
+   bool ready=y_pack_step(&packs[i],now,true,thermal[i],s->battery,fresh);
+   ep_supply(s,s->battery,true,ready);
+  }
+ }
+ if(control.screen==Y_NEED_POWER&&ep_high_load(&nodes[0])&&nodes[0].battery>=3750)
+  control.screen=Y_DONE;
  (void)y_rotate(&control);
  for(unsigned i=0;i<N;i++){
   unsigned p=ep_profile_id(&nodes[i]);
@@ -136,7 +153,7 @@ EXPORT(state) uint8_t *sim_state(unsigned i){
  io[48]=s->connected;io[49]=!i&&window;io[50]=s->low;io[51]=s->asleep;
  ep_put16(io+52,s->phase);ep_put16(io+54,s->cfg.team);
  io[56]=s->guard_state;io[57]=s->cfg.brightness;io[58]=s->cfg.color;
- io[59]=s->cfg.options;io[60]=s->cfg.topics;io[61]=s->bound;io[62]=s->timer_on;
+ io[59]=s->cfg.options;io[60]=s->cfg.topics;io[61]=s->bound;io[62]=s->timer_on;io[63]=s->restricted;
  return io;
 }
 EXPORT(open_session) uint8_t *sim_open(void){

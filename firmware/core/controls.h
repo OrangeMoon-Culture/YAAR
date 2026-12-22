@@ -18,6 +18,14 @@ struct y_buttons {
 void y_keys_init(struct y_buttons *,uint8_t raw,uint32_t now);
 int y_keys_step(struct y_buttons *,uint8_t raw,uint32_t now);
 bool y_keys_active(const struct y_buttons *);
+/* Q4 and PGOOD must be observed together and over several fresh battery readings.
+ * This is load management only. The comparator and charger inhibit work independently. */
+struct y_pack {
+ uint32_t since,fresh;
+ uint8_t good;
+ bool on;
+};
+bool y_pack_step(struct y_pack *,uint32_t now,bool usb,bool thermal,unsigned mv,bool fresh);
 struct y_cc {
  uint32_t since,last;
  uint8_t side;

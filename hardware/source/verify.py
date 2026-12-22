@@ -8,7 +8,7 @@ from cad import *
 from board import ORIGIN,LAYERS,netname,needs_fill,board,local_lib
 from schematic import schematic
 from check import inspect
-import route_input
+import route_input, topology
 
 WORK=ROOT/'.work/eda'
 def require(condition,detail):
@@ -104,6 +104,7 @@ def validate(model,cli,gen=False):
     require(not errors,errors)
     if gen:
         aux(model);components(model);schematic(model);local_lib(model);board(model)
+    fixed_nets,allpads=topology.check(model,(d/'routes.txt').read_text('utf8').splitlines())
     sch=d/(model+'.kicad_sch')
     pcb=d/(model+'.kicad_pcb')
     xml=WORK/(model+'.xml');erc_path=WORK/(model+'-erc.json');drc_path=WORK/(model+'-drc.json')
@@ -118,6 +119,7 @@ def validate(model,cli,gen=False):
     require(not any(drc[k] for k in ['unconnected_items','schematic_parity','violations']),'DRC failed')
     info=[model+'   /   KiCad '+drc['kicad_version'],
           'PASS   ERC (0 violations), DRC (0 violations, 0 unconnected, 0 schematic parity issues)',
+          f'PASS   Grid topology on {fixed_nets} nets with {allpads} connected pads',
           f'PASS   {len(expected)} pin nets checked against KiCad XML, including NC pins',
           *['PASS   '+x for x in audit(model,pcb,expected)]]
     return expected,info

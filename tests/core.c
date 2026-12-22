@@ -40,6 +40,14 @@ static void modes(void){
  ep_battery(&a,3450,0);CHECK(a.low&&!a.asleep);
  ep_battery(&a,3320,0);ep_battery(&a,3321,0);CHECK(!a.asleep);ep_battery(&a,3300,0);
  CHECK(a.asleep&&!ep_make(&a,buf));ep_battery(&a,3400,1);CHECK(!a.asleep);
+ CHECK(a.restricted&&a.low&&!ep_high_load(&a));
+ ep_supply(&a,4200,true,false);CHECK(a.restricted&&!ep_high_load(&a));
+ ep_supply(&a,4200,true,true);CHECK(!a.restricted&&ep_high_load(&a));
+ ep_supply(&a,3519,true,true);CHECK(a.low&&!ep_high_load(&a));
+ ep_supply(&a,3649,true,true);CHECK(!ep_high_load(&a));
+ ep_supply(&a,3650,true,true);CHECK(ep_high_load(&a));
+ ep_supply(&a,4500,false,true);CHECK(!ep_high_load(&a));
+ ep_supply(&a,3700,false,true);CHECK(ep_high_load(&a));
  ep_press(&a,EP_BOTH);ep_press(&a,EP_BOTH);CHECK(a.count==2);
  ep_timer(&a,1);ep_tick(&a,89999);CHECK(a.timer_on);
  ep_tick(&a,90000);CHECK(a.reminding&&a.count==3&&a.records[2].kind==EP_TIMER);

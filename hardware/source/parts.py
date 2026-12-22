@@ -97,7 +97,7 @@ SIGNALS={1:'KEY_R',2:'MOTION',3:'CC_A_ADC',4:'CC_B_ADC',5:'GND',6:'USB_HIGH',7:'
          8:'PG_N',9:'LED_BLUE',10:'LED_AMBER',12:'SDA',14:'SCL',15:'LED_GREEN',16:'LIGHT_EN',
          17:'CHG_N',18:'HAPTIC',19:'+3V3',20:'PAPER_EN',21:'GND',22:'EPD_BUSY',23:'+3V3',
          24:'GND',26:'RESET_N',28:'EPD_RST',30:'EPD_DC',32:'EPD_CS',33:'EPD_SCK',
-         35:'EPD_MOSI',37:'SWDIO',39:'SWDCLK',40:'KEY_L'}
+         34:'PACK_OK_N',35:'EPD_MOSI',37:'SWDIO',39:'SWDCLK',40:'KEY_L'}
 def module():
     pads=[]
     for i in range(1,44):
@@ -110,6 +110,19 @@ def module():
         else:x,y,w,h=4.2,4.495-(i-28)*.635,1.2,.8
         pads.append(Pad(i,round(x,3),round(y,3),w,h,SIGNALS.get(i,''),MODULE_PINS[i-1]))
     return (13,18,3),pads
+def gauge():
+    # ADI/Maxim T822+3, outline 21-0168. 0.8 x 1.2 exposed ground pad.
+    pads = [Pad(i+1,-.9875,-.75+i*.50,.775,.25) for i in range(4)]
+    pads += [Pad(i+5,.9875,.75-i*.50,.775,.25) for i in range(4)]
+    pads.append(Pad(9,0,0,.8,1.2,paste=False))
+    return (2,2,.8),pads
+
+def clock_c7():
+    # Micro Crystal C7, rotated to put pin 1 at upper left in the CAD view.
+    pads = [Pad(i+1,-.65,-1.35+i*.9,.95,.65) for i in range(4)]
+    pads += [Pad(i+5,.65,1.35-i*.9,.95,.65) for i in range(4)]
+    return (1.5,3.2,.8),pads
+
 def lsensor():
     pads=[]
     for i in range(4):
@@ -194,8 +207,8 @@ def design(model):
     R(1,'10k',M+10.1,16,'RESET_N','+3V3')
     for n,k in enumerate(['+3V3','SWDIO','GND','SWDCLK','RESET_N']):
         land(1+n,W-6,8+n*2,k,1.25)
-    R(2,'3k3',M-5.5,20.6,'SDA','+3V3')
-    R(3,'3k3',M-2.5,20.6,'SCL','+3V3')
+    R(2,'1k5',M-5.5,20.6,'SDA','+3V3')
+    R(3,'1k5',M-2.5,20.6,'SCL','+3V3')
     R(4,'1M',M-10.1,11.0,'VBAT_SENSE','BAT')
     R(5,'470k',M-10.1,12.6,'VBAT_SENSE','GND')
     C(3,'100n',M-10.1,14.2,'VBAT_SENSE')
@@ -260,7 +273,7 @@ def design(model):
     group='Power'
     add('J2','1S DUAL NTC','JST SM04B-SRSS-TB(LF)(SN)','SH4',jst(4),7.8,H-34,
         ['PACK+','TS','NTC2','GND','GND','GND'],['PACK+','NTC1','NTC2','PACK-','SH1','SH2'],rot=180)
-    add('F2','0.75A PTC','Littelfuse 1206L075WR','F_1206',chip('1206'),8,H-29.4,['PACK+','BAT'])
+    add('F2','0.75A PTC','Littelfuse 1206L075/16WR','F_1206',chip('1206'),8,H-29.4,['PACK+','BAT'])
     x=M-1.5;y=H-16.7
     add('U2','BQ24074','TI BQ24074RGTR','RGT16',qfn(False),x,y,
         ['TS','BAT','BAT','CE_N','USB_HIGH','GND','PG_N','GND','CHG_N','SYS','SYS','ILIM','VBUS','TMR','','ISET','GND'],
@@ -297,7 +310,7 @@ def design(model):
     land(10,x-.8,y+5.1,'T_OK');land(11,x+2,y+5.1,'NTC2');land(12,M-8.1,H-16.6,'TS')
     group='USB'
     add('J1','USB-C 5V','GCT USB4105-GF-A-120','USB4105',usb(),M,H-3.1,note='Power sink only; no USB data / PD')
-    add('F1','0.50A PTC','Littelfuse 1206L050/15YR','F_1206',chip('1206'),M-8,H-8.6,['USB_IN','VBUS'],rot=180)
+    add('F1','0.75A PTC','Littelfuse 1206L075/16WR','F_1206',chip('1206'),M-8,H-8.6,['USB_IN','VBUS'],rot=180)
     tvs(14,M-3.6,H-8.65,'USB_IN')
     for i,k in enumerate([-1,1]):
         cc='CC_A' if i==0 else 'CC_B'
@@ -314,6 +327,25 @@ def design(model):
         ('LED_AMBER','2k2','AMBER','Kingbright APHHS1608SYCK',9.5)]):
         add('D'+str(17+i),led,mpn,'LED_0603',chip('0603'),x,H-6,[net,'AN_'+led],['K','A'],rot=90,side=1)
         R(35+i,r,(M-12.1 if i==2 else (M-15.0 if i==3 else x)),H-9.2,'+3V3','AN_'+led,rot=270)
+    group='Telemetry'
+    # Sense after the fuse. Disagreement with the independent SAADC invalidates the estimate.
+    x,y=14.8,H-28.7
+    add('U10','MAX17048','ADI MAX17048G+T10','T822',gauge(),x,y,
+        ['GND','BAT','BAT','GND','','GND','SCL','SDA','GND'],
+        ['CTG','CELL','VDD','GND','ALRT','QSTRT','SCL','SDA','EP'])
+    C(29,'100n',x-2.4,y+1.05,'BAT',rot=270)
+    x,y=M-1,31
+    add('U11','RV-3032-C7','Micro Crystal RV-3032-C7','C7',clock_c7(),x,y,
+        ['RTC_BACK','SDA','','GND','GND','+3V3','','SCL'],
+        ['VBACKUP','SDA','INT','EVI','VSS','VDD','CLKOUT','SCL'])
+    C(30,'100n',x+2.1,y+1.25,'+3V3',rot=270)
+    R(42,'10k',x-2.2,y-.55,'RTC_BACK','GND',rot=270)
+    # Read only the interlock permission. No MCU connection to the gate of Q2.
+    x,y=W-17.9,H-24.3
+    mos(4,x,y,'T_OK','GND','THERM_N')
+    R(41,'47k',x,y+2.55,'THERM_N','+3V3')
+    R(43,'1k',x-4.1,y,'PACK_OK_N','THERM_N')
+    land(15,x-7.0,y,'PACK_OK_N')
     group='Boost'
     boost(add,R,C,land,M,round(.43*H,1))
     return parts

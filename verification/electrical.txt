@@ -9,7 +9,7 @@ BQ TS alone cold C                   -3.44 .. 2.24
 NTC2 open trip V                     0.572 .. 0.598   CE inhibited
 NTC2 short trip V                    -0.011 .. 0.011   CE inhibited
 Q2 RC to 0.20 V                      >= 2.430 ms vs 1.60 ms start + detector budget (cap >=400 nF)
-Q2 high with leakage                 2.876 V at 700 nA drain on gate net
+Q2 high with leakage                 2.867 V at 800 nA drain on gate net
 NTC2 self-heat bound                 0.14 C using nominal 2 mW/K dissipation
 fast charge mA                       178.5 / 201.4 / 222.8
 precharge mA                         15.7 / 19.9 / 24.2
@@ -26,7 +26,15 @@ BAT ADC expected voltage at 4.23 V   1.334 .. 1.371 V
 BAT divider drain at 4.23 V          2.88 uA
 BAT RC time to 99.3%                 159.9 ms nominal
 CC filter time to 99.3%              235.0 us nominal
-I2C rise at 100 pF                   282 ns, 100 kHz
-I2C rise at 200 pF                   565 ns, 100 kHz
-I2C rise at 300 pF                   847 ns, 100 kHz
+I2C sink at 0.4 V                    1.993 mA, high-drive open drain
+I2C rise at 100 pF                   128 ns, 100 kHz
+I2C rise at 150 pF                   193 ns, 100 kHz
+I2C rise at 200 pF                   257 ns, 100 kHz
+AK50 SDA geometry estimate           89.1 mm, 5 vias, 150.8 pF
+AK50 SCL geometry estimate           92.1 mm, 5 vias, 151.4 pF
+EF47 SDA geometry estimate           115.3 mm, 4 vias, 155.1 pF
+EF47 SCL geometry estimate           109.0 mm, 6 vias, 155.8 pF
+Q4 isolated readback V               low <= 0.294, high >= 3.144, assuming leakage budget
+PTC hold at 60 C (reference)         540 mA vs 366 mA USB and 374 mA transient model
+Old USB protector at 60 C            350 mA reference, insufficient for high-limit corner
 PASS analytical limits within the audited assumptions; dynamic faults and physical fit require bench tests.

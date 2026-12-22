@@ -30,7 +30,7 @@ CURVES = {
         0.1,
         "100n 50V X7R",
         "0603",
-        {1.5: (0, 0.9), 3.4: (0, 1.2), 4.5: (0, 1.2), 5.3: (0, 1.2), 5.5: (-0.1, 1.2)},
+        {1.5: (0, 0.9), 3.4: (0, 1.2), 4.3: (0, 1.2), 4.5: (0, 1.2), 5.3: (0, 1.2), 5.5: (-0.1, 1.2)},
     ),
     "CL10B105KA8NNNC": (
         1,
@@ -158,7 +158,7 @@ def scan(board):
                     source(code),
                 ]
             )
-    require(set(values) == set(nets) - EXCLUDED and len(values) == 23, board)
+    require(set(values) == set(nets) - EXCLUDED and len(values) == 25, board)
     lines.append(f"{board}   uF                nominal     screen low    screen high")
     for rail in sorted(BIASES):
         group = [v[1:] for v in values.values() if v[0] == rail]
@@ -219,7 +219,7 @@ def main():
         saved = values
         log.extend(lines)
         records.extend(rows)
-    log.append("PASS 46 placements, 20 local lower screens, 8 rail upper screens, matched C budgets.")
+    log.append("PASS 50 placements, 20 local lower screens, 8 rail upper screens, matched C budgets.")
     folder = ROOT / "verification"
     (folder / "capacitance.txt").write_text("\n".join(log) + "\n", encoding="utf8", newline="\n")
     with (folder / "capacitance.csv").open("w", encoding="utf8", newline="") as f:

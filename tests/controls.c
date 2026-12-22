@@ -88,8 +88,40 @@ static void power(void){
  CHECK((Y_CC_LEASE_MS*11+9)/10+4+2<60);
  printf("PASS 1000 qualify/downgrade cycles, role swap, missing PGOOD, late/invalid sample\n");
 }
+static void pack(void){
+ struct y_pack p={0};
+ for(unsigned i=0;i<2000;i++){
+  uint32_t t=UINT32_MAX-1200+i;
+  CHECK(!y_pack_step(&p,t,false,true,3900,true));
+  CHECK(!y_pack_step(&p,t,true,true,3900,true));
+  CHECK(!y_pack_step(&p,t+250,true,true,3900,false));
+  CHECK(!y_pack_step(&p,t+500,true,true,3900,true));
+  CHECK(!y_pack_step(&p,t+800,true,true,3900,false));
+  CHECK(y_pack_step(&p,t+900,true,true,3900,true));
+  CHECK(y_pack_step(&p,t+1600,true,true,3900,false));
+  switch(i%5){
+   case 0:CHECK(!y_pack_step(&p,t+1601,true,false,3900,false));break;
+   case 1:CHECK(!y_pack_step(&p,t+1601,false,true,3900,false));break;
+   case 2:CHECK(!y_pack_step(&p,t+1601,true,true,2399,true));break;
+   case 3:CHECK(!y_pack_step(&p,t+1601,true,true,4281,true));break;
+   case 4:CHECK(!y_pack_step(&p,t+2401,true,true,3900,false));break;
+  }
+  CHECK(!p.good&&!p.on);
+  CHECK(!y_pack_step(&p,t+2402,true,true,4200,false));
+ }
+ for(unsigned i=0;i<500;i++){
+  bool high=(i&1u)!=0;
+  CHECK(!y_pack_step(&p,i*10,true,high,4100,true));
+ }
+ CHECK(!y_pack_step(&p,8000,true,true,4100,true));
+ CHECK(p.good==1);
+ CHECK(!y_pack_step(&p,8500,true,true,4100,true));
+ CHECK(!y_pack_step(&p,8799,true,true,4100,true));
+ CHECK(y_pack_step(&p,8800,true,true,4100,false));
+ printf("PASS pack interlock, 2000 loss cases, 500 bouncing edges, stale readings, clock wrap\n");
+}
 int main(void){
- gestures();power();
+ gestures();power();pack();
  printf("TOTAL %llu assertions\n",(unsigned long long)checked);
  return 0;
 }

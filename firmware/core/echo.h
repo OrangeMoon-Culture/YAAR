@@ -68,7 +68,7 @@ struct ep {
  uint8_t haptic, relay_pos, touch_count, guard_state, low_count, relay_allowance;
  uint8_t trend, strong_streak, alert_repeats, peer_ack;
  int8_t filtered;
- bool bound, connected, valid_time, usb, low, asleep, io_fault, stationary;
+ bool bound, connected, valid_time, usb, restricted, low, asleep, io_fault, stationary;
  bool armed, boosting, targeting, confirmed, reminding, alert, tone, locating;
  bool timer_on, guard_armed, feedback, team_rx, book, boost_used, tone_used;
  struct ep_slot close[8];
@@ -88,6 +88,8 @@ uint32_t ep_time(const struct ep *);
 void ep_link(struct ep *,bool on);
 void ep_tick(struct ep *,uint32_t now);
 void ep_press(struct ep *,unsigned button);
+void ep_supply(struct ep *,unsigned mv,bool usb,bool pack_qualified);
+bool ep_high_load(const struct ep *);
 void ep_battery(struct ep *,unsigned mv,bool usb);
 unsigned ep_profile_id(const struct ep *);
 bool ep_make(const struct ep *,uint8_t frame[EP_LEN]);

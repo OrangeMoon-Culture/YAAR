@@ -118,7 +118,7 @@ static void status(struct y_device *d,uint8_t *b){
  ep_put32(b+62,YAAR_IMAGE_LIMIT);
  b[66]=d->job;b[67]=d->screen;ep_put32(b+68,d->pos);ep_put32(b+72,d->drops);
 }
-static bool supply(const struct ep *s){return s->battery>=3750||(s->usb&&s->battery>=3500);}
+static bool supply(const struct ep *s){return ep_high_load(s)&&(s->battery>=3750||(s->usb&&s->battery>=3650));}
 static int transfer(struct y_device *d,uint8_t op,const uint8_t *p,unsigned n,uint8_t *b,unsigned *len){
  struct ep *s=d->s;
  if(op==Y_ABORT){abort_job(d);return Y_OK;}
@@ -177,6 +177,7 @@ static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,u
  }
  if(op==Y_TEST){
   if(n!=1||p[0]>4)return Y_ARGUMENT;
+  if(p[0]&&!ep_high_load(s))return Y_POWER;
   d->test=p[0];d->test_at=s->now;return Y_OK;
  }
  if(op==Y_BIND){

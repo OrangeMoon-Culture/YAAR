@@ -1,220 +1,724 @@
 case,parameters,metric_SI,value_SI
-guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0,por_v,0.07929461
-guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0,open_start,4.4
-guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0,normal,5.660033e-05
-guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0,hot_block,4.4
-guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0,cold_block,4.4
-guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0,short_block,4.4
-guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0,open_block,4.4
-guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0,recovery,5.642909e-05
-guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0,unplugged,4.4
-guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u,por_v,0.07929461
-guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u,open_start,3.93
-guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u,normal,5.660014e-05
-guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u,hot_block,3.93
-guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u,cold_block,3.93
-guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u,short_block,3.93
-guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u,open_block,3.93
-guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u,recovery,5.642883e-05
-guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u,unplugged,3.93
-guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0,por_v,0.02464703
-guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0,open_start,4.4
-guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0,normal,7.161139e-05
-guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0,hot_block,4.4
-guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0,cold_block,4.4
-guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0,short_block,4.4
-guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0,open_block,4.4
-guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0,recovery,6.798196e-05
-guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0,unplugged,4.4
-guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u,por_v,0.02464703
-guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u,open_start,3.93
-guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u,normal,7.16107e-05
-guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u,hot_block,3.93
-guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u,cold_block,3.93
-guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u,short_block,3.93
-guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u,open_block,3.93
-guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u,recovery,6.798279e-05
-guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u,unplugged,3.93
-guard,rail=3.24 voff=0.03 cmin=0.4u sink=0,por_v,0.07930143
-guard,rail=3.24 voff=0.03 cmin=0.4u sink=0,open_start,4.4
-guard,rail=3.24 voff=0.03 cmin=0.4u sink=0,normal,5.660035e-05
-guard,rail=3.24 voff=0.03 cmin=0.4u sink=0,hot_block,4.4
-guard,rail=3.24 voff=0.03 cmin=0.4u sink=0,cold_block,4.4
-guard,rail=3.24 voff=0.03 cmin=0.4u sink=0,short_block,4.4
-guard,rail=3.24 voff=0.03 cmin=0.4u sink=0,open_block,4.4
-guard,rail=3.24 voff=0.03 cmin=0.4u sink=0,recovery,5.642915e-05
-guard,rail=3.24 voff=0.03 cmin=0.4u sink=0,unplugged,4.4
-guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u,por_v,0.07930143
-guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u,open_start,3.93
-guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u,normal,5.660001e-05
-guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u,hot_block,3.93
-guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u,cold_block,3.93
-guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u,short_block,3.93
-guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u,open_block,3.93
-guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u,recovery,5.642882e-05
-guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u,unplugged,3.93
-guard,rail=3.24 voff=0.03 cmin=1.3u sink=0,por_v,0.02465401
-guard,rail=3.24 voff=0.03 cmin=1.3u sink=0,open_start,4.4
-guard,rail=3.24 voff=0.03 cmin=1.3u sink=0,normal,7.160862e-05
-guard,rail=3.24 voff=0.03 cmin=1.3u sink=0,hot_block,4.4
-guard,rail=3.24 voff=0.03 cmin=1.3u sink=0,cold_block,4.4
-guard,rail=3.24 voff=0.03 cmin=1.3u sink=0,short_block,4.4
-guard,rail=3.24 voff=0.03 cmin=1.3u sink=0,open_block,4.4
-guard,rail=3.24 voff=0.03 cmin=1.3u sink=0,recovery,6.79794e-05
-guard,rail=3.24 voff=0.03 cmin=1.3u sink=0,unplugged,4.4
-guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u,por_v,0.02465401
-guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u,open_start,3.93
-guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u,normal,7.16062e-05
-guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u,hot_block,3.93
-guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u,cold_block,3.93
-guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u,short_block,3.93
-guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u,open_block,3.93
-guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u,recovery,6.797763e-05
-guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u,unplugged,3.93
-guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0,por_v,0.08085163
-guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0,open_start,4.4
-guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0,normal,5.558873e-05
-guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0,hot_block,4.4
-guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0,cold_block,4.4
-guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0,short_block,4.4
-guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0,open_block,4.4
-guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0,recovery,5.542172e-05
-guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0,unplugged,4.4
-guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u,por_v,0.08085163
-guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u,open_start,3.93
-guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u,normal,5.558859e-05
-guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u,hot_block,3.93
-guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u,cold_block,3.93
-guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u,short_block,3.93
-guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u,open_block,3.93
-guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u,recovery,5.542146e-05
-guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u,unplugged,3.93
-guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0,por_v,0.02513147
-guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0,open_start,4.4
-guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0,normal,7.021446e-05
-guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0,hot_block,4.4
-guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0,cold_block,4.4
-guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0,short_block,4.4
-guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0,open_block,4.4
-guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0,recovery,6.66793e-05
-guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0,unplugged,4.4
-guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u,por_v,0.02513147
-guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u,open_start,3.93
-guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u,normal,7.021406e-05
-guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u,hot_block,3.93
-guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u,cold_block,3.93
-guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u,short_block,3.93
-guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u,open_block,3.93
-guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u,recovery,6.667726e-05
-guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u,unplugged,3.93
-guard,rail=3.3 voff=0.03 cmin=0.4u sink=0,por_v,0.08085842
-guard,rail=3.3 voff=0.03 cmin=0.4u sink=0,open_start,4.4
-guard,rail=3.3 voff=0.03 cmin=0.4u sink=0,normal,5.558861e-05
-guard,rail=3.3 voff=0.03 cmin=0.4u sink=0,hot_block,4.4
-guard,rail=3.3 voff=0.03 cmin=0.4u sink=0,cold_block,4.4
-guard,rail=3.3 voff=0.03 cmin=0.4u sink=0,short_block,4.4
-guard,rail=3.3 voff=0.03 cmin=0.4u sink=0,open_block,4.4
-guard,rail=3.3 voff=0.03 cmin=0.4u sink=0,recovery,5.542175e-05
-guard,rail=3.3 voff=0.03 cmin=0.4u sink=0,unplugged,4.4
-guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u,por_v,0.08085842
-guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u,open_start,3.93
-guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u,normal,5.558848e-05
-guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u,hot_block,3.93
-guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u,cold_block,3.93
-guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u,short_block,3.93
-guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u,open_block,3.93
-guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u,recovery,5.542138e-05
-guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u,unplugged,3.93
-guard,rail=3.3 voff=0.03 cmin=1.3u sink=0,por_v,0.02513843
-guard,rail=3.3 voff=0.03 cmin=1.3u sink=0,open_start,4.4
-guard,rail=3.3 voff=0.03 cmin=1.3u sink=0,normal,7.020973e-05
-guard,rail=3.3 voff=0.03 cmin=1.3u sink=0,hot_block,4.4
-guard,rail=3.3 voff=0.03 cmin=1.3u sink=0,cold_block,4.4
-guard,rail=3.3 voff=0.03 cmin=1.3u sink=0,short_block,4.4
-guard,rail=3.3 voff=0.03 cmin=1.3u sink=0,open_block,4.4
-guard,rail=3.3 voff=0.03 cmin=1.3u sink=0,recovery,6.667964e-05
-guard,rail=3.3 voff=0.03 cmin=1.3u sink=0,unplugged,4.4
-guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u,por_v,0.02513843
-guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u,open_start,3.93
-guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u,normal,7.021398e-05
-guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u,hot_block,3.93
-guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u,cold_block,3.93
-guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u,short_block,3.93
-guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u,open_block,3.93
-guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u,recovery,6.668126e-05
-guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u,unplugged,3.93
-guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0,por_v,0.08240706
-guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0,open_start,4.4
-guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0,normal,5.461958e-05
-guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0,hot_block,4.4
-guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0,cold_block,4.4
-guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0,short_block,4.4
-guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0,open_block,4.4
-guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0,recovery,5.445657e-05
-guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0,unplugged,4.4
-guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u,por_v,0.08240706
-guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u,open_start,3.93
-guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u,normal,5.461917e-05
-guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u,hot_block,3.93
-guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u,cold_block,3.93
-guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u,short_block,3.93
-guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u,open_block,3.93
-guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u,recovery,5.445637e-05
-guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u,unplugged,3.93
-guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0,por_v,0.0256154
-guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0,open_start,4.4
-guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0,normal,6.887886e-05
-guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0,hot_block,4.4
-guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0,cold_block,4.4
-guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0,short_block,4.4
-guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0,open_block,4.4
-guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0,recovery,6.543263e-05
-guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0,unplugged,4.4
-guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u,por_v,0.0256154
-guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u,open_start,3.93
-guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u,normal,6.887234e-05
-guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u,hot_block,3.93
-guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u,cold_block,3.93
-guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u,short_block,3.93
-guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u,open_block,3.93
-guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u,recovery,6.543328e-05
-guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u,unplugged,3.93
-guard,rail=3.36 voff=0.03 cmin=0.4u sink=0,por_v,0.08241386
-guard,rail=3.36 voff=0.03 cmin=0.4u sink=0,open_start,4.4
-guard,rail=3.36 voff=0.03 cmin=0.4u sink=0,normal,5.461973e-05
-guard,rail=3.36 voff=0.03 cmin=0.4u sink=0,hot_block,4.4
-guard,rail=3.36 voff=0.03 cmin=0.4u sink=0,cold_block,4.4
-guard,rail=3.36 voff=0.03 cmin=0.4u sink=0,short_block,4.4
-guard,rail=3.36 voff=0.03 cmin=0.4u sink=0,open_block,4.4
-guard,rail=3.36 voff=0.03 cmin=0.4u sink=0,recovery,5.445658e-05
-guard,rail=3.36 voff=0.03 cmin=0.4u sink=0,unplugged,4.4
-guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u,por_v,0.08241386
-guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u,open_start,3.93
-guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u,normal,5.46194e-05
-guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u,hot_block,3.93
-guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u,cold_block,3.93
-guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u,short_block,3.93
-guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u,open_block,3.93
-guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u,recovery,5.44564e-05
-guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u,unplugged,3.93
-guard,rail=3.36 voff=0.03 cmin=1.3u sink=0,por_v,0.02562238
-guard,rail=3.36 voff=0.03 cmin=1.3u sink=0,open_start,4.4
-guard,rail=3.36 voff=0.03 cmin=1.3u sink=0,normal,6.887456e-05
-guard,rail=3.36 voff=0.03 cmin=1.3u sink=0,hot_block,4.4
-guard,rail=3.36 voff=0.03 cmin=1.3u sink=0,cold_block,4.4
-guard,rail=3.36 voff=0.03 cmin=1.3u sink=0,short_block,4.4
-guard,rail=3.36 voff=0.03 cmin=1.3u sink=0,open_block,4.4
-guard,rail=3.36 voff=0.03 cmin=1.3u sink=0,recovery,6.543254e-05
-guard,rail=3.36 voff=0.03 cmin=1.3u sink=0,unplugged,4.4
-guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u,por_v,0.02562238
-guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u,open_start,3.93
-guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u,normal,6.887854e-05
-guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u,hot_block,3.93
-guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u,cold_block,3.93
-guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u,short_block,3.93
-guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u,open_block,3.93
-guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u,recovery,6.543669e-05
-guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u,unplugged,3.93
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=11k,por_v,0.07895667
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=11k,open_start,4.4
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=11k,normal,5.801936e-05
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=11k,hot_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=11k,cold_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=11k,short_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=11k,open_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=11k,recovery,5.784252e-05
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=11k,q4_permit,0.2703075
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=11k,q4_hot,3.24
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=11k,q4_cold,3.24
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=11k,q4_short,3.24
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=11k,q4_open,3.24
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=11k,q4_absent,3.24
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=11k,unplugged,4.4
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=16k,por_v,0.07896067
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=16k,open_start,4.4
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=16k,normal,5.801969e-05
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=16k,hot_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=16k,cold_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=16k,short_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=16k,open_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=16k,recovery,5.784265e-05
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=16k,q4_permit,0.19083
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=16k,q4_hot,3.24
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=16k,q4_cold,3.24
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=16k,q4_short,3.24
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=16k,q4_open,3.24
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=16k,q4_absent,3.24
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=0 pullup=16k,unplugged,4.4
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=11k,por_v,0.07895667
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=11k,open_start,3.93
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=11k,normal,5.801927e-05
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=11k,hot_block,3.93
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=11k,cold_block,3.93
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=11k,short_block,3.93
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=11k,open_block,3.93
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=11k,recovery,5.784227e-05
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=11k,q4_permit,0.2703075
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=11k,q4_hot,3.24
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=11k,q4_cold,3.24
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=11k,q4_short,3.24
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=11k,q4_open,3.24
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=11k,q4_absent,3.24
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=11k,unplugged,3.93
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=16k,por_v,0.07896067
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=16k,open_start,3.93
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=16k,normal,5.801929e-05
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=16k,hot_block,3.93
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=16k,cold_block,3.93
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=16k,short_block,3.93
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=16k,open_block,3.93
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=16k,recovery,5.78425e-05
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=16k,q4_permit,0.19083
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=16k,q4_hot,3.24
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=16k,q4_cold,3.24
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=16k,q4_short,3.24
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=16k,q4_open,3.24
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=16k,q4_absent,3.24
+guard,rail=3.24 voff=-0.03 cmin=0.4u sink=10u pullup=16k,unplugged,3.93
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=11k,por_v,0.02461575
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=11k,open_start,4.4
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=11k,normal,7.354718e-05
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=11k,hot_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=11k,cold_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=11k,short_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=11k,open_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=11k,recovery,6.979244e-05
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=11k,q4_permit,0.2705029
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=11k,q4_hot,3.24
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=11k,q4_cold,3.24
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=11k,q4_short,3.24
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=11k,q4_open,3.24
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=11k,q4_absent,3.24
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=11k,unplugged,4.4
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=16k,por_v,0.02461707
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=16k,open_start,4.4
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=16k,normal,7.354854e-05
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=16k,hot_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=16k,cold_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=16k,short_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=16k,open_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=16k,recovery,6.979004e-05
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=16k,q4_permit,0.1909836
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=16k,q4_hot,3.24
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=16k,q4_cold,3.24
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=16k,q4_short,3.24
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=16k,q4_open,3.24
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=16k,q4_absent,3.24
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=0 pullup=16k,unplugged,4.4
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=11k,por_v,0.02461575
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=11k,open_start,3.93
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=11k,normal,7.354837e-05
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=11k,hot_block,3.93
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=11k,cold_block,3.93
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=11k,short_block,3.93
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=11k,open_block,3.93
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=11k,recovery,6.979286e-05
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=11k,q4_permit,0.270503
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=11k,q4_hot,3.24
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=11k,q4_cold,3.24
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=11k,q4_short,3.24
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=11k,q4_open,3.24
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=11k,q4_absent,3.24
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=11k,unplugged,3.93
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=16k,por_v,0.02461707
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=16k,open_start,3.93
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=16k,normal,7.354982e-05
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=16k,hot_block,3.93
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=16k,cold_block,3.93
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=16k,short_block,3.93
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=16k,open_block,3.93
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=16k,recovery,6.979236e-05
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=16k,q4_permit,0.1909837
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=16k,q4_hot,3.24
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=16k,q4_cold,3.24
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=16k,q4_short,3.24
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=16k,q4_open,3.24
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=16k,q4_absent,3.24
+guard,rail=3.24 voff=-0.03 cmin=1.3u sink=10u pullup=16k,unplugged,3.93
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=11k,por_v,0.07896072
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=11k,open_start,4.4
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=11k,normal,5.801963e-05
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=11k,hot_block,4.4
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=11k,cold_block,4.4
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=11k,short_block,4.4
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=11k,open_block,4.4
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=11k,recovery,5.784257e-05
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=11k,q4_permit,0.2703075
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=11k,q4_hot,3.24
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=11k,q4_cold,3.24
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=11k,q4_short,3.24
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=11k,q4_open,3.24
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=11k,q4_absent,3.24
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=11k,unplugged,4.4
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=16k,por_v,0.07896461
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=16k,open_start,4.4
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=16k,normal,5.801972e-05
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=16k,hot_block,4.4
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=16k,cold_block,4.4
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=16k,short_block,4.4
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=16k,open_block,4.4
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=16k,recovery,5.784255e-05
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=16k,q4_permit,0.19083
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=16k,q4_hot,3.24
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=16k,q4_cold,3.24
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=16k,q4_short,3.24
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=16k,q4_open,3.24
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=16k,q4_absent,3.24
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=0 pullup=16k,unplugged,4.4
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=11k,por_v,0.07896072
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=11k,open_start,3.93
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=11k,normal,5.801909e-05
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=11k,hot_block,3.93
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=11k,cold_block,3.93
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=11k,short_block,3.93
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=11k,open_block,3.93
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=11k,recovery,5.78423e-05
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=11k,q4_permit,0.2703075
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=11k,q4_hot,3.24
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=11k,q4_cold,3.24
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=11k,q4_short,3.24
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=11k,q4_open,3.24
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=11k,q4_absent,3.24
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=11k,unplugged,3.93
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=16k,por_v,0.07896461
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=16k,open_start,3.93
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=16k,normal,5.801917e-05
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=16k,hot_block,3.93
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=16k,cold_block,3.93
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=16k,short_block,3.93
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=16k,open_block,3.93
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=16k,recovery,5.784242e-05
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=16k,q4_permit,0.19083
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=16k,q4_hot,3.24
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=16k,q4_cold,3.24
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=16k,q4_short,3.24
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=16k,q4_open,3.24
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=16k,q4_absent,3.24
+guard,rail=3.24 voff=0.03 cmin=0.4u sink=10u pullup=16k,unplugged,3.93
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=11k,por_v,0.02461995
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=11k,open_start,4.4
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=11k,normal,7.355237e-05
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=11k,hot_block,4.4
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=11k,cold_block,4.4
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=11k,short_block,4.4
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=11k,open_block,4.4
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=11k,recovery,6.979045e-05
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=11k,q4_permit,0.270503
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=11k,q4_hot,3.24
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=11k,q4_cold,3.24
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=11k,q4_short,3.24
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=11k,q4_open,3.24
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=11k,q4_absent,3.24
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=11k,unplugged,4.4
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=16k,por_v,0.02462139
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=16k,open_start,4.4
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=16k,normal,7.354868e-05
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=16k,hot_block,4.4
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=16k,cold_block,4.4
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=16k,short_block,4.4
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=16k,open_block,4.4
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=16k,recovery,6.979433e-05
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=16k,q4_permit,0.1909836
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=16k,q4_hot,3.24
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=16k,q4_cold,3.24
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=16k,q4_short,3.24
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=16k,q4_open,3.24
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=16k,q4_absent,3.24
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=0 pullup=16k,unplugged,4.4
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=11k,por_v,0.02461995
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=11k,open_start,3.93
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=11k,normal,7.354634e-05
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=11k,hot_block,3.93
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=11k,cold_block,3.93
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=11k,short_block,3.93
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=11k,open_block,3.93
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=11k,recovery,6.978933e-05
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=11k,q4_permit,0.2705029
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=11k,q4_hot,3.24
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=11k,q4_cold,3.24
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=11k,q4_short,3.24
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=11k,q4_open,3.24
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=11k,q4_absent,3.24
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=11k,unplugged,3.93
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=16k,por_v,0.02462139
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=16k,open_start,3.93
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=16k,normal,7.35465e-05
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=16k,hot_block,3.93
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=16k,cold_block,3.93
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=16k,short_block,3.93
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=16k,open_block,3.93
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=16k,recovery,6.979102e-05
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=16k,q4_permit,0.1909836
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=16k,q4_hot,3.24
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=16k,q4_cold,3.24
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=16k,q4_short,3.24
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=16k,q4_open,3.24
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=16k,q4_absent,3.24
+guard,rail=3.24 voff=0.03 cmin=1.3u sink=10u pullup=16k,unplugged,3.93
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=11k,por_v,0.08050645
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=11k,open_start,4.4
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=11k,normal,5.694721e-05
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=11k,hot_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=11k,cold_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=11k,short_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=11k,open_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=11k,recovery,5.677455e-05
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=11k,q4_permit,0.2753027
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=11k,q4_hot,3.3
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=11k,q4_cold,3.3
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=11k,q4_short,3.3
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=11k,q4_open,3.3
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=11k,q4_absent,3.3
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=11k,unplugged,4.4
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=16k,por_v,0.08050646
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=16k,open_start,4.4
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=16k,normal,5.694719e-05
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=16k,hot_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=16k,cold_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=16k,short_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=16k,open_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=16k,recovery,5.677443e-05
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=16k,q4_permit,0.1943556
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=16k,q4_hot,3.3
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=16k,q4_cold,3.3
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=16k,q4_short,3.3
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=16k,q4_open,3.3
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=16k,q4_absent,3.3
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=0 pullup=16k,unplugged,4.4
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=11k,por_v,0.08050645
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=11k,open_start,3.93
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=11k,normal,5.694684e-05
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=11k,hot_block,3.93
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=11k,cold_block,3.93
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=11k,short_block,3.93
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=11k,open_block,3.93
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=11k,recovery,5.677439e-05
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=11k,q4_permit,0.2753027
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=11k,q4_hot,3.3
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=11k,q4_cold,3.3
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=11k,q4_short,3.3
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=11k,q4_open,3.3
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=11k,q4_absent,3.3
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=11k,unplugged,3.93
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=16k,por_v,0.08050646
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=16k,open_start,3.93
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=16k,normal,5.694676e-05
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=16k,hot_block,3.93
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=16k,cold_block,3.93
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=16k,short_block,3.93
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=16k,open_block,3.93
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=16k,recovery,5.677431e-05
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=16k,q4_permit,0.1943556
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=16k,q4_hot,3.3
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=16k,q4_cold,3.3
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=16k,q4_short,3.3
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=16k,q4_open,3.3
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=16k,q4_absent,3.3
+guard,rail=3.3 voff=-0.03 cmin=0.4u sink=10u pullup=16k,unplugged,3.93
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=11k,por_v,0.02509949
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=11k,open_start,4.4
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=11k,normal,7.206342e-05
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=11k,hot_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=11k,cold_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=11k,short_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=11k,open_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=11k,recovery,6.841312e-05
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=11k,q4_permit,0.2754883
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=11k,q4_hot,3.3
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=11k,q4_cold,3.3
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=11k,q4_short,3.3
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=11k,q4_open,3.3
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=11k,q4_absent,3.3
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=11k,unplugged,4.4
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=16k,por_v,0.02509949
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=16k,open_start,4.4
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=16k,normal,7.206744e-05
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=16k,hot_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=16k,cold_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=16k,short_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=16k,open_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=16k,recovery,6.840761e-05
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=16k,q4_permit,0.1945016
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=16k,q4_hot,3.3
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=16k,q4_cold,3.3
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=16k,q4_short,3.3
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=16k,q4_open,3.3
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=16k,q4_absent,3.3
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=0 pullup=16k,unplugged,4.4
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=11k,por_v,0.02509949
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=11k,open_start,3.93
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=11k,normal,7.206213e-05
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=11k,hot_block,3.93
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=11k,cold_block,3.93
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=11k,short_block,3.93
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=11k,open_block,3.93
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=11k,recovery,6.841031e-05
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=11k,q4_permit,0.2754883
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=11k,q4_hot,3.3
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=11k,q4_cold,3.3
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=11k,q4_short,3.3
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=11k,q4_open,3.3
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=11k,q4_absent,3.3
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=11k,unplugged,3.93
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=16k,por_v,0.02509949
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=16k,open_start,3.93
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=16k,normal,7.206015e-05
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=16k,hot_block,3.93
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=16k,cold_block,3.93
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=16k,short_block,3.93
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=16k,open_block,3.93
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=16k,recovery,6.840746e-05
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=16k,q4_permit,0.1945015
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=16k,q4_hot,3.3
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=16k,q4_cold,3.3
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=16k,q4_short,3.3
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=16k,q4_open,3.3
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=16k,q4_absent,3.3
+guard,rail=3.3 voff=-0.03 cmin=1.3u sink=10u pullup=16k,unplugged,3.93
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=11k,por_v,0.08051051
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=11k,open_start,4.4
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=11k,normal,5.694675e-05
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=11k,hot_block,4.4
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=11k,cold_block,4.4
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=11k,short_block,4.4
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=11k,open_block,4.4
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=11k,recovery,5.67746e-05
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=11k,q4_permit,0.2753027
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=11k,q4_hot,3.3
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=11k,q4_cold,3.3
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=11k,q4_short,3.3
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=11k,q4_open,3.3
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=11k,q4_absent,3.3
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=11k,unplugged,4.4
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=16k,por_v,0.08051053
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=16k,open_start,4.4
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=16k,normal,5.694687e-05
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=16k,hot_block,4.4
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=16k,cold_block,4.4
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=16k,short_block,4.4
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=16k,open_block,4.4
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=16k,recovery,5.677456e-05
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=16k,q4_permit,0.1943556
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=16k,q4_hot,3.3
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=16k,q4_cold,3.3
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=16k,q4_short,3.3
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=16k,q4_open,3.3
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=16k,q4_absent,3.3
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=0 pullup=16k,unplugged,4.4
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=11k,por_v,0.08051051
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=11k,open_start,3.93
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=11k,normal,5.694655e-05
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=11k,hot_block,3.93
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=11k,cold_block,3.93
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=11k,short_block,3.93
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=11k,open_block,3.93
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=11k,recovery,5.677438e-05
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=11k,q4_permit,0.2753027
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=11k,q4_hot,3.3
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=11k,q4_cold,3.3
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=11k,q4_short,3.3
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=11k,q4_open,3.3
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=11k,q4_absent,3.3
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=11k,unplugged,3.93
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=16k,por_v,0.08051053
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=16k,open_start,3.93
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=16k,normal,5.694692e-05
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=16k,hot_block,3.93
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=16k,cold_block,3.93
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=16k,short_block,3.93
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=16k,open_block,3.93
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=16k,recovery,5.677423e-05
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=16k,q4_permit,0.1943556
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=16k,q4_hot,3.3
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=16k,q4_cold,3.3
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=16k,q4_short,3.3
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=16k,q4_open,3.3
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=16k,q4_absent,3.3
+guard,rail=3.3 voff=0.03 cmin=0.4u sink=10u pullup=16k,unplugged,3.93
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=11k,por_v,0.02510369
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=11k,open_start,4.4
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=11k,normal,7.206831e-05
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=11k,hot_block,4.4
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=11k,cold_block,4.4
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=11k,short_block,4.4
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=11k,open_block,4.4
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=11k,recovery,6.841123e-05
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=11k,q4_permit,0.2754884
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=11k,q4_hot,3.3
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=11k,q4_cold,3.3
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=11k,q4_short,3.3
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=11k,q4_open,3.3
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=11k,q4_absent,3.3
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=11k,unplugged,4.4
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=16k,por_v,0.02510369
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=16k,open_start,4.4
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=16k,normal,7.206169e-05
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=16k,hot_block,4.4
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=16k,cold_block,4.4
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=16k,short_block,4.4
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=16k,open_block,4.4
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=16k,recovery,6.8407e-05
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=16k,q4_permit,0.1945015
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=16k,q4_hot,3.3
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=16k,q4_cold,3.3
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=16k,q4_short,3.3
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=16k,q4_open,3.3
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=16k,q4_absent,3.3
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=0 pullup=16k,unplugged,4.4
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=11k,por_v,0.02510369
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=11k,open_start,3.93
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=11k,normal,7.206055e-05
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=11k,hot_block,3.93
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=11k,cold_block,3.93
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=11k,short_block,3.93
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=11k,open_block,3.93
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=11k,recovery,6.840884e-05
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=11k,q4_permit,0.2754883
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=11k,q4_hot,3.3
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=11k,q4_cold,3.3
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=11k,q4_short,3.3
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=11k,q4_open,3.3
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=11k,q4_absent,3.3
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=11k,unplugged,3.93
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=16k,por_v,0.02510369
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=16k,open_start,3.93
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=16k,normal,7.206764e-05
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=16k,hot_block,3.93
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=16k,cold_block,3.93
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=16k,short_block,3.93
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=16k,open_block,3.93
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=16k,recovery,6.841273e-05
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=16k,q4_permit,0.1945016
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=16k,q4_hot,3.3
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=16k,q4_cold,3.3
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=16k,q4_short,3.3
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=16k,q4_open,3.3
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=16k,q4_absent,3.3
+guard,rail=3.3 voff=0.03 cmin=1.3u sink=10u pullup=16k,unplugged,3.93
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=11k,por_v,0.08205468
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=11k,open_start,4.4
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=11k,normal,5.592079e-05
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=11k,hot_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=11k,cold_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=11k,short_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=11k,open_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=11k,recovery,5.575254e-05
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=11k,q4_permit,0.2802983
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=11k,q4_hot,3.36
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=11k,q4_cold,3.36
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=11k,q4_short,3.36
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=11k,q4_open,3.36
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=11k,q4_absent,3.36
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=11k,unplugged,4.4
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=16k,por_v,0.08205468
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=16k,open_start,4.4
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=16k,normal,5.592061e-05
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=16k,hot_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=16k,cold_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=16k,short_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=16k,open_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=16k,recovery,5.57524e-05
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=16k,q4_permit,0.1978816
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=16k,q4_hot,3.36
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=16k,q4_cold,3.36
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=16k,q4_short,3.36
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=16k,q4_open,3.36
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=16k,q4_absent,3.36
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=0 pullup=16k,unplugged,4.4
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=11k,por_v,0.08205468
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=11k,open_start,3.93
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=11k,normal,5.592022e-05
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=11k,hot_block,3.93
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=11k,cold_block,3.93
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=11k,short_block,3.93
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=11k,open_block,3.93
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=11k,recovery,5.575219e-05
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=11k,q4_permit,0.2802983
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=11k,q4_hot,3.36
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=11k,q4_cold,3.36
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=11k,q4_short,3.36
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=11k,q4_open,3.36
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=11k,q4_absent,3.36
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=11k,unplugged,3.93
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=16k,por_v,0.08205468
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=16k,open_start,3.93
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=16k,normal,5.592066e-05
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=16k,hot_block,3.93
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=16k,cold_block,3.93
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=16k,short_block,3.93
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=16k,open_block,3.93
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=16k,recovery,5.575213e-05
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=16k,q4_permit,0.1978816
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=16k,q4_hot,3.36
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=16k,q4_cold,3.36
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=16k,q4_short,3.36
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=16k,q4_open,3.36
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=16k,q4_absent,3.36
+guard,rail=3.36 voff=-0.03 cmin=0.4u sink=10u pullup=16k,unplugged,3.93
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=11k,por_v,0.02558274
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=11k,open_start,4.4
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=11k,normal,7.064817e-05
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=11k,hot_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=11k,cold_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=11k,short_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=11k,open_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=11k,recovery,6.709039e-05
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=11k,q4_permit,0.2804751
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=11k,q4_hot,3.36
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=11k,q4_cold,3.36
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=11k,q4_short,3.36
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=11k,q4_open,3.36
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=11k,q4_absent,3.36
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=11k,unplugged,4.4
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=16k,por_v,0.02558274
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=16k,open_start,4.4
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=16k,normal,7.064657e-05
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=16k,hot_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=16k,cold_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=16k,short_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=16k,open_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=16k,recovery,6.708799e-05
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=16k,q4_permit,0.1980206
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=16k,q4_hot,3.36
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=16k,q4_cold,3.36
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=16k,q4_short,3.36
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=16k,q4_open,3.36
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=16k,q4_absent,3.36
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=0 pullup=16k,unplugged,4.4
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=11k,por_v,0.02558274
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=11k,open_start,3.93
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=11k,normal,7.065036e-05
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=11k,hot_block,3.93
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=11k,cold_block,3.93
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=11k,short_block,3.93
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=11k,open_block,3.93
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=11k,recovery,6.709198e-05
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=11k,q4_permit,0.2804752
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=11k,q4_hot,3.36
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=11k,q4_cold,3.36
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=11k,q4_short,3.36
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=11k,q4_open,3.36
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=11k,q4_absent,3.36
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=11k,unplugged,3.93
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=16k,por_v,0.02558274
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=16k,open_start,3.93
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=16k,normal,7.065038e-05
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=16k,hot_block,3.93
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=16k,cold_block,3.93
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=16k,short_block,3.93
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=16k,open_block,3.93
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=16k,recovery,6.709077e-05
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=16k,q4_permit,0.1980206
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=16k,q4_hot,3.36
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=16k,q4_cold,3.36
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=16k,q4_short,3.36
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=16k,q4_open,3.36
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=16k,q4_absent,3.36
+guard,rail=3.36 voff=-0.03 cmin=1.3u sink=10u pullup=16k,unplugged,3.93
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=11k,por_v,0.08205874
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=11k,open_start,4.4
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=11k,normal,5.592078e-05
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=11k,hot_block,4.4
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=11k,cold_block,4.4
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=11k,short_block,4.4
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=11k,open_block,4.4
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=11k,recovery,5.575248e-05
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=11k,q4_permit,0.2802983
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=11k,q4_hot,3.36
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=11k,q4_cold,3.36
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=11k,q4_short,3.36
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=11k,q4_open,3.36
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=11k,q4_absent,3.36
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=11k,unplugged,4.4
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=16k,por_v,0.08205875
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=16k,open_start,4.4
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=16k,normal,5.592058e-05
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=16k,hot_block,4.4
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=16k,cold_block,4.4
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=16k,short_block,4.4
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=16k,open_block,4.4
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=16k,recovery,5.575237e-05
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=16k,q4_permit,0.1978816
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=16k,q4_hot,3.36
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=16k,q4_cold,3.36
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=16k,q4_short,3.36
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=16k,q4_open,3.36
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=16k,q4_absent,3.36
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=0 pullup=16k,unplugged,4.4
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=11k,por_v,0.08205874
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=11k,open_start,3.93
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=11k,normal,5.592057e-05
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=11k,hot_block,3.93
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=11k,cold_block,3.93
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=11k,short_block,3.93
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=11k,open_block,3.93
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=11k,recovery,5.575224e-05
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=11k,q4_permit,0.2802983
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=11k,q4_hot,3.36
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=11k,q4_cold,3.36
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=11k,q4_short,3.36
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=11k,q4_open,3.36
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=11k,q4_absent,3.36
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=11k,unplugged,3.93
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=16k,por_v,0.08205875
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=16k,open_start,3.93
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=16k,normal,5.592032e-05
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=16k,hot_block,3.93
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=16k,cold_block,3.93
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=16k,short_block,3.93
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=16k,open_block,3.93
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=16k,recovery,5.575234e-05
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=16k,q4_permit,0.1978816
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=16k,q4_hot,3.36
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=16k,q4_cold,3.36
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=16k,q4_short,3.36
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=16k,q4_open,3.36
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=16k,q4_absent,3.36
+guard,rail=3.36 voff=0.03 cmin=0.4u sink=10u pullup=16k,unplugged,3.93
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=11k,por_v,0.02558693
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=11k,open_start,4.4
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=11k,normal,7.065083e-05
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=11k,hot_block,4.4
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=11k,cold_block,4.4
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=11k,short_block,4.4
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=11k,open_block,4.4
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=11k,recovery,6.709112e-05
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=11k,q4_permit,0.2804752
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=11k,q4_hot,3.36
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=11k,q4_cold,3.36
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=11k,q4_short,3.36
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=11k,q4_open,3.36
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=11k,q4_absent,3.36
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=11k,unplugged,4.4
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=16k,por_v,0.02558693
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=16k,open_start,4.4
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=16k,normal,7.064801e-05
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=16k,hot_block,4.4
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=16k,cold_block,4.4
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=16k,short_block,4.4
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=16k,open_block,4.4
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=16k,recovery,6.709278e-05
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=16k,q4_permit,0.1980206
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=16k,q4_hot,3.36
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=16k,q4_cold,3.36
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=16k,q4_short,3.36
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=16k,q4_open,3.36
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=16k,q4_absent,3.36
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=0 pullup=16k,unplugged,4.4
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=11k,por_v,0.02558693
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=11k,open_start,3.93
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=11k,normal,7.064896e-05
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=11k,hot_block,3.93
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=11k,cold_block,3.93
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=11k,short_block,3.93
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=11k,open_block,3.93
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=11k,recovery,6.709226e-05
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=11k,q4_permit,0.2804752
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=11k,q4_hot,3.36
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=11k,q4_cold,3.36
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=11k,q4_short,3.36
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=11k,q4_open,3.36
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=11k,q4_absent,3.36
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=11k,unplugged,3.93
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=16k,por_v,0.02558693
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=16k,open_start,3.93
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=16k,normal,7.065137e-05
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=16k,hot_block,3.93
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=16k,cold_block,3.93
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=16k,short_block,3.93
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=16k,open_block,3.93
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=16k,recovery,6.70908e-05
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=16k,q4_permit,0.1980206
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=16k,q4_hot,3.36
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=16k,q4_cold,3.36
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=16k,q4_short,3.36
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=16k,q4_open,3.36
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=16k,q4_absent,3.36
+guard,rail=3.36 voff=0.03 cmin=1.3u sink=10u pullup=16k,unplugged,3.93
 cc,rp=56k rd=5049,sampled,0.4134942
 cc,rp=56k rd=5049,idle,5.423081e-06
 cc,rp=56k rd=5049,released,2.657986e-05

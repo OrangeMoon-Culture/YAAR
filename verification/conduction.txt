@@ -1,0 +1,15 @@
+Screen at 60 C. Foil 30 / 15 um, width -30 um, plating 18 um, ideal pads.
+Plane impedances excluded from this model. Single-point ground is a screening approximation.
+AK50 / 550 mA copper to U2 plus return stubs 28.43 mV
+  J2 return at 223 mA incl. 80 mOhm harness 18.88 mV before plane
+  USB 366 mA worst single-pad round trip 35.21 mV, U2 IN 4.605 V incl. 0.290 Ohm F1 and 4 mV planes
+  SYS / core stub drops 3.36 / 0.56 mV, ERM pair 4.59 mV, paper 1.37 mV
+  Switch node resistive drop at 1.9 A 12.84 mV, ignores inductance
+  RGB positive 12.38 mV, cathode 1.92 mV, sink margin 161.70 mV
+EF47 / 550 mA copper to U2 plus return stubs 27.26 mV
+  J2 return at 223 mA incl. 80 mOhm harness 18.88 mV before plane
+  USB 366 mA worst single-pad round trip 35.21 mV, U2 IN 4.605 V incl. 0.290 Ohm F1 and 4 mV planes
+  SYS / core stub drops 3.36 / 0.56 mV, ERM pair 4.61 mV, paper 1.89 mV
+  Switch node resistive drop at 1.9 A 12.84 mV, ignores inductance
+  RGB positive 15.04 mV, cathode 2.59 mV, sink margin 158.37 mV
+PASS 122 voltage taps. Require bench verification with actual harness and PTC temperature.

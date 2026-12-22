@@ -191,7 +191,7 @@ if __name__ == "__main__":
     ap.add_argument("--keys", type=Path)
     ap.add_argument("--only", choices=["app", "boot"])
     ap.add_argument("--jobs", default="8")
-    ap.add_argument("--version", default="1.0.0")
+    ap.add_argument("--version", default=(FW / "release.txt").read_text("ascii").strip())
     ap.add_argument("boards", nargs="*")
     args = ap.parse_args()
     if bool(args.keys) == args.dev:

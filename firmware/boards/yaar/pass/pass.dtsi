@@ -15,6 +15,7 @@
         key-r-gpios = <&gpio1 11 GPIO_ACTIVE_LOW>;
         motion-gpios = <&gpio1 10 GPIO_ACTIVE_HIGH>;
         usb-high-gpios = <&gpio1 13 GPIO_ACTIVE_HIGH>;
+        pack-ok-gpios = <&gpio0 22 GPIO_ACTIVE_LOW>;
         pg-gpios = <&gpio0 29 GPIO_ACTIVE_LOW>;
         charging-gpios = <&gpio1 9 GPIO_ACTIVE_LOW>;
         led-blue-gpios = <&gpio0 31 GPIO_ACTIVE_LOW>;
@@ -74,7 +75,10 @@
 
 &pinctrl {
     bus_on: bus_on {
-        group1 { psels = <NRF_PSEL(TWIM_SDA,0,26)>, <NRF_PSEL(TWIM_SCL,0,6)>; };
+        group1 {
+            psels = <NRF_PSEL(TWIM_SDA,0,26)>, <NRF_PSEL(TWIM_SCL,0,6)>;
+            nordic,drive-mode = <NRF_DRIVE_H0D1>;
+        };
     };
     bus_off: bus_off {
         group1 { psels = <NRF_PSEL(TWIM_SDA,0,26)>, <NRF_PSEL(TWIM_SCL,0,6)>; low-power-enable; };

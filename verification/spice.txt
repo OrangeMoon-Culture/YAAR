@@ -1,19 +1,25 @@
 ngspice -b | circuit-level sensitivity screens, not vendor transistor models
-PASS guard x 24
+PASS guard x 48
 PASS cc x 9
 PASS motor_comparison x 12
 PASS load x 72
 PASS switching x 54
 PASS startup x 48
 PASS startup_overload_control x 48
-guard por_v                      0.024647 .. 0.0824139
+guard por_v                      0.0246157 .. 0.0820587
 guard open_start                 3.93 .. 4.4
-guard normal                     5.46192e-05 .. 7.16114e-05
+guard normal                     5.59202e-05 .. 7.35524e-05
 guard hot_block                  3.93 .. 4.4
 guard cold_block                 3.93 .. 4.4
 guard short_block                3.93 .. 4.4
 guard open_block                 3.93 .. 4.4
-guard recovery                   5.44564e-05 .. 6.79828e-05
+guard recovery                   5.57521e-05 .. 6.97943e-05
+guard q4_permit                  0.19083 .. 0.280475
+guard q4_hot                     3.24 .. 3.36
+guard q4_cold                    3.24 .. 3.36
+guard q4_short                   3.24 .. 3.36
+guard q4_open                    3.24 .. 3.36
+guard q4_absent                  3.24 .. 3.36
 guard unplugged                  3.93 .. 4.4
 cc sampled                       0.413494 .. 1.6998
 cc idle                          5.42308e-06 .. 2.15841e-05

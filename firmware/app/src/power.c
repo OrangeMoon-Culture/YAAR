@@ -4,8 +4,9 @@
 #include <zephyr/pm/device_runtime.h>
 
 static const struct device *const saadc=DEVICE_DT_GET(DT_NODELABEL(adc));
-static const struct gpio_dt_spec pg=PIN(pg),charging=PIN(charging);
+static const struct gpio_dt_spec pg=PIN(pg),charging=PIN(charging),pack_ok=PIN(pack_ok);
 static struct y_cc cable;
+static struct y_pack pack;
 static uint32_t bat_at,cc_at;
 static bool calibrated,adc_ready,measured;
 
@@ -30,34 +31,39 @@ static int read_mv(unsigned slot){
  return y_adc_mv(data>0?(unsigned)data:0,slot==0);
 }
 int power_init(void){
- if(!gpio_is_ready_dt(&pg)||!gpio_is_ready_dt(&charging)||gpio_pin_configure_dt(&pg,GPIO_INPUT)
+ if(!gpio_is_ready_dt(&pack_ok)||gpio_pin_configure_dt(&pack_ok,GPIO_INPUT|GPIO_PULL_UP)
+    ||!gpio_is_ready_dt(&pg)||!gpio_is_ready_dt(&charging)||gpio_pin_configure_dt(&pg,GPIO_INPUT)
     ||gpio_pin_configure_dt(&charging,GPIO_INPUT)||!device_is_ready(saadc))return -ENODEV;
  if(channel(0,NRF_SAADC_AIN0)||channel(1,NRF_SAADC_AIN1)||channel(4,NRF_SAADC_AIN4))return -EIO;
  adc_ready=true;
  /* Over six RC time constants at the 1M/470k/100n divider. */
- k_msleep(220);
+ k_msleep(270);
  power_poll();
  return measured?0:-EIO;
 }
 void power_poll(void){
  uint32_t now=k_uptime_get_32();
- bool usb=gpio_pin_get_dt(&pg)>0;
+ int pg_read=gpio_pin_get_dt(&pg),contact=gpio_pin_get_dt(&pack_ok);
+ bool usb=pg_read>0;
+ if(pg_read<0||contact<0)badge.faults|=YF_GUARD;
  bool heavy=pass.alert||pass.tone||pass.locating||pass.cfg.mode==EP_SYNC||pass.cfg.mode==EP_TEAM;
  uint32_t period=usb||pass.connected||pass.low||heavy?1000:15000;
  if(pass.asleep&&!usb)period=30000;
- if(!measured||usb!=pass.usb||now-bat_at>=period){
-  int mv=read_mv(0);
-  if(mv<0||mv>4500){
-   measured=false;badge.faults|=YF_ADC;
-   ep_battery(&pass,0,false);
-  }else{
-   ep_battery(&pass,(unsigned)mv,usb);
-   measured=true;
-  }
+ if(usb&&!pack.on)period=250;
+ bool fresh=!measured||usb!=pass.usb||now-bat_at>=period;
+ int mv=pass.battery;
+ if(fresh){
+  mv=read_mv(0);
+  measured=mv>=0&&mv<=4500;
+  if(!measured){badge.faults|=YF_ADC;mv=0;}
   bat_at=now;
  }
+ bool old=pack.on;
+ bool ready=y_pack_step(&pack,now,usb,contact>0,(unsigned)mv,fresh&&measured);
+ if(fresh||old!=ready||pg_read<0||!measured)
+  ep_supply(&pass,pg_read>=0?(unsigned)mv:0,usb,ready);
  badge.charging=usb&&gpio_pin_get_dt(&charging)>0;
- if(!usb||!measured||pass.battery<2400||pass.battery>4280){
+ if(!ready){
   y_cc_step(&cable,now,false,0,0);
   badge.usb_high=guard_charge(false,0);return;
  }

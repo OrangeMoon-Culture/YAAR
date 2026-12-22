@@ -214,7 +214,7 @@ export function preflight(d) {
       2
     )
   if (!s.bound) return tasks
-  const enough = s.mv >= 3650 && !s.low && s.mv <= 4300
+  const enough = s.mv >= 3650 && !s.low && s.mv <= 4280
   add(
     enough,
     'battery',
@@ -227,7 +227,7 @@ export function preflight(d) {
           ? '等待读数'
           : s.mv < 3650
             ? '建议出门前补电'
-            : s.mv > 4300
+            : s.mv > 4280
               ? '电压超出预期'
               : '当前 ' + (s.mv / 1000).toFixed(2) + ' V',
     'diagnose',

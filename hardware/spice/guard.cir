@@ -1,7 +1,7 @@
 YAAR charge inhibit, explicit NTC2 divider, startup and thermal faults
 * VDD ramp 1.15 ms. Worst 450 us before comparator outputs are valid.
 * Switches represent TPS3700 open drains. Gate model tests early onset on Q2.
-.param rail=3.3 voff=0 cmin=0.4u sink=10u
+.param rail=3.3 voff=0 cmin=0.4u sink=10u pullup=11k
 Vsys sys 0 4.4
 Vbias vin 0 DC 0 PWL(0 0 1.15m {rail})
 Vready ready 0 DC 0 PWL(0 0 1.599m 0 1.6m 1)
@@ -33,6 +33,14 @@ R21 sys ce 47k
 * CE input sink sensitivity, upper IIH at 1.4 V.
 Binput ce 0 I={sink}*min(1,V(ce)/1.4)
 Cstray ce 0 40p
+* Separate logic-domain monitor. Include leakage sink on the T_OK node.
+M4 therm gate 0 0 monitor
+.model monitor NMOS(Level=1 VTO=1.45 KP=0.8 RS=.05 RD=.05)
+R41 vin therm 47k
+R43 gpio therm 1k
+Rinternal vin gpio {pullup}
+Cgpio gpio 0 40p
+Bleak gate 0 I=.8u*min(1,V(gate)/.25)
 .option method=gear reltol=1e-5
 .tran 50u 1.55
 .meas tran por_v MAX v(gate) FROM=0 TO=1.60m
@@ -43,5 +51,11 @@ Cstray ce 0 40p
 .meas tran short_block MIN v(ce) FROM=822m TO=869m
 .meas tran open_block MIN v(ce) FROM=1.092 TO=1.119
 .meas tran recovery MAX v(ce) FROM=1.53 TO=1.549
+.meas tran q4_permit MAX v(gpio) FROM=200m TO=259m
+.meas tran q4_hot MIN v(gpio) FROM=262m TO=329m
+.meas tran q4_cold MIN v(gpio) FROM=552m TO=599m
+.meas tran q4_short MIN v(gpio) FROM=822m TO=869m
+.meas tran q4_open MIN v(gpio) FROM=1.092 TO=1.119
+.meas tran q4_absent MIN v(gpio) FROM=1.30 TO=1.319
 .meas tran unplugged MIN v(ce) FROM=1.30 TO=1.319
 .end

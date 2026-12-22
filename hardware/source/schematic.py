@@ -50,6 +50,11 @@ def layout():
     small('C13 C14 C15 R16 R17 D13 J4',399,219,9.2)
     area(311,257,30,'10    State indicators','Active low   /   blue, green, amber, charge')
     small('R35 R36 R37 R38 D17 D18 D19 D20',330,270,10,4,36)
+    boxes.append((11,290,296,29,'11    Power & time','I²C 0x36    /   RTC 0x51    /   battery window sense only'))
+    put('U10',41,308)
+    put('U11',101,308)
+    put('Q4',164,308)
+    small('C29 C30 TP15 R41 R42 R43',211,304,10,3,38)
     return boxes,pos
 
 def g(x,y):return xy(x*1.27,y*1.27)
@@ -59,7 +64,7 @@ def fx(size=1,hide=False,just='',bold=False):
 def prop(k,v,x,y,size=1,hidden=True):
     return f'(property {q(k)} {q(v)} (at {g(x,y)} 0) {fx(size,hidden)})'
 def libname(c):
-    return (c.value if c.ref[0]=='Q' or c.ref in ['U1','U2','U4','U5','U6','U7','U9'] else
+    return (c.value if c.ref[0]=='Q' or c.ref in ['U1','U2','U4','U5','U6','U7','U9','U10','U11'] else
             c.ref if c.ref[0]=='F' else c.pkg)
 def line(points,width=.24):
     return '(polyline (pts '+''.join(f'(xy {g(*p)})' for p in points)+f') (stroke (width {width}) (type default)) (fill (type none)))'
@@ -150,13 +155,13 @@ def schematic(model):
         *[make_symbol(s,'') for s in symbols.values()],')']))
     lines=['(kicad_sch (version 20250114) (generator "eeschema") (generator_version "9.0")',
            f'(uuid "{uid(model,"sch")}") (paper "A2")',
-           f'(title_block (title "YAAR / {model}     •     Personal encounter badge") (rev "A") (company "OrangeMoon Culture")',
+           f'(title_block (title "YAAR / {model}     •     Personal encounter badge") (rev "B") (company "OrangeMoon Culture")',
            '(comment 1 "Prototype   /   bench qualification required") (comment 2 "All values nominal unless marked"))',
            '(lib_symbols',*[make_symbol(s,'YAAR:') for s in symbols.values()],')']
     def caption(x,y,t,h=1.4,bold=False):
         lines.append(f'(text {q(t)} (exclude_from_sim no)(at {g(x,y)} 0) {fx(h,False,"left",bold)} (uuid "{uid(model,"text",x,y)}"))')
     caption(11,14,'YAAR   /   '+model,4.2,True)
-    caption(62,14,'PERSONAL   ENCOUNTER   BADGE       •       MAINBOARD      REV A',2.2)
+    caption(62,14,'PERSONAL   ENCOUNTER   BADGE       •       MAINBOARD      REV B',2.2)
     caption(311,14,'RADIO        /        POWER        /        OPTICAL & HAPTIC OUTPUT',1.75)
     for x,y,w,h,name,notes in boxes:
         for j,pt in enumerate([[(x,y),(x+w,y),(x+w,y+h),(x,y+h),(x,y)],[(x,y+8),(x+w,y+8)]]):
@@ -164,11 +169,7 @@ def schematic(model):
                          f'(stroke (width {".38" if j==0 else ".16"}) (type default)(color 65 114 128 1)) (fill (type none)) (uuid "{uid(model,name,j)}"))')
         caption(x+3,y+4,name,1.94,True)
         caption(x+66,y+4,notes,1.28)
-    caption(11,294,'ASSEMBLY      /      Read wiring table before attaching any cable',1.8,True)
-    caption(11,300,'J2     1  PACK+     2  NTC1 to PACK−     3  NTC2 to PACK−     4  PACK−     •     Protected cell with two independent 10 kΩ thermistors.',1.5)
-    caption(11,305,'J3     1  3V3     2  GND     3  DIN     4  CLK     5  CS     6  DC     7  RST     8  BUSY     •     Use the regulated SPI module. Never attach a bare panel.',1.5)
-    caption(11,310,'TP1–5     Vref   /   SWDIO   /   GND   /   SWDCLK   /   nRESET          J4     1  motor positive     2  motor negative.     F = back   /   B = light guide.',1.5)
-    caption(11,315,'Symbols use numbered lands. Combined USB-C lands are named for both contacts. See pins.csv for the explicit correspondence.',1.5)
+    caption(166,294,'J2    PACK+  /  NTC1  /  NTC2  /  PACK−     •     Two 10 kΩ thermistors     •     See pins.csv before wiring',1.28,True)
     for ref,c in cs.items():lines.append(make_instance(c,model,*pos[ref]))
     lines+=['(sheet_instances (path "/" (page "1")))',')']
     write(project(model)/(model+'.kicad_sch'),'\n'.join(lines))

@@ -86,7 +86,7 @@ int main(void){
   ep_tick(&pass,k_uptime_get_32());
   ep_render(&pass,&output);
   io_render(&output);
-  if(!confirmed&&pass.now-started>=12000&&pass.battery>=3500){
+  if(!confirmed&&pass.now-started>=12000&&ep_high_load(&pass)){
    if(pass.io_fault||badge.faults&(YF_GUARD|YF_ADC|YF_STORE|YF_RADIO|YF_KEY|YF_OTA)
       ||boot_write_img_confirmed())faults();
    confirmed=true;

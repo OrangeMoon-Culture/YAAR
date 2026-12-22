@@ -23,7 +23,7 @@ def pin_type(part,p):
     n=int(p.number)
     if r=='U1':
         if n in (5,19,21,23,24):return 'power_in'
-        if n in (1,2,3,4,7,8,17,22,39,40):return 'input'
+        if n in (1,2,3,4,7,8,17,22,34,39,40):return 'input'
         if n in (6,9,10,15,16,18,20,28,30,32,33,35):return 'output'
         return 'bidirectional'
     types={
@@ -31,13 +31,14 @@ def pin_type(part,p):
       'U3':'v v i n w','U8':'v v i n w',
       'U5':'d v i i v d','U6':'i i i b n v p v v v o o',
       'U7':'v v i n p w','U9':'i i v v p w',
+      'U10':'p p v v d i i b v','U11':'p b d i v v o i',
       'U4':' '.join(['d']*30+['n']*6)+' v i i v b i i p p v v'}
     if r in types:
         t=types[r].split()[n-1]
         return dict(i='input',o='output',d='open_collector',b='bidirectional',
                     p='passive',n='no_connect',v='power_in',w='power_out')[t]
     if r=='J2' and n in (1,4):return 'power_out'
-    if r=='F1' and n==2:return 'power_out'
+    if r in ('F1','F2') and n==2:return 'power_out'
     return 'passive'
 
 def refbase(ref):return re.search('^[A-Z]+',ref)[0]
@@ -79,7 +80,7 @@ def components(model):
         for ref in sorted(d,key=natural):
             c=d[ref]
             n=next(p for p in c.absolute() if p.number=='1')
-            out.writerow([ref,c.part,c.pkg,c.x,c.y,'B' if c.side else 'F',c.rot,n.x,n.y,c.note])
+            out.writerow([ref,c.part,c.pkg,num(c.x),num(c.y),'B' if c.side else 'F',c.rot,num(n.x),num(n.y),c.note])
             g[c.part,c.value,c.pkg].append(ref)
     with (dest/'BOM.csv').open('w',encoding='utf-8-sig',newline='') as f:
         out=csv.writer(f,lineterminator='\n')

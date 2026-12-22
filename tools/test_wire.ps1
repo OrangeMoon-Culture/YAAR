@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$FirmwareVersion='1.0.0')
+param([string]$FirmwareVersion=(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../firmware/release.txt') -Raw).Trim())
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Push-Location $root

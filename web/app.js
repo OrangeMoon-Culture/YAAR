@@ -495,7 +495,8 @@ async function update() {
   if (!v) return toast('本站暂未发布这款设备的升级包')
   if (v === state.version) return toast('已是本站当前版本 ' + v)
   if (state.count) throw new Error('请先同步挂件中的记录，再开始升级')
-  if (state.mv < 3750 && (!state.usb || state.mv < 3500)) throw new Error('请先充电，电压不足')
+  if (state.low || state.mv > 4280 || state.mv < (state.usb ? 3650 : 3750))
+    throw new Error('请检查电池和温控，电源条件暂不满足升级要求')
   const { image, manifest } = await api('firmware', { model: s.model })
   const raw = unb64(image)
   await verifyImage(s.model, state.version, manifest, raw)
@@ -568,7 +569,13 @@ async function simulate(action, ds) {
   if (action === 'sim-power') {
     if (b.state().connected) throw new Error('请先断开虚拟连接')
     l.usb = !l.usb
-    b.power(0, b.state().mv, l.usb)
+    l.thermal = true
+    b.power(0, b.state().mv, l.usb, l.thermal)
+  }
+  if (action === 'sim-interlock' && l.usb) {
+    l.thermal = !l.thermal
+    b.power(0, b.state().mv, true, l.thermal)
+    l.log(l.thermal ? '温控恢复，重新确认电压' : '温控未放行，暂停大负载')
   }
   if (['sim-reset', 'sim-reboot'].includes(action)) {
     const restart = (resume) => {
@@ -996,7 +1003,7 @@ document.addEventListener('input', (ev) => {
       return
     }
     el.nextElementSibling.textContent = el.value + ' mV'
-    for (let i = 0; i < 3; i++) d.lab.b.power(0, +el.value, d.lab.usb)
+    for (let i = 0; i < 3; i++) d.lab.b.power(0, +el.value, d.lab.usb, d.lab.thermal)
     d.lab.advance(0)
     paintLab(d.lab)
   }

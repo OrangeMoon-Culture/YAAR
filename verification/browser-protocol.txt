@@ -1,5 +1,5 @@
-Node v24.11.1 / WASM 6f88f24c074b7275fb3563ecfe7cbfb01b8505e626308c15ef3e33b21897cbb8
-Firmware 1.0.0
+Node v24.11.1 / WASM ce6a082d5b2726904b7e4d6dc008df9886bdcdca73fed793c02278b415a6e25a
+Firmware 1.0.1
 ok 1 - wire primitives and ownership QR match the factory encoding
 ok 2 - AK50 · handshake, applied on close, durable configuration, 20-byte transport
 ok 3 - AK50 · two-way intent, per-peer deduplication, bad receipt, reset, durable clear
@@ -8,19 +8,20 @@ ok 5 - EF47 · two-way intent, per-peer deduplication, bad receipt, reset, durab
 ok 6 - three similar-strength participants veto the touch, ordinary encounters remain
 ok 7 - team-only relay carries a signal across two intermediaries, expires and warns on separation
 ok 8 - pause, inactivity, wake by USB, bookmark, timer and lighthouse
-ok 9 - cancelled card write keeps old image, display needs panel enabled, release rotates unit
-ok 10 - Web Bluetooth API adapter handles busy responses, DataView offsets and disconnect
-ok 11 - reply corruption closes a session before a destructive action can follow
-ok 12 - AK50 · actual signed image preflight and wrong target, downgrade, damage rejection
-ok 13 - EF47 · actual signed image preflight and wrong target, downgrade, damage rejection
-ok 14 - offline backup, altered metadata, stale receipts and retry with expanded journal
-ok 15 - write failure leaves the device journal alone
-ok 16 - display frame is exactly 200×200, MSB first, white=1, transparent=white
-ok 17 - day review respects date, bookmarks, time gaps and poster minimisation
-ok 18 - bench presets: crowded approach then separate third badge, three hops and isolated guard
-ok 19 - import PC and browser backups, strip unknown fields, reject wrong receipt
-ok 20 - Both models mirror the front-view assembly coordinates into the acrylic view
-# tests 20
-# pass 20
+ok 9 - USB load interlock qualifies over time and drops immediately when the thermal input opens
+ok 10 - cancelled card write keeps old image, display needs panel enabled, release rotates unit
+ok 11 - Web Bluetooth API adapter handles busy responses, DataView offsets and disconnect
+ok 12 - reply corruption closes a session before a destructive action can follow
+ok 13 - AK50 · actual signed image preflight and wrong target, downgrade, damage rejection
+ok 14 - EF47 · actual signed image preflight and wrong target, downgrade, damage rejection
+ok 15 - offline backup, altered metadata, stale receipts and retry with expanded journal
+ok 16 - write failure leaves the device journal alone
+ok 17 - display frame is exactly 200×200, MSB first, white=1, transparent=white
+ok 18 - day review respects date, bookmarks, time gaps and poster minimisation
+ok 19 - bench presets: crowded approach then separate third badge, three hops and isolated guard
+ok 20 - import PC and browser backups, strip unknown fields, reject wrong receipt
+ok 21 - Both models mirror the front-view assembly coordinates into the acrylic view
+# tests 21
+# pass 21
 # fail 0
 # skipped 0

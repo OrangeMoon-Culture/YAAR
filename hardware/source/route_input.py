@@ -2,6 +2,7 @@
 from parts import BOARDS, ROOT, component_map, mounts
 from cad import write,project,num,xy
 from collections import Counter
+from topology import check as preflight
 import sys
 
 def create(model):
@@ -27,6 +28,29 @@ def create(model):
             p,n=ref.split('.')
             assert any(v.number==n and v.net for v in d[p].pads),ref
             routed.add(ref)
+    # TDFN. Join EP from the south without in-pad vias. Route the battery
+    # sense pin to its own local bypass, not through the LED boost supply.
+    origin=d['U10'].x,d['U10'].y
+    run('GND',.25,[(0,0),(0,1.4)])
+    via('GND',(0,1.4))
+    run('GND',.2,[(-1,.7),(0,.7)])
+    run('GND',.2,[(0,.3),(1,.3)])
+    run('BAT',.20,[(-1,-.3),(-1,.3),(-2.4,.3)])
+    done('U10.9 U10.4 U10.6 U10.2 U10.3 C29.1')
+    # Wide unswitched path. Sense branches at the fuse rather than the charger.
+    origin=0,h
+    run('BAT',.22,[(9.5,-29.4),(10.4,-29.4),(11.4,-28.4),(12.4,-28.4)])
+    run('BAT',.5,[(9.5,-29.4),(9.5,-27.6),(11.9,-25.2),(m-9.6,-25.2),
+                  (m-9.6,-16.5),(m-8.3,-15.2),(m-5.5,-15.2)])
+    done('F2.2')
+    origin=d['U11'].x,d['U11'].y
+    run('GND',.25,[(-.7,1.4),(.7,1.4)])
+    run('GND',.2,[(0,1.4),(0,2.2)])
+    via('GND',(0,2.2))
+    run('+3V3',.25,[(.7,.5),(2.1,.5)])
+    run('+3V3',.25,[(2.1,.5),(2.1,-.7)])
+    via('+3V3',(2.1,-.7))
+    done('U11.4 U11.5 U11.6 C30.1')
     # Booster. The middle section of SW escapes between pads 3 and 4.
     origin=d['U9'].x,d['U9'].y
     run('SW',.28,[(.8,0),(0,0),(0,.9)])
@@ -137,6 +161,7 @@ def create(model):
     run('SCL',.15,[(7.6,28.5),(12.0,28.5),(17.3,33.8),(17.3,yt-1.1),(m-1.3,yt-1.1),(m-.2,yt)],2)
     run('SDA',.15,[(8.,30.8),(11.5,30.8),(16.3,35.6),(16.3,yt+1.5),(m-.6,yt+1.5),(m+.9,yt)],2)
     # Cores in the adjacent layers are not used as nets to route between IC pins.
+    preflight(model,fixed,routed)
     base.extend(fixed)
     count=Counter()
     for c in d.values():

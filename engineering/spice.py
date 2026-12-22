@@ -60,7 +60,17 @@ def measurement(spec):
 def compare_model():
     parts = component_map("AK50")
     for model, values in {
-        "guard": {21: "47k", 25: "10k", 26: "100k", 27: "20k", 28: "28k", 29: "100k", 30: "1M"},
+        "guard": {
+            21: "47k",
+            25: "10k",
+            26: "100k",
+            27: "20k",
+            28: "28k",
+            29: "100k",
+            30: "1M",
+            41: "47k",
+            43: "1k",
+        },
         "cc": {31: "5k1", 32: "5k1", 33: "47k", 34: "47k"},
         "switching": {39: "100k", 40: "698k"},
     }.items():
@@ -99,8 +109,10 @@ def main():
     def add(m, **cfg):
         jobs.append((len(jobs), m, cfg))
 
-    for r, g, k, s in product([3.24, 3.30, 3.36], [-0.030, 0.03], [0, 1], ["0", "10u"]):
-        add("guard", rail=r, voff=g, cmin=cap(23, k), sink=s)
+    for r, g, k, s, pu in product(
+        [3.24, 3.30, 3.36], [-0.030, 0.03], [0, 1], ["0", "10u"], ["11k", "16k"]
+    ):
+        add("guard", rail=r, voff=g, cmin=cap(23, k), sink=s, pullup=pu)
     for rp, rd in product(["56k", "22k", "10k"], [5049, 5100, 5151]):
         add("cc", rp=rp, rd=rd)
     for rg, cb in product([330, 1000, 3300, 4700, 6800, 10000], ["100n", "10n"]):
@@ -170,6 +182,12 @@ def main():
                         ]
                     )
                     > 1.4,
+                    (m, c, v),
+                )
+                check(v["q4_permit"] < 0.30 * c["rail"], (m, c, v))
+                check(
+                    min(v["q4_" + x] for x in ("hot", "cold", "short", "open", "absent"))
+                    > 0.70 * c["rail"],
                     (m, c, v),
                 )
             if m == "cc":

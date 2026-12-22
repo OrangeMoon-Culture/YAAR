@@ -10,6 +10,10 @@ from station.httpd import Server
 from station.store import initialize
 
 
+VERSION = Path("firmware/release.txt").read_text("ascii").strip()
+IMAGES = Path(".work/images") / VERSION
+
+
 class Browser:
     def __init__(self, port):
         self.port = port
@@ -120,12 +124,12 @@ class TestHTTP(unittest.TestCase):
         self.assertEqual(len(two["timeline"]["items"]), 1)
 
     @unittest.skipUnless(
-        Path(".work/images/1.0.0/AK50/manifest.json").exists() and os.name == "nt", "Local build bundle"
+        (IMAGES / "AK50/manifest.json").exists() and os.name == "nt", "Local build bundle"
     )
     def test_published_images(self):
         self.stop_server()
-        self.start(updates=Path(".work/images/1.0.0"))
-        self.assertEqual(self.c.send("/api/version")["firmware"], {"AK50": "1.0.0", "EF47": "1.0.0"})
+        self.start(updates=IMAGES)
+        self.assertEqual(self.c.send("/api/version")["firmware"], {"AK50": VERSION, "EF47": VERSION})
         self.c.send("firmware", {"model": "AK50"}, 401)
         self.register()
         fw = self.c.send("firmware", {"model": "EF47"})

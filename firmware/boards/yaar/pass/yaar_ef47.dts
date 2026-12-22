@@ -1,6 +1,6 @@
 /dts-v1/;
 #include "pass.dtsi"
 / {
-    model = "YAAR EF47 Rev A";
+    model = "YAAR EF47 Rev B";
     compatible = "yaar,ef47";
 };

@@ -178,12 +178,21 @@ void ep_press(struct ep *s,unsigned b){
   if(m==EP_TEAM)ep_send(s,EP_WAIT);else ep_timer(s,s->timer_on?0:s->cfg.timer_min);
  }
 }
+bool ep_high_load(const struct ep *s){
+ return !s->restricted&&!s->asleep&&!s->low&&s->battery>3520&&s->battery<=4280;
+}
 void ep_battery(struct ep *s,unsigned mv,bool usb){
+ /* A simple voltage/plug reading cannot establish an attached pack. */
+ ep_supply(s,mv,usb,!usb);
+}
+void ep_supply(struct ep *s,unsigned mv,bool usb,bool pack_qualified){
  s->usb=usb;
- if(mv>4600)return;
+ if(mv>4600)mv=0;
  s->battery=(uint16_t)mv;
- if(usb){s->low=false;s->asleep=false;s->low_count=0;return;}
- if(mv<=3520)s->low=true;else if(mv>=3650)s->low=false;
+ s->restricted=(usb&&!pack_qualified)||mv>4280||mv<2400;
+ if(mv<=3520||s->restricted)s->low=true;else if(mv>=3650)s->low=false;
+ if(s->low){s->tone=false;s->forwarding=false;}
+ if(usb){s->asleep=false;s->low_count=0;return;}
  if(mv<=3380){if(s->low_count<3)++s->low_count;}else s->low_count=0;
  if(s->low_count>=3||mv<3160){s->asleep=true;reset_transient(s);}
 }
