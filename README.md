@@ -22,6 +22,7 @@ python -m station serve --demo --port 8724 --open
 - [AK50 与 EF47 的 KiCad 工程](hardware/README.md) 和 [电路核算](docs/02-电路依据与验证边界.md)
 - [两种尺寸的打样包、原理图和原尺寸纸样](hardware/prototype/README.md) 与 [光绘连通复核](verification/cam.txt)
 - [接线、钢网与物料方向](docs/06-贴装复核与接线.md) 和 [C1 装配复核](verification/assembly.txt)
+- [FA1 两套结构与 STEP、STL、DXF](mechanical/README.md)、[装配卡](mechanical/assembly.md)和[运动及间隙复核](verification/enclosure.txt)
 - [板上固件、签名和烧录包生成](firmware/README.md) 与 [MCUboot 验证](verification/boot.txt)
 - [共用状态机与帧处理](firmware/core/echo.c) 和 [灯效](firmware/core/lights.c)
 - [控制协议和电脑端离线备份](docs/03-设备协议与本地备份.md) 与 [传输和重试测试](verification/link.txt)

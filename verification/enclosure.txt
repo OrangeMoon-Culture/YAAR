@@ -1,0 +1,60 @@
+YAAR / FA1 / C1     CAD interference and fabrication file review    mm
+Nominal geometry with simplified parts. Does not qualify retention, vibration, bending, wear, RF or cell safety.
+
+AK50-FA1
+PASS 168 non-cosmetic items incl. all 120 placed parts, 14028 pairs, 209 narrow-phase checks, zero positive volume interference
+SIZE maximum assembled extents 62.32 x 117.80 x 32.46 mm incl. controls / screw heads
+VOLUME nominal PA12 solids 58.03 cm^3 before tapping
+PASS 125 sampled motions: two 90 deg cams, 6 deg tilt and 3.5 withdrawal, both plungers; USB overmould 14.2 x 7.30 gap 0.40
+PASS PackHarness: path 41.164, radius 1.10, sampled min bend 3.900, gap >= 0.500 (PCB)
+PASS ScreenHarness: path 31.088, radius 1.35, sampled min bend 4.286, gap >= 0.180 (PCB)
+PASS MotorLeads: path 31.412, radius 0.68, sampled min bend 3.938, gap >= 0.671 (PCB)
+PASS PackHarness / ScreenHarness gap >= 26.433 between envelopes
+PASS PackHarness / MotorLeads gap >= 31.223 between envelopes
+PASS ScreenHarness / MotorLeads gap >= 0.455 between envelopes
+PASS pack max in service incl. PCM/insulation/NTCs 45 x 27 x 6.20, adhesive 0.25, lid reserve 1.30; additional 0.50 radial + 1.00 vertical gauge passes
+PASS antenna-side 26 x 8 secondary keep-out, optical window gauge 28.8, L1/PH gap 6.314, motor/EPD gap 0.571
+PASS insert, spacer and backing load path, sample stack play 0.25, 14 optical apertures to diffuser
+PASS rejected 8 deliberately wrong assemblies: thick pass, oversize pack, shifted cap, unseated plunger, shifted display, oversize plug, compound through arm, blocked viewing area
+PASS folded 16 x 1.15 strap gauge; negative control caught a loose loop in the cover path
+PASS staged assembly, motor parked at (17.9,44) bottom 7.15; caught motor placed before carrier; J3/J2 body stroke 3.5; driver diameter 3.0; 9271 narrow-phase steps at <=0.25 pitch
+PASS screen preposition 6.0 toward strap, lift 0.0, insert then seat; max extra sampled trunk length 0.000, min bend 4.286
+PASS 16 package entries, PCB, source and payload hashes verified; archive SHA256 b8c1dc7268f655a83f62f41617eb790f0963ee01509074325d3693d28833c168
+PASS STEP reload 168 named objects, maximum bounding error 0.000000 mm, relative volume deviation 0.0000000
+PASS 5 metric DXFs re-read, closed contours and matching extents
+PASS print/Frame.stl one closed positive body; sampled minimum near-parallel wall 0.945 from 131345 accepted rays
+PASS print/Key2.stl one closed positive body; sampled minimum near-parallel wall 0.908 from 18449 accepted rays
+PASS print/Key1.stl one closed positive body; sampled minimum near-parallel wall 0.908 from 18282 accepted rays
+PASS print/Cam1.stl one closed positive body; sampled minimum near-parallel wall 1.340 from 16715 accepted rays
+PASS print/Cam2.stl one closed positive body; sampled minimum near-parallel wall 1.340 from 16715 accepted rays
+PASS print/Carrier.stl one closed positive body; sampled minimum near-parallel wall 0.930 from 88187 accepted rays
+PASS print/Back.stl one closed positive body; sampled minimum near-parallel wall 0.880 from 63621 accepted rays
+
+EF47-FA1
+PASS 168 non-cosmetic items incl. all 120 placed parts, 14028 pairs, 199 narrow-phase checks, zero positive volume interference
+SIZE maximum assembled extents 59.32 x 137.80 x 32.46 mm incl. controls / screw heads
+VOLUME nominal PA12 solids 62.72 cm^3 before tapping
+PASS 125 sampled motions: two 90 deg cams, 6 deg tilt and 3.5 withdrawal, both plungers; USB overmould 14.2 x 7.30 gap 0.40
+PASS PackHarness: path 41.718, radius 1.10, sampled min bend 3.900, gap >= 0.500 (PCB)
+PASS ScreenHarness: path 37.256, radius 1.35, sampled min bend 4.286, gap >= 0.180 (PCB)
+PASS MotorLeads: path 31.563, radius 0.68, sampled min bend 3.931, gap >= 0.670 (PCB)
+PASS PackHarness / ScreenHarness gap >= 27.198 between envelopes
+PASS PackHarness / MotorLeads gap >= 28.223 between envelopes
+PASS ScreenHarness / MotorLeads gap >= 2.727 between envelopes
+PASS pack max in service incl. PCM/insulation/NTCs 45 x 27 x 6.20, adhesive 0.25, lid reserve 1.30; additional 0.50 radial + 1.00 vertical gauge passes
+PASS antenna-side 26 x 8 secondary keep-out, optical window gauge 28.8, L1/PH gap 3.350, motor/EPD gap 13.645
+PASS insert, spacer and backing load path, sample stack play 0.25, 14 optical apertures to diffuser
+PASS rejected 8 deliberately wrong assemblies: thick pass, oversize pack, shifted cap, unseated plunger, shifted display, oversize plug, compound through arm, blocked viewing area
+PASS folded 16 x 1.15 strap gauge; negative control caught a loose loop in the cover path
+PASS staged assembly, motor parked at (17.9,69) bottom 7.15; caught motor placed before carrier; J3/J2 body stroke 3.5; driver diameter 3.0; 9221 narrow-phase steps at <=0.25 pitch
+PASS screen preposition 6.0 toward strap, lift 1.5, insert then seat; max extra sampled trunk length 0.290, min bend 4.286; flat approach caught PH8/L1 interference
+PASS 16 package entries, PCB, source and payload hashes verified; archive SHA256 f2d2f9a7bf4c94b46a7d1523d2fda6bf8cf179bb55bc329892154df1dcd16c63
+PASS STEP reload 168 named objects, maximum bounding error 0.000000 mm, relative volume deviation 0.0000000
+PASS 5 metric DXFs re-read, closed contours and matching extents
+PASS print/Frame.stl one closed positive body; sampled minimum near-parallel wall 0.946 from 143011 accepted rays
+PASS print/Key2.stl one closed positive body; sampled minimum near-parallel wall 0.908 from 18449 accepted rays
+PASS print/Key1.stl one closed positive body; sampled minimum near-parallel wall 0.908 from 18282 accepted rays
+PASS print/Cam1.stl one closed positive body; sampled minimum near-parallel wall 1.340 from 16715 accepted rays
+PASS print/Cam2.stl one closed positive body; sampled minimum near-parallel wall 1.340 from 16715 accepted rays
+PASS print/Carrier.stl one closed positive body; sampled minimum near-parallel wall 0.930 from 92890 accepted rays
+PASS print/Back.stl one closed positive body; sampled minimum near-parallel wall 0.880 from 72034 accepted rays
