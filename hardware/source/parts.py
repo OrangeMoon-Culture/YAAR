@@ -333,11 +333,14 @@ def design(model):
     land(13,M+7,H-9.2,'VBUS')
     group='Indicators'
     for i,(net,r,led,mpn,x) in enumerate([
-        ('CHG_N','1k5','RED','Kingbright APHHS1608SURCK',W-9.5),
-        ('LED_BLUE','1k','BLUE','Kingbright APHHS1608QBC/D',W-13),
-        ('LED_GREEN','1k','GREEN','Kingbright APHHS1608ZGC',13),
-        ('LED_AMBER','2k2','AMBER','Kingbright APHHS1608SYCK',9.5)]):
-        add('D'+str(17+i),led,mpn,'LED_0603',chip('0603'),x,H-6,[net,'AN_'+led],['K','A'],rot=90,side=1)
+        ('CHG_N','1k5','RED','Kingbright APHD1608LSURCK',W-9.5),
+        ('LED_BLUE','1k','BLUE','Kingbright APHD1608LVBC/D',W-13),
+        ('LED_GREEN','1k','GREEN','Kingbright APHD1608LZGCK',13),
+        ('LED_AMBER','2k2','AMBER','Kingbright APHD1608LSYCK',9.5)]):
+        # Kingbright dome, 0.65 mm nominal. Preserve the 0.8 mm mechanical allowance.
+        light=((1.6,.8,.8),[Pad(1,-.75,0,.7,.8),Pad(2,.75,0,.7,.8)])
+        add('D'+str(17+i),led,mpn,'LED_0603',light,x,H-6,[net,'AN_'+led],['K','A'],rot=90,
+            side=1,note='APHD1608 low current dome. Pin 1 cathode toward USB. ECO 1.')
         R(35+i,r,(M-12.1 if i==2 else (M-15.0 if i==3 else x)),H-9.2,'+3V3','AN_'+led,rot=270)
     group='Telemetry'
     # Sense after the fuse. Disagreement with the independent SAADC invalidates the estimate.

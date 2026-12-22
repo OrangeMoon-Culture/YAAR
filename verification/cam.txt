@@ -2,9 +2,9 @@ YAAR C1 / audit of files read back from the actual nested prototypes
 All dimensions mm. Numerical geometry checks, not a fab yield guarantee.
 
 AK50   /   KiCad 10.0.9
-AK50-C1.zip SHA256 012dfdc24c7a312c18ad894ba4f68d913190b01d4ba7971dc6943fd73da15ff2
-AK50-C1-VIPPO.zip SHA256 ac36f916b2442333dccb29d0c9f5fe4a807d6e1fa6b9ca7acd621a1d693f07a3
-PCB (LF) SHA256 e72a9081599ddd54136c4ac47ff69dfc4d0b8904fbdd8ed3bf646da1a020e540
+AK50-C1.zip SHA256 abb2f3b36226d5cbbc5c2e0babb6a8d1b05bdcf77d431c862dbe9e80105887da
+AK50-C1-VIPPO.zip SHA256 f62a74c13789229c1050767db0142740f01c8af99121784d9450acc8197d7a1a
+PCB (LF) SHA256 7c3c6d5ef368c360be585ee235195b791c55bafc7efe1a06bb9656c2418c3990
 PASS source hashes, archive members, BOM / assembly / placement / pin lists, A2 schematic and A3/A4 maps
 PASS 13 X2 files, 6L FR4 1.20 ENIG, 50 x 100 R3 profile centreline
 PASS 270 via drills (8 filled/capped) + 4 PTH slots + 6 NPTH, all centres and sizes
@@ -16,9 +16,9 @@ PASS disjoint copper gap 0.150000 mm minimum; outline gap >=0.30 mm, NPTH gap >=
 PASS rejected: flipped VIPPO Y, wrong IPC net, missing G85 slot, missing stencil flash, open D1 cathode, D1 short to VLED
 
 EF47   /   KiCad 10.0.9
-EF47-C1.zip SHA256 5b235f01ba22149474b0c31bfc359793606cdc820692b6e14a21d119d2951f91
-EF47-C1-VIPPO.zip SHA256 51dd749d967380eceaacc49fe0b62b24d126167873375e7923d02c1a4f106860
-PCB (LF) SHA256 77dcfc0d36e1fb6c3f0af1feb019c11b62c371c84e676a4e4b01433e117a6b10
+EF47-C1.zip SHA256 0babb87387d1aeecf765ff763f2203d123d1884e4bb3ef06b53a7da38e2f1d6b
+EF47-C1-VIPPO.zip SHA256 cd0f68110e2c8825033b52d6d1febd149d6c1864ddc68e2221dda8e8bd3ebbdd
+PCB (LF) SHA256 4237c028c6e176531bd7d49240234fb590aa6ab8fbde684c8e6f79aeb2bd00c3
 PASS source hashes, archive members, BOM / assembly / placement / pin lists, A2 schematic and A3/A4 maps
 PASS 13 X2 files, 6L FR4 1.20 ENIG, 47 x 120 R3 profile centreline
 PASS 268 via drills (8 filled/capped) + 4 PTH slots + 6 NPTH, all centres and sizes

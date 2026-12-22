@@ -20,7 +20,7 @@ PASS rejected 8 deliberately wrong assemblies: thick pass, oversize pack, shifte
 PASS folded 16 x 1.15 strap gauge; negative control caught a loose loop in the cover path
 PASS staged assembly, motor parked at (17.9,44) bottom 7.15; caught motor placed before carrier; J3/J2 body stroke 3.5; driver diameter 3.0; 9271 narrow-phase steps at <=0.25 pitch
 PASS screen preposition 6.0 toward strap, lift 0.0, insert then seat; max extra sampled trunk length 0.000, min bend 4.286
-PASS 16 package entries, PCB, source and payload hashes verified; archive SHA256 e0f7066bc9c0ba1ecc60f6b0f058dab505b75465a370c5c1bcb2c2e9b83d740e
+PASS 16 package entries, PCB, source and payload hashes verified; archive SHA256 6ff8c528ad2649522961a6a8b2b58662269666c40048ed76e64a75973c48c263
 PASS STEP reload 168 named objects, maximum bounding error 0.000000 mm, relative volume deviation 0.0000000
 PASS 5 metric DXFs re-read, closed contours and matching extents
 PASS print/Frame.stl one closed positive body; sampled minimum near-parallel wall 0.945 from 131345 accepted rays
@@ -50,7 +50,7 @@ PASS rejected 8 deliberately wrong assemblies: thick pass, oversize pack, shifte
 PASS folded 16 x 1.15 strap gauge; negative control caught a loose loop in the cover path
 PASS staged assembly, motor parked at (17.9,69) bottom 7.15; caught motor placed before carrier; J3/J2 body stroke 3.5; driver diameter 3.0; 9221 narrow-phase steps at <=0.25 pitch
 PASS screen preposition 6.0 toward strap, lift 1.5, insert then seat; max extra sampled trunk length 0.290, min bend 4.286; flat approach caught PH8/L1 interference
-PASS 16 package entries, PCB, source and payload hashes verified; archive SHA256 30af288162f40922bd05c4ad0ada22d3ff778e7d709c8ffdf3685085445379f9
+PASS 16 package entries, PCB, source and payload hashes verified; archive SHA256 fd80c733c3ba3cfedb604d1d0c2ec0978854a93b94d61e37dd7d504903591dcc
 PASS STEP reload 168 named objects, maximum bounding error 0.000000 mm, relative volume deviation 0.0000000
 PASS 5 metric DXFs re-read, closed contours and matching extents
 PASS print/Frame.stl one closed positive body; sampled minimum near-parallel wall 0.946 from 143011 accepted rays

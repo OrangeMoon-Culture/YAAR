@@ -63,6 +63,8 @@ def notes(m):
     w, h = BOARDS[m]
     return f"""YAAR  /  {m}  /  REV {REV}  /  Prototype for process review
 Engineering sample only. Not qualified for production or battery operation.
+ECO 1   /   D17-D20 Kingbright APHD1608 low-current domes, cathode to USB.
+状态灯按本包新焊盘、钢网和料表生产。勿混用旧版 APHHS1608 清单或光绘。
 
 成板 {w:g} x {h:g} mm，外形取 Edge_Cuts 中心线，四角 R3。天线端朝上，USB-C 口朝下。
 六层 FR4，成板 1.20 mm，外层 35 um，内层 18 um，沉金，黑油白字。

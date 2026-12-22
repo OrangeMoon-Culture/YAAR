@@ -182,7 +182,12 @@ def create(model):
         for p in c.absolute():
             name=c.ref+'.'+(p.number or 'NPTH')
             lay=(-1 if p.net else -2) if p.drill else c.side*2
-            base.append(f'P {name} {lay} {xy(p.x,p.y)} {xy(p.w,p.h)} {p.net or "NC"} {int(name in routed)}')
+            pos,size=(p.x,p.y),(p.w,p.h)
+            if c.pkg=='LED_0603':
+                # Keep a conservative routing envelope also containing the APHD lands.
+                assert c.rot==90 and c.side==1
+                pos,size=(c.x,c.y+(.80 if p.number=='1' else -.80)),(.96,.90)
+            base.append(f'P {name} {lay} {xy(*pos)} {xy(*size)} {p.net or "NC"} {int(name in routed)}')
             if p.net and name not in routed:count[p.net]+=1
     priority=('GND SYS +3V3 MOTION SDA SCL LIGHT_EN LED_PG EPD_BUSY EPD_RST EPD_DC EPD_CS EPD_SCK EPD_MOSI '
               'CC_A CC_B USB_IN VBUS CE_N PG_N CHG_N ILIM USB_HIGH BAT TS NTC2 SWDIO SWDCLK RESET_N '

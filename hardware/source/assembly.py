@@ -227,6 +227,10 @@ def semiconductors(b):
     for i, cathode in enumerate(["CHG_N", "LED_BLUE", "LED_GREEN", "LED_AMBER"], 17):
         ref = f"D{i}"
         b.place(ref, 90, "B")
+        expected=("LSURCK","LVBC/D","LZGCK","LSYCK")[i-17]
+        require(b.mpn[ref]=="Kingbright APHD1608"+expected, ref+" status LED variant")
+        b.geometry(ref,1,0,.75,.80,.70)
+        b.geometry(ref,2,0,-.75,.80,.70)
         p = b.lands[ref + ".1"]
         require(p.net == cathode and p.function == "K" and p.y > b.lands[ref + ".2"].y, ref)
 
@@ -544,7 +548,10 @@ def fault_tests(b):
     reject(stencil, b.paste, idx, b.lands["U6.11"])
     idx = next(i for i, p in enumerate(b.paste) if p.ref == "U4" and not p.pin)
     reject(stencil, b.paste, idx, replace(b.paste[idx], x=0.0))
-    return 12
+    reject(semiconductors,b.mpn,"D17",b.mpn["D19"])
+    reject(semiconductors,b.lands,"D18.1",replace(b.lands["D18.1"],h=.90))
+    reject(semiconductors,b.lands,"D19.1",replace(b.lands["D19.1"],net="AN_GREEN"))
+    return 15
 
 
 def table(path, header, rows):
