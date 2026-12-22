@@ -1,0 +1,14 @@
+# YAAR · 回声通行证
+
+独立实现的离线相遇挂件。AK50 对应约 50 × 100 mm 通行认证，EF47 对应约 47 × 120 mm 白名单凭证。配套程序使用自有协议，不能接入原厂设备或服务。
+
+当前为工程开发版本。进度以提交中的代码、验证记录为准。没有实物验证覆盖的结论不能作为量产或安全认证。
+
+## 入口
+
+- [场景、产品调研与通信方案选型](docs/01-产品调研与取舍.md)
+- [共用状态机与帧处理](firmware/core/echo.c) 和 [灯效](firmware/core/lights.c)
+- [确定性测试](tests/core.c) 与 [运行记录](verification/core.txt)
+- [蓝牙发现与功耗估算](engineering/discovery.py)
+
+在 Linux 或 WSL 中用 `bash tests/native.sh` 运行主机测试，需要 GCC 和 AddressSanitizer。用带 NumPy 的 Python 3 环境执行 `python engineering/discovery.py` 更新无线模型。工具下载、设备专属资料和签名私钥不应跟踪到版本库。

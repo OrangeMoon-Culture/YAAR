@@ -1,0 +1,7 @@
+profile,adv_ms,scan_ms,window_ms,board_with_radio_mA,hours_500mAh_80pct_no_lights
+beacon,640,0,0,0.0713,5610.1
+economy,320,400,25,0.4894,817.3
+radar,180,200,50,1.7021,235.0
+focus,100,100,72.5,4.7454,84.3
+team,120,140,65,3.0859,129.6
+sync,160,300,50,1.1877,336.8

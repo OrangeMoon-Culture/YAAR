@@ -1,0 +1,121 @@
+#include "echo.h"
+#include <string.h>
+static const uint8_t colors[][3]={
+ {242,244,255},{28,218,255},{255,166,32},{150,82,255},
+ {29,245,135},{255,75,101},{255,229,65},{74,117,251}
+};
+static uint8_t ease(unsigned p){
+ unsigned x=p<=1000?p:2000-p;
+ return (uint8_t)(x*x*(3000u-2*x)/4000000u);
+}
+static unsigned isqrt(uint32_t x){
+ uint32_t r=0;
+ for(uint32_t b=128;b;b>>=1)if((r+b)*(r+b)<=x)r+=b;
+ return r;
+}
+static uint8_t heart(unsigned p,bool reduced){
+ if(reduced)return (uint8_t)(60+ease(p)*3/4);
+ if(p<250)return 255;
+ if(p<450)return 0;
+ if(p<700)return 255;
+ return (uint8_t)isqrt((2000-p)*65025u/1300u);
+}
+static void set(struct ep_output *o,unsigned i,unsigned color,unsigned level){
+ if(i>=EP_PIXELS)return;
+ for(int chan=0;chan<3;chan++)
+  o->pixel[i][chan]=(uint8_t)((colors[color&7][chan]*level+127)/255);
+}
+static void fill(struct ep_output *o,unsigned color,unsigned level){
+ for(unsigned i=0;i<EP_PIXELS;i++)set(o,i,color,level);
+}
+static void pattern(const struct ep *s,struct ep_output *o){
+ uint32_t now=s->now;
+ unsigned p=s->phase;
+ bool reduced=s->cfg.options&EP_REDUCE_FLASH;
+ if(s->locating){fill(o,2,80+ease(p)*2/3);return;}
+ if(s->connected||!s->bound||s->cfg.mode==EP_PAUSED)return;
+ if(s->confirmed){
+  uint32_t t=now-s->touched_at;
+  if(t<1200) {
+   if(reduced){for(unsigned i=0;i<=t/120;i++)set(o,i,3,225);}
+   else if((t/200)%2==0)fill(o,3,255);
+  }else if(t<5200)fill(o,3,255);
+  else if(t<5700)fill(o,3,(5700-t)/2);
+  return;
+ }
+ if(s->reminding){fill(o,4,40+ease(p)*3/4);return;}
+ if(s->cfg.mode==EP_TEAM) {
+  if(s->message_visible){
+   int32_t left=(int32_t)(s->msg.due-now);
+   if(s->msg.cmd==EP_PHOTO){
+    if(left<=0)fill(o,0,210);
+    else for(int i=0;i<10;i++)set(o,i,2,(int32_t)(i*800)<left?180:0);
+   }else {
+    unsigned color=s->msg.cmd==EP_CALL?1:s->msg.cmd==EP_READY?4:2;
+    fill(o,color,60+ease(p)/2);
+   }
+  }else if(s->guard_state==2)fill(o,2,10+ease(p)/4);
+  else if(s->trend&&p<650){
+   for(unsigned i=0;i<s->trend;i++){set(o,i,1,90);set(o,9-i,1,90);}
+  }
+  return;
+ }
+ if(s->armed||s->targeting){
+  unsigned n=s->targeting?1+(now-s->near_at)/500:1;
+  for(unsigned i=0;i<n&&i<10;i++)set(o,i,3,160);
+  return;
+ }
+ if(s->cfg.options&EP_QUIET)return;
+ if(s->cfg.mode==EP_SYNC){
+  unsigned br=s->cfg.effect==EP_HEART?heart(p,reduced):
+              s->cfg.effect==EP_BREATHE?102+ease(p)*3/5:255;
+  fill(o,s->cfg.color,br);return;
+ }
+ if(s->alert){
+  unsigned value=heart((now-s->alert_at)%2000,reduced);
+  if(!s->topic)fill(o,s->cfg.color,value);
+  else {
+   /* One of four locations remains visible without colour perception. */
+   unsigned k=s->topic==1?0:s->topic==2?1:s->topic==4?2:3;
+   fill(o,s->cfg.color,value/10);set(o,k,1+k,value);set(o,9-k,1+k,value);
+  }
+  return;
+ }
+ if(s->timer_on) {
+  for(unsigned i=0;i<10;i++)if(i*10<o->timer_pc)set(o,i,1,32);
+ }else if(s->cfg.mode==EP_ANCHOR){
+  set(o,(p/200)%10,2,120);
+ }
+}
+void ep_render(const struct ep *s,struct ep_output *o){
+ memset(o,0,sizeof(*o));o->page=s->page;
+ if(s->asleep)return;
+ uint32_t t=s->now;
+ o->trend=s->trend;o->topic=s->alert?s->topic:0;
+ o->signal=s->message_visible?s->last_cmd:0;
+ o->fault=s->io_fault?2:s->count>=EP_CAP?1:0;
+ if(s->timer_on&&s->timer_ms){
+  uint32_t elapsed=t-s->timer_at;
+  if(elapsed<s->timer_ms)o->timer_pc=(uint8_t)(100-elapsed*100/s->timer_ms);
+ }
+ if(s->connected)o->indicator=EP_BLUE;
+ else if(!s->bound)o->indicator=(t%600<200)?EP_BLUE:EP_DARK;
+ else if(o->fault)o->indicator=EP_AMBER;
+ else if(s->low)o->indicator=(t%1000<200)?EP_AMBER:EP_DARK;
+ else if(s->feedback)o->indicator=EP_GREEN;
+ else if(s->cfg.mode==EP_RADAR&&t%3000<130)o->indicator=EP_BLUE;
+ else if(s->cfg.mode==EP_TEAM&&t%2000<200)o->indicator=EP_BLUE;
+ else if(s->cfg.mode==EP_SYNC&&t%2000<120)o->indicator=EP_GREEN;
+ uint32_t pulse=t-s->tone_at;
+ if(s->tone&&!s->low&&pulse<700&&pulse/220u<s->haptic&&pulse%220u<85)o->motor=1;
+ pattern(s,o);
+ if(s->low||s->battery<3500)o->motor=0;
+ unsigned brightness=(s->low&&s->cfg.brightness>28)?28:s->cfg.brightness;
+ /* Keep the whole ring below 12 fully driven channels in steady state.
+    Current-limited in hardware even if software stops refreshing. */
+ unsigned total=0;
+ for(int i=0;i<EP_PIXELS;i++)for(int k=0;k<3;k++)total+=o->pixel[i][k];
+ unsigned div=total>12*255?total:12*255;
+ for(int i=0;i<EP_PIXELS;i++)for(int k=0;k<3;k++)
+  o->pixel[i][k]=(uint8_t)(((uint32_t)o->pixel[i][k]*brightness*12u+div/2)/div);
+}

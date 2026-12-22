@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.pdf binary
+*.zip binary
+*.wasm binary
+*.bin binary
+*.stl binary
+*.step text eol=lf

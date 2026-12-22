@@ -1,0 +1,380 @@
+#include "echo.h"
+#include <string.h>
+_Static_assert(sizeof(struct ep_record)==20,"one record fits minimum ATT payload");
+_Static_assert((EP_MAP&(EP_MAP-1))==0 && EP_MAP>EP_CAP,"open addressing");
+const struct ep_profile ep_profiles[]={
+ [EP_OFF]={0,0,0},[EP_PASSIVE]={640,0,0},[EP_ECO]={320,640,40},
+ [EP_NORMAL]={180,320,80},[EP_BURST]={100,160,116},
+ [EP_SQUAD_RX]={120,224,104},[EP_SYNC_RX]={160,480,80},[EP_CONTROL]={120,0,0}
+};
+static const uint8_t zero[6]={0};
+void ep_put16(uint8_t *b,uint16_t v){b[0]=(uint8_t)v;b[1]=(uint8_t)(v>>8);}
+void ep_put32(uint8_t *b,uint32_t v){ep_put16(b,(uint16_t)v);ep_put16(b+2,(uint16_t)(v>>16));}
+uint16_t ep_get16(const uint8_t *b){return (uint16_t)(b[0]|b[1]<<8);}
+uint32_t ep_get32(const uint8_t *b){return ep_get16(b)|((uint32_t)ep_get16(b+2)<<16);}
+uint32_t ep_crc(uint32_t crc,const void *p,size_t n){
+ const uint8_t *a=p;crc=~crc;
+ while(n--){crc^=*a++;for(int j=0;j<8;j++)crc=(crc>>1)^(0xedb88320u & (0u-(crc&1)));}
+ return ~crc;
+}
+uint32_t ep_digest(const struct ep *s){return ep_crc(0,s->records,s->count*sizeof(s->records[0]));}
+static bool eq(const uint8_t *a,const uint8_t *b){return !memcmp(a,b,6);}
+static uint16_t rank_of(const uint8_t *id){return (uint16_t)ep_crc(0,id,6);}
+static bool alive(uint32_t now,uint32_t start,uint32_t ms){return now-start<ms;}
+static bool due(uint32_t now,uint32_t when){return (int32_t)(now-when)>=0;}
+static bool can_rx(const struct ep *s){return s->bound&&!s->connected&&!s->asleep&&!s->locating;}
+static unsigned bucket(const struct ep *s,const uint8_t *peer){
+ unsigned i=ep_crc(0,peer,6)&(EP_MAP-1);
+ while(s->map[i]&&!eq(s->records[s->map[i]-1].peer,peer))i=(i+1)&(EP_MAP-1);
+ return i;
+}
+static void reset_touch(struct ep *s){
+ s->targeting=s->armed=s->confirmed=s->boosting=false;s->touch_count=s->peer_ack=0;
+ memset(s->close,0,sizeof s->close);memset(s->candidate,0,6);memset(s->partner,0,6);
+}
+static void reset_transient(struct ep *s){
+ reset_touch(s);s->trend=0;s->guard_state=0;s->guard_armed=s->team_rx=false;
+ s->forwarding=s->message_visible=false;s->alert=s->tone=s->locating=false;
+ s->leader=rank_of(s->id);s->last_sync=s->now;s->filtered=-127;s->strong_streak=0;
+ s->event_seen=0;s->alert_repeats=0;s->boost_used=false;
+}
+void ep_init(struct ep *s,const uint8_t id[6],uint32_t now,uint32_t gen,bool bound){
+ memset(s,0,sizeof(*s));
+ s->now=s->last=s->wall_ms=s->relay_start=now;
+ s->generation=gen;s->bound=bound;s->battery=3800;
+ s->cfg=(struct ep_config){EP_BEACON,EP_HEART,90,EP_HAPTIC|EP_REDUCE_FLASH,0,0,0,25,0};
+ s->pending=s->cfg;s->return_mode=s->resume_mode=EP_BEACON;s->relay_allowance=4;
+ memcpy(s->id,id,6);s->counter=rank_of(id);reset_transient(s);
+}
+void ep_identity(struct ep *s,const uint8_t id[6]){
+ if(eq(id,s->id)||eq(id,zero))return;
+ memcpy(s->id,id,6);s->leader=rank_of(id);s->last_sync=s->now;
+ reset_touch(s);
+}
+void ep_clock(struct ep *s,uint32_t unix_s){
+ s->valid_time=unix_s>=1704067200u && unix_s<4102444800u;
+ s->wall=unix_s;s->wall_ms=s->now;
+}
+uint32_t ep_time(const struct ep *s){return s->valid_time?s->wall+(s->now-s->wall_ms)/1000:0;}
+bool ep_valid_config(const struct ep_config *c){
+ return c && c->mode<=EP_ANCHOR&&c->effect<=EP_SOLID&&c->team<=9999&&
+     c->timer_min>=1&&c->timer_min<=180&&c->color<8&&c->brightness>=1&&
+     (c->mode!=EP_ANCHOR||c->anchor!=0);
+}
+static void apply(struct ep *s,const struct ep_config *c){
+ if(c->mode==EP_TEAM&&s->cfg.mode!=EP_TEAM)s->return_mode=s->cfg.mode==EP_SYNC?EP_SYNC:EP_BEACON;
+ if(c->mode==EP_PAUSED&&s->cfg.mode!=EP_PAUSED)s->resume_mode=s->cfg.mode;
+ s->cfg=*c;s->pending=*c;reset_transient(s);s->actions|=EP_W_SAVE;
+}
+bool ep_configure(struct ep *s,const struct ep_config *c){
+ if(!ep_valid_config(c))return false;
+ if(s->connected)s->pending=*c;else apply(s,c);
+ return true;
+}
+void ep_link(struct ep *s,bool on){
+ if(s->connected==on)return;
+ s->connected=on;
+ if(on){s->pending=s->cfg;reset_transient(s);s->link_at=s->now;}
+ else {struct ep_config c=s->pending;apply(s,&c);}
+}
+bool ep_restore(struct ep *s,unsigned i,const struct ep_record *r){
+ if(!r||i>s->count||i>=EP_CAP||r->kind<EP_NEAR||r->kind>EP_TIMER)return false;
+ if(r->kind<=EP_LIGHTHOUSE) {
+   if(eq(r->peer,zero))return false;
+   unsigned h=bucket(s,r->peer);
+   if((s->map[h]&&s->map[h]!=i+1)||(i<s->count&&!eq(s->records[i].peer,r->peer)))return false;
+   s->map[h]=(uint16_t)(i+1);
+ } else if(i<s->count)return false;
+ s->records[i]=*r;if(i==s->count)s->count++;
+ return true;
+}
+static bool record(struct ep *s,const uint8_t *peer,int db,uint8_t kind,uint8_t topic,uint8_t aux){
+ if(s->io_fault||s->count>=EP_CAP)return false;
+ unsigned i=s->count;
+ if(kind<=EP_LIGHTHOUSE) {
+  unsigned h=bucket(s,peer);
+  if(s->map[h]) {
+   i=s->map[h]-1;
+   if(kind!=EP_TOUCH||s->records[i].kind==EP_TOUCH)return false;
+  }
+ }
+ struct ep_record r={.rssi=(int8_t)db,.kind=kind,.topic=topic,.aux=aux};
+ memcpy(r.mine,s->id,6);memcpy(r.peer,peer,6);ep_put32(r.stamp,ep_time(s));
+ if(s->store.put&&s->store.put(s->store.ctx,(uint16_t)i,&r)){
+  s->io_fault=true;return false;
+ }
+ return ep_restore(s,i,&r);
+}
+bool ep_commit(struct ep *s,uint32_t gen,unsigned count,uint32_t digest){
+ if(!s->connected||gen!=s->generation||count!=s->count||digest!=ep_digest(s))return false;
+ if(s->store.clear&&s->store.clear(s->store.ctx,gen+1))return false;
+ s->generation++;s->count=0;memset(s->records,0,sizeof s->records);
+ memset(s->map,0,sizeof s->map);s->io_fault=false;reset_touch(s);return true;
+}
+unsigned ep_profile_id(const struct ep *s){
+ if(s->asleep||s->connected||!s->bound||s->cfg.mode==EP_PAUSED)return EP_OFF;
+ switch(s->cfg.mode){
+ case EP_RADAR:
+  if(s->count==EP_CAP||s->io_fault)return EP_PASSIVE;
+  if(s->boosting||s->armed)return EP_BURST;
+  return (s->cfg.options&EP_ECONOMY)?EP_ECO:EP_NORMAL;
+ case EP_TEAM:return EP_SQUAD_RX;
+ case EP_SYNC:return s->cfg.effect==EP_SOLID?EP_PASSIVE:EP_SYNC_RX;
+ default:return EP_PASSIVE;
+ }
+}
+uint8_t ep_match(uint8_t a,uint8_t b){
+ uint8_t common=(uint8_t)((a&(b>>4))|(b&(a>>4)));
+ return (uint8_t)(common & (0u-common)); /* consistent choice on both peers */
+}
+static void buzz(struct ep *s,uint8_t pattern){
+ if(!(s->cfg.options&EP_HAPTIC)||s->low||s->asleep)return;
+ if(s->tone_used&&alive(s->now,s->last_tone,1000))return;
+ s->tone=true;s->tone_at=s->last_tone=s->now;s->haptic=pattern;s->tone_used=true;
+}
+static void ack(struct ep *s){s->feedback=true;s->feedback_at=s->now;}
+void ep_arm(struct ep *s){
+ if(!can_rx(s)||s->cfg.mode!=EP_RADAR||s->count>=EP_CAP||s->io_fault)return;
+ reset_touch(s);s->armed=true;s->armed_at=s->now;ack(s);
+}
+void ep_locate(struct ep *s){
+ if(s->bound&&!s->asleep){s->locating=true;s->locate_at=s->now;buzz(s,3);}
+}
+void ep_timer(struct ep *s,unsigned minutes){
+ if(minutes>180)return;
+ s->timer_ms=minutes*60000u;s->timer_at=s->now;s->timer_on=minutes>0;
+ s->reminding=false;ack(s);
+}
+static void change_mode(struct ep *s,uint8_t m){
+ struct ep_config c=s->cfg;c.mode=m;apply(s,&c);ack(s);
+}
+void ep_press(struct ep *s,unsigned b){
+ if(s->asleep||s->connected)return;
+ if(b==EP_RIGHT){s->actions|=EP_W_LINK;return;}
+ if(!s->bound)return;
+ uint8_t m=s->cfg.mode;
+ if(b==EP_BOTH_LONG){
+  change_mode(s,m==EP_PAUSED?s->resume_mode:EP_PAUSED);return;
+ }
+ if(m==EP_PAUSED)return;
+ if(b==EP_LEFT_LONG||b==EP_RIGHT_LONG){
+  if(m==EP_TEAM)change_mode(s,s->return_mode);
+  else if(b==EP_LEFT_LONG)change_mode(s,m==EP_SYNC?EP_BEACON:EP_SYNC);
+  else change_mode(s,m==EP_RADAR?EP_BEACON:EP_RADAR);
+ }else if(b==EP_LEFT){
+  if(m==EP_SYNC){s->cfg.effect=(s->cfg.effect+1)%3;s->phase=0;reset_transient(s);ack(s);s->actions|=EP_W_SAVE;}
+  else if(m==EP_RADAR)ep_arm(s);
+  else if(m==EP_TEAM)ep_send(s,EP_CALL);
+  else{s->page^=1;s->actions|=EP_W_PAGE;ack(s);}
+ }else if(b==EP_BOTH){
+  if(m==EP_TEAM)ep_send(s,EP_PHOTO);
+  else if(!s->book&&record(s,zero,0,EP_MARK,0,s->page)){s->book=true;s->book_at=s->now;buzz(s,1);ack(s);}
+ }else if(b==EP_DOUBLE){
+  if(m==EP_TEAM)ep_send(s,EP_READY);
+  else{s->page^=1;s->actions|=EP_W_PAGE;ack(s);}
+ }else if(b==EP_RIGHT_DOUBLE){
+  if(m==EP_TEAM)ep_send(s,EP_WAIT);else ep_timer(s,s->timer_on?0:s->cfg.timer_min);
+ }
+}
+void ep_battery(struct ep *s,unsigned mv,bool usb){
+ s->usb=usb;
+ if(mv>4600)return;
+ s->battery=(uint16_t)mv;
+ if(usb){s->low=false;s->asleep=false;s->low_count=0;return;}
+ if(mv<=3520)s->low=true;else if(mv>=3650)s->low=false;
+ if(mv<=3380){if(s->low_count<3)++s->low_count;}else s->low_count=0;
+ if(s->low_count>=3||mv<3160){s->asleep=true;reset_transient(s);}
+}
+
+static bool intent(const struct ep *s){
+ return (s->cfg.options&EP_AUTO)||s->armed||s->confirmed;
+}
+static bool repeated(struct ep *s,unsigned cmd,unsigned id){
+ for(size_t i=0;i<sizeof s->recent/sizeof s->recent[0];++i) {
+  const struct ep_recent *r=&s->recent[i];
+  if(r->cmd==cmd&&r->id==id&&alive(s->now,r->when,30000))return true;
+ }
+ s->recent[s->relay_pos]=(struct ep_recent){s->now,(uint16_t)id,(uint8_t)cmd};
+ s->relay_pos=(s->relay_pos+1)%12;return false;
+}
+static void show_signal(struct ep *s,unsigned cmd,uint16_t id,uint8_t ttl,unsigned delay,bool origin){
+ const uint32_t now=s->now;
+ if(!origin){
+  if(!s->relay_allowance|| (s->message_visible&&alive(now,s->signal_at,2000)))return;
+  if(s->forwarding&&s->msg.cmd==EP_PHOTO&&alive(now,s->msg_at,11000))return;
+  s->relay_allowance--;
+ }
+ s->last_cmd=(uint8_t)cmd;s->message_visible=true;s->signal_at=now;
+ s->msg=(struct ep_msg){now+delay,now+delay,id,(uint8_t)cmd,ttl};
+ s->forwarding=origin||((s->cfg.options&EP_RELAY)&&!s->low&&ttl>0);
+ s->msg_at=now;
+ buzz(s,cmd==EP_READY?1:2);
+}
+bool ep_send(struct ep *s,unsigned cmd){
+ if(!can_rx(s)||s->cfg.mode!=EP_TEAM||cmd<EP_CALL||cmd>EP_WAIT)return false;
+ if(s->message_visible&&alive(s->now,s->signal_at,2000))return false;
+ uint16_t id=(uint16_t)(++s->counter+rank_of(s->id)+(uint16_t)s->now);
+ (void)repeated(s,cmd,id);
+ show_signal(s,cmd,id,3,8000,true);return true;
+}
+bool ep_make(const struct ep *s,uint8_t p[EP_LEN]){
+ if(ep_profile_id(s)==EP_OFF||eq(s->id,zero))return false;
+ uint8_t m=s->cfg.mode;
+ if(m==EP_RADAR&&ep_profile_id(s)==EP_PASSIVE)m=EP_BEACON;
+ memset(p,0,EP_LEN);p[0]=(uint8_t)(EP_VERSION<<4|m);memcpy(p+1,s->id,6);
+ if(!(s->cfg.options&EP_PRIVATE)&&m!=EP_TEAM)p[7]=s->cfg.topics;
+ switch(m){
+ case EP_RADAR:
+  p[8]=(uint8_t)(intent(s)|(s->targeting<<1)|(s->confirmed<<2));
+  if(s->targeting)ep_put32(p+9,ep_crc(0,s->candidate,6));
+  break;
+ case EP_SYNC:
+  p[8]=s->cfg.effect;ep_put16(p+9,s->phase);ep_put16(p+11,s->leader);break;
+ case EP_TEAM:
+  ep_put16(p+7,s->cfg.team);
+  if(s->forwarding&&!due(s->now,s->msg.until)&&s->msg.ttl){
+   p[9]=(uint8_t)((s->msg.ttl<<4)|s->msg.cmd);ep_put16(p+10,s->msg.id);
+   p[12]=(uint8_t)((s->msg.due-s->now)/100);
+   if(!p[12])p[9]=0;
+  }
+  break;
+ case EP_ANCHOR:
+  p[7]=0;ep_put16(p+8,s->cfg.anchor);break;
+ default:break;
+ }
+ return true;
+}
+static void align(struct ep *s,const uint8_t *p){
+ if(p[8]!=s->cfg.effect||p[8]==EP_SOLID||ep_get16(p+9)>=2000)return;
+ uint16_t leader=ep_get16(p+11);
+ if(leader>s->leader||leader==rank_of(s->id))return;
+ s->leader=leader;s->last_sync=s->now;
+ /* Smooth on the shortest arc. Updates every 50 ms on the board. */
+ int error=((int)ep_get16(p+9)+25-(int)s->phase+3000)%2000-1000;
+ int step=error/2;
+ if(step>120)step=120;
+ if(step< -120)step=-120;
+ s->phase=(uint16_t)(((int)s->phase+step+2000)%2000);
+}
+static void team_rx(struct ep *s,const uint8_t *p,int db){
+ if(ep_get16(p+7)!=s->cfg.team)return;
+ if(!s->team_rx||!alive(s->now,s->team_seen,3500))s->filtered=(int8_t)db;
+ else s->filtered=(int8_t)((s->filtered*3+db)/4);
+ s->trend=s->filtered>=-49?4:s->filtered>=-63?3:s->filtered>=-76?2:1;
+ s->team_seen=s->now;s->team_rx=true;s->guard_armed=true;s->guard_state=1;
+ if(record(s,p+1,db,EP_SQUAD,0,0))buzz(s,1);
+ unsigned cmd=p[9]&15,ttl=p[9]>>4;
+ unsigned id=ep_get16(p+10);
+ if(cmd>=EP_CALL&&cmd<=EP_WAIT&&ttl>=1&&ttl<=3&&p[12]>0&&p[12]<=80
+   &&!repeated(s,cmd,id)) {
+  unsigned left=p[12]*100u;
+  /* A retransmission spends at least one 100ms slot of its life. */
+  if(left>100)show_signal(s,cmd,(uint16_t)id,(uint8_t)(ttl-1),left-100,false);
+ }
+}
+static void contest(struct ep *s,const uint8_t *p,int db){
+ const uint8_t *id=p+1;
+ if(!intent(s)||s->confirmed||s->count>=EP_CAP||s->io_fault||db< -56)return;
+ if((p[8]&1)==0)return;
+ unsigned old=s->map[bucket(s,id)];
+ if(old&&s->records[old-1].kind==EP_TOUCH)return;
+ if(!s->armed&&!s->boosting&&(!s->boost_used||!alive(s->now,s->last_boost,45000))){
+  s->boosting=s->boost_used=true;s->boost_at=s->last_boost=s->now;
+ }
+ struct ep_slot *slot=NULL,*oldest=&s->close[0];
+ for(unsigned i=0;i<8;i++){
+  struct ep_slot *x=&s->close[i];
+  if(!x->hits||!alive(s->now,x->last,1800))x->hits=0;
+  if(!x->hits||s->now-x->last>s->now-oldest->last)oldest=x;
+  if(x->hits&&eq(x->id,id))slot=x;
+ }
+ if(!slot){slot=oldest;slot->hits=0;memcpy(slot->id,id,6);}
+ if(slot->hits&&alive(s->now,slot->last,55))return;
+ slot->db=(int8_t)(slot->hits?(slot->db*2+db)/3:db);
+ slot->last=s->now;if(slot->hits<255)slot->hits++;
+ struct ep_slot *best=NULL;int second=-128;
+ for(unsigned i=0;i<8;i++){
+  struct ep_slot *x=&s->close[i];if(!x->hits)continue;
+  if(!best||x->db>best->db){if(best)second=best->db;best=x;}
+  else if(x->db>second)second=x->db;
+ }
+ if(!best||best->db< -48||best->db-second<8){
+   s->targeting=false;s->touch_count=0;s->peer_ack=0;return;
+ }
+ if(best!=slot||slot->hits<2)return;
+ if(!s->targeting||!eq(s->candidate,id)||!alive(s->now,s->target_at,1800)){
+   memcpy(s->candidate,id,6);s->targeting=true;s->near_at=s->now;
+   s->peer_ack=0;s->touch_count=0;
+ }
+ s->target_at=s->now;
+ if(s->touch_count<255)s->touch_count++;
+ if((p[8]&2)&&ep_get32(p+9)==ep_crc(0,s->id,6)){
+  if(s->peer_ack<255)s->peer_ack++;
+ }else s->peer_ack=0;
+ if(s->peer_ack>=2&&s->touch_count>=5&&s->now-s->near_at>=5000){
+  uint8_t t=(s->cfg.options&EP_PRIVATE)?0:ep_match(s->cfg.topics,p[7]);
+  if(record(s,id,db,EP_TOUCH,t,0)){
+   s->confirmed=true;s->touched_at=s->now;
+   s->boosting=s->armed=s->alert=false;memcpy(s->partner,id,6);buzz(s,3);
+  }
+ }
+}
+bool ep_receive(struct ep *s,const uint8_t *p,size_t n,int db){
+ if(!can_rx(s)||!p||n!=EP_LEN||p[0]>>4!=EP_VERSION||db< -100||db>10)return false;
+ unsigned m=p[0]&15;
+ if(m==0||m>EP_ANCHOR||eq(p+1,zero)||eq(p+1,s->id))return false;
+ if(m==EP_TEAM||s->cfg.mode==EP_TEAM){
+  if(m!=EP_TEAM||s->cfg.mode!=EP_TEAM||ep_get16(p+7)!=s->cfg.team)return false;
+  team_rx(s,p,db);return true;
+ }
+ if(s->cfg.mode==EP_SYNC&&m==EP_SYNC){align(s,p);return true;}
+ if(s->cfg.mode!=EP_RADAR||s->count==EP_CAP||s->io_fault)return false;
+ if(m==EP_ANCHOR){
+  if(!ep_get16(p+8))return false;
+  if(record(s,p+1,db,EP_LIGHTHOUSE,p[8],p[9])){ack(s);buzz(s,2);}
+  return true;
+ }
+ uint8_t t=(s->cfg.options&EP_PRIVATE)?0:ep_match(s->cfg.topics,p[7]);
+ if(record(s,p+1,db,EP_NEAR,t,0)){
+  if(!s->event_seen||!alive(s->now,s->last_alert,45000)){
+   s->alert=true;s->alert_at=s->last_alert=s->now;s->event_seen=1;s->topic=t;
+   s->alert_repeats=0;buzz(s,t?2:1);
+  }else{
+   if(s->alert_repeats<255)s->alert_repeats++;
+   if(t&&!s->topic){s->topic=t;buzz(s,2);}
+  }
+ }
+ if(m==EP_RADAR)contest(s,p,db);
+ return true;
+}
+void ep_tick(struct ep *s,uint32_t now){
+ uint32_t dt=now-s->now;s->last=s->now;s->now=now;
+ s->phase=(uint16_t)((s->phase+dt%2000u)%2000u);
+ if(now-s->wall_ms>=3600000u){
+  if(s->valid_time)s->wall+=(now-s->wall_ms)/1000;
+  s->wall_ms=now-(now-s->wall_ms)%1000;
+ }
+ if(!alive(now,s->last_sync,5000))s->leader=rank_of(s->id);
+ if(s->confirmed&&!alive(now,s->touched_at,5700))reset_touch(s);
+ if(!s->confirmed&&s->targeting&&!alive(now,s->target_at,1800))s->targeting=false;
+ if(s->armed&&!s->confirmed&&!alive(now,s->armed_at,15000))reset_touch(s);
+ if(s->boosting&&!alive(now,s->boost_at,15000))s->boosting=false;
+ if(s->alert&&!alive(now,s->alert_at,30000))s->alert=false;
+ if(s->tone&&!alive(now,s->tone_at,700))s->tone=false;
+ if(s->feedback&&!alive(now,s->feedback_at,300))s->feedback=false;
+ if(s->book&&!alive(now,s->book_at,2000))s->book=false;
+ if(s->locating&&!alive(now,s->locate_at,10000))s->locating=false;
+ if(s->timer_on&&!alive(now,s->timer_at,s->timer_ms)){
+  s->timer_on=false;s->reminding=true;s->feature_at=now;buzz(s,3);
+  if(!s->connected&&s->bound&&!s->asleep)record(s,zero,0,EP_TIMER,0,(uint8_t)(s->timer_ms/60000u));
+ }
+ if(s->reminding&&!alive(now,s->feature_at,8000))s->reminding=false;
+ if(s->team_rx&&!alive(now,s->team_seen,4000))s->trend=0;
+ if(s->cfg.mode==EP_TEAM&&s->guard_armed&&(s->cfg.options&EP_GUARD)&&
+    !alive(now,s->team_seen,45000)){
+  s->guard_armed=false;s->guard_state=2;buzz(s,3);
+ }
+ if(s->forwarding&&due(now,s->msg.until))s->forwarding=false;
+ if(s->message_visible&&due(now,s->msg.due+3000))s->message_visible=false;
+ if(!alive(now,s->relay_start,60000)){s->relay_allowance=4;s->relay_start=now;}
+}
