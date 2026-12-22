@@ -486,6 +486,55 @@ test('day review respects date, bookmarks, time gaps and poster minimisation', a
   assert.equal(r.items.length, 4)
   assert.ok(!JSON.stringify(r.summary).includes('private'))
 })
+test('USB signal, four-minute trend, weak port limit and high port recovery use real frames', async () => {
+  for (const model of ['AK50', 'EF47']) {
+    const l = await Lab.create(model, null, null, binary),
+      b = l.b
+    const duty = (i = 0) => b.state(i).pixels.reduce((a, v) => a + v, 0)
+    l.setup('cable')
+    assert.ok(b.state().usbLimit && !b.state().high && b.health().usb)
+    assert.ok(duty() > 0 && duty() <= 300 && duty(1) > 300)
+    assert.equal(b.health().flow, 1)
+    assert.throws(() => b.source(true))
+    l.advance(220000)
+    assert.equal(b.health().flow, 1)
+    l.advance(24000)
+    assert.ok(b.health().flow === 2 && b.health().usbHold)
+    const s = await b.connect(true)
+    assert.ok(s.state.usbLimit && s.state.usb && !s.state.high && s.state.health.usbHold)
+    assert.equal(s.state.health.flow, 2)
+    assert.equal(s.state.health.usbCount, 5)
+    const bytes = await s.call(OP.HEALTH)
+    for (const code of [2, 3, 9, 0x21 + 1, 0x52, 0x59, 0x5f, 0x62, 0xf0]) {
+      const bad = bytes.slice()
+      bad[41] = code
+      assert.throws(() => parseHealth(bad), WireError)
+    }
+    bytes[41] = 0
+    assert.equal(parseHealth(bytes).flow, 0) // pre-1.3.0
+    await s.close()
+    l.changeSource(1)
+    assert.ok(!b.health().usbHold && !b.state().usbLimit && b.state().high && duty() > 300)
+    l.act()
+    assert.equal(b.health().flow, 3)
+    l.changeSource(2)
+    assert.ok(!b.state().usbLimit && duty() > 300)
+    l.act()
+    assert.ok(b.health().flow === 2 && b.state().high && b.state().usbLimit && duty() <= 300)
+    b.inject(b.health().percent, 60)
+    l.act()
+    assert.ok(b.health().flow === 3 && b.health().usbHold && duty() <= 300)
+    b.power(0, 3800, true, false)
+    assert.ok(!b.state().high && !b.health().flow && b.health().usbHold && !duty())
+    b.power(0, 3800, true)
+    l.advance(850)
+    assert.ok(!b.state().high && b.state().usbLimit)
+    l.advance(100)
+    assert.ok(b.state().high && b.state().usbLimit)
+    l.setup('manual')
+    assert.ok(!b.health().usb && !b.health().usbHold && !b.state().usbLimit && duty() > 300)
+  }
+})
 test('rail loss blanks the LP output, records a bookmark and reports failures after recovery', async () => {
   const l = await Lab.create('EF47', null, null, binary)
   l.setup('rail')

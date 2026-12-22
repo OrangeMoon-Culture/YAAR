@@ -1,2 +1,3 @@
+PASS weak USB light cap, sticky hold, diagnostic patterns and all 7651 duty sums in two distributions
 PASS persistent failure lockout for 24 h, authenticated trial pattern, disconnect, brownout, recovery and 60 s reset
-PASS 104225 assertions: PG qualification (64 traces), cached frames, startup voltage, wrap, reset and injected I2C/GPIO faults
+PASS 609198 assertions: PG qualification (64 traces), cached frames, startup voltage, wrap, reset and injected I2C/GPIO faults

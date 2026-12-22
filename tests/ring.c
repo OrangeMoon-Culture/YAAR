@@ -218,8 +218,44 @@ static void repeated_faults(void){
  CHECK(y_ring_render(&r,s.now+79999,red)==Y_LAMP_RAIL&&r.strikes==2);
  CHECK(y_ring_render(&r,s.now+139999,red)==Y_LAMP_RAIL&&r.strikes==1);
 }
+static void limit(void){
+ static struct ep s;
+ struct y_device d={.s=&s};
+ struct ep_output o={0};
+ s.usb=true;s.connected=true;s.battery=3800;
+ CHECK(y_usb_limit(&d));
+ d.usb_high=1;CHECK(!y_usb_limit(&d));
+ d.energy.usb_hold=true;CHECK(y_usb_limit(&d));
+ s.usb=false;CHECK(!y_usb_limit(&d));
+ d.test=3;y_test_pattern(&d,&o);CHECK(o.pixel[0][2]==72);
+ y_light_budget(&o,true);
+ CHECK(o.pixel[5][2]==30&&o.pixel[1][1]==0);
+ d.test=5;y_test_pattern(&d,&o);y_light_budget(&o,true);
+ CHECK(o.pixel[0][1]==24&&o.pixel[3][2]==0);
+ /* Every possible sum, including all channels lit, in packed and spread frames. */
+ for(unsigned sum=0;sum<=255*Y_COLOURS;sum++)for(unsigned spread=0;spread<2;spread++){
+  unsigned left=sum;
+  for(unsigned i=0;i<Y_COLOURS;i++){
+   unsigned v=spread?left/(Y_COLOURS-i):left>255?255:left;
+   o.pixel[i/3][i%3]=(uint8_t)v;left-=v;
+  }
+  o.motor=1;o.indicator=EP_BLUE;
+  struct ep_output old=o;
+  y_light_budget(&o,false);
+  CHECK(!memcmp(o.pixel,old.pixel,sizeof o.pixel));
+  y_light_budget(&o,true);
+  unsigned got=0;
+  for(unsigned i=0;i<Y_COLOURS;i++){
+   unsigned v=o.pixel[i/3][i%3];got+=v;
+   CHECK(v<=old.pixel[i/3][i%3]);
+  }
+  CHECK(o.indicator==EP_BLUE&&o.motor==1&&got<=Y_USB_PWM);
+  CHECK(sum<=Y_USB_PWM?sum==got:got>Y_USB_PWM-Y_COLOURS);
+ }
+ puts("PASS weak USB light cap, sticky hold, diagnostic patterns and all 7651 duty sums in two distributions");
+}
 int main(void){
- boot();edges();failures();repeated_faults();
+ boot();edges();failures();repeated_faults();limit();
  printf("PASS persistent failure lockout for 24 h, authenticated trial pattern, disconnect, brownout, recovery and 60 s reset\n");
  printf("PASS %u assertions: PG qualification (64 traces), cached frames, startup voltage, wrap, reset and injected I2C/GPIO faults\n",checks);
  return 0;

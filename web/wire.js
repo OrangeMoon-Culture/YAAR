@@ -168,6 +168,7 @@ export function parseStatus(b) {
     panel: !!(b[55] & 8),
     ringColdLimited: !!(b[55] & 16),
     lampHeld: !!(b[55] & 32),
+    usbLimit: !!(b[55] & 64),
     faults: get16(b, 56),
     timer: get32(b, 58),
     limit: get32(b, 62),
@@ -199,8 +200,17 @@ export function parseHealth(b) {
     trend = !!(f & 64),
     matched = !!(f & 16)
   const target = get32(b, 12),
-    reserve = b[22]
+    reserve = b[22],
+    flow = b[41] & 7,
+    usbHold = !!(b[41] & 8),
+    usbCount = b[41] >> 4
   if (
+    (b[41] && !(a & 32)) ||
+    flow > 5 ||
+    usbCount > 5 ||
+    (flow && (!matched || f & 32 || b[40] !== 4 || b[23])) ||
+    (usbCount === 0 ? flow !== 0 : usbCount < 5 ? flow !== 1 : flow < 2) ||
+    (flow === 2 && !usbHold) ||
     get16(b, 6) > 25600 ||
     b[23] > 11 ||
     (matched && !meter) ||
@@ -216,6 +226,9 @@ export function parseHealth(b) {
     throw new WireError('仪表数据不一致')
   return {
     meter,
+    flow,
+    usbCount,
+    usbHold,
     matched,
     trend,
     target,

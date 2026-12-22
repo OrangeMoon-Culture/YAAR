@@ -189,6 +189,7 @@ class Info:
             bound=self.bound,
             mode=MODES[self.config.mode],
             lamp_held=bool(self.cards & 32),
+            usb_light_limit=bool(self.cards & 64),
             ring_cold_limited=bool(self.cards & 16),
             ring_rail_fault=bool(self.faults & 4096),
             lamp_driver_fault=bool(self.faults & 2),
@@ -215,6 +216,8 @@ def health_report(b):
         raise ProtocolError("仪表状态版本或长度不匹配")
     flags, meta = b[1], b[3]
     meter, trend = bool(flags & 8), bool(flags & 64)
+    flow, hold, samples = b[41] & 7, bool(b[41] & 8), b[41] >> 4
+    states = ("暂无判断", "观察中", "接电仍掉电", "电量上升", "电量变化很小", "趋势不稳定")
 
     def number(i):
         return int.from_bytes(b[i : i + 2], "little")
@@ -223,7 +226,13 @@ def health_report(b):
         return int.from_bytes(b[i : i + 4], "little") or None
 
     if (
-        number(6) > 25600
+        (b[41] and not meta & 32)
+        or flow >= len(states) or samples > 5
+        or (flow and (not flags & 16 or flags & 32 or b[40] != 4 or b[23]))
+        or (flow != 0 if not samples else flow != 1 if samples < 5 else flow < 2)
+        or (flow == 2 and not hold)
+        or (flags & 16 and not meter)
+        or number(6) > 25600
         or b[23] > 11
         or (trend and (not meter or b[40] or not flags & 16))
         or (trend and (not number(16) or number(16) > number(18) or number(24) > number(26)))
@@ -231,6 +240,10 @@ def health_report(b):
         raise ProtocolError("仪表数据不一致")
     return dict(
         simulated=bool(meta & 2),
+        usb=bool(meta & 32),
+        usb_trend=states[flow],
+        usb_hold=hold,
+        usb_samples=samples,
         rtc_online=bool(flags & 1),
         clock_valid=bool(flags & 2),
         clock_conflict=bool(meta & 16),

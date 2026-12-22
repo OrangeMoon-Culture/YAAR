@@ -30,6 +30,17 @@ export function duration(n) {
   return [h ? h + ' 小时' : '', m ? m + ' 分钟' : ''].filter(Boolean).join(' ')
 }
 export function energyNote(h) {
+  if (h.usb && h.flow) {
+    const text = [
+      '',
+      '观察接电后的电量 · ' + h.usbCount + ' / 5',
+      '接电仍掉电，建议暂停灯效或更换电源',
+      '接电后电量正在上升',
+      '接电后电量变化很小',
+      '接电后趋势不稳定，稍后再看',
+    ][h.flow]
+    return h.usbHold ? text + ' · 灯光限亮至拔线' : text
+  }
   if (h.percent === null || h.usb || h.reason === 9) return energyReasons[h.reason]
   if (!h.target) return '选散场时间和想留的电量'
   if (h.percent <= h.reserve) return '已到预留线，建议补电'
@@ -70,6 +81,7 @@ export function planView(h) {
      <div class="row"><b>${h.demo ? '模拟电量' : '电量估算'} · ${label}</b><span>${energyStages[h.stage]}</span></div>
      <div class="energy-gauge" aria-hidden="true"><i style="width:${h.percent || 0}%"></i>${h.target ? `<em style="left:${h.reserve}%"></em>` : ''}</div>
      <p>${e(energyNote(h))}${h.reason === 1 ? ' · ' + h.count + ' / 11' : ''}</p>
+     ${h.usb ? '<small>接电时暂停续航预测。每分钟取样一次，约四分钟后可重读。趋势来自电量计估算，无法测出充电电流。</small>' : ''}
      ${forecast(h)}
      ${h.target ? `<small>${h.restored ? '重启已恢复' : '当前计划'} · ${e(stamp(h.target))} 散场，保留 ${h.reserve}%</small>` : ''}
     </div>

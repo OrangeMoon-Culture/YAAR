@@ -96,6 +96,43 @@ static void inspect(struct y_energy *m,struct ep *s,bool boot){
 static void clear_history(struct y_energy *m,unsigned why){
  m->reason=(uint8_t)why;m->lower=m->upper=m->observed=m->reported=0;
  m->count=m->above=m->below=0;
+ if(why!=Y_PLUGGED){m->usb_count=0;m->flow=Y_FLOW_NONE;}
+}
+/* Never infer battery current from CHG_N or CC. The fuel gauge is model-based,
+ * and CRATE and SOC are correlated. Look for sustained, consistent movement. */
+static void cable_flow(struct y_energy *m,uint32_t now){
+ const struct y_gauge *g=&m->gauge;
+ clear_history(m,Y_PLUGGED);
+ if(g->hibernate||g->rate_208>500||g->rate_208< -500){
+  m->usb_count=0;m->flow=Y_FLOW_NONE;return;
+ }
+ if(m->usb_count){
+  const struct y_sample *last=&m->history[m->usb_count-1];
+  uint32_t dt=now-last->when;
+  int delta=(int)g->percent_256-last->soc;
+  if(dt<50000u||dt>95000u||delta>512||delta< -512)m->usb_count=0;
+ }
+ if(m->usb_count==5){
+  for(unsigned i=1;i<5;i++)m->history[i-1]=m->history[i];
+  m->usb_count--;
+ }
+ m->history[m->usb_count++]=(struct y_sample){now,g->percent_256,g->rate_208};
+ m->flow=Y_OBSERVING;
+ if(m->usb_count<5)return;
+ int net=(int)g->percent_256-m->history[0].soc;
+ unsigned up=0,down=0,flat=0;
+ for(unsigned i=1;i<5;i++){
+  int step=(int)m->history[i].soc-m->history[i-1].soc,rate=m->history[i].rate;
+  up+=step>0&&rate>=3;
+  down+=step<0&&rate<=-3;
+  flat+=step> -8&&step<8&&rate> -3&&rate<3;
+ }
+ m->flow=Y_DISAGREE;
+ if(net<=-32&&down>=3&&g->rate_208<=-3&&g->percent_256<=m->history[3].soc){
+  m->flow=Y_DRAINING;
+  m->usb_hold=true; /* Don't hunt between brightness levels after recovery. */
+ }else if(net>=32&&up>=3&&g->rate_208>=3&&g->percent_256>=m->history[3].soc)m->flow=Y_RISING;
+ else if(net> -32&&net<32&&flat==4)m->flow=Y_FLAT;
 }
 static void history(struct y_energy *m,uint32_t now){
  const struct y_gauge *g=&m->gauge;
@@ -163,6 +200,7 @@ static void decide(struct y_energy *m,struct ep *s,bool sample){
 }
 void y_energy_poll(struct y_energy *m,struct ep *s,const uint8_t salt[16]){
  bool pause=s->asleep||s->restricted;
+ if(!s->usb)m->usb_hold=false;
  if(pause!=m->paused||m->on_usb!=s->usb){
   m->paused=pause;m->on_usb=s->usb;
   m->measured=s->now-MINUTE;
@@ -189,7 +227,7 @@ void y_energy_poll(struct y_energy *m,struct ep *s,const uint8_t salt[16]){
  m->meter=y_gauge_read(&m->bus,s->battery,&m->gauge)==0;
  if(!m->meter)clear_history(m,Y_NO_METER);
  else if(!m->gauge.matched)clear_history(m,Y_MISMATCH);
- else if(s->usb)clear_history(m,Y_PLUGGED);
+ else if(s->usb)cable_flow(m,s->now);
  else if(s->low)clear_history(m,Y_LOW_SUPPLY);
  else history(m,s->now);
  decide(m,s,true);
@@ -255,5 +293,6 @@ void y_energy_health(const struct y_energy *m,const struct ep *s,uint8_t b[Y_HEA
  if(m->backup)ep_put32(b+28,m->clock.epoch);
  ep_put16(b+32,budget(m,s));ep_put16(b+34,m->observed);ep_put32(b+36,ep_time(s));
  b[40]=m->meter?m->reason:(s->restricted||s->asleep?Y_LOCKED:Y_NO_METER);
+ if(s->usb)b[41]=(uint8_t)(m->flow|(m->usb_hold<<3)|(m->usb_count<<4));
  ep_put16(b+42,m->reported);
 }

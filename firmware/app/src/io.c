@@ -50,6 +50,7 @@ static void show(unsigned value){
 }
 void io_render(struct ep_output *o){
  y_test_pattern(&badge,o);
+ y_light_budget(o,y_usb_limit(&badge));
  if(badge.faults&(YF_KEY|YF_GUARD|YF_ADC|YF_STORE|YF_RADIO))o->indicator=EP_AMBER;
  if(radio_control_active()&&!pass.connected)o->indicator=pass.now%500<250?EP_BLUE:EP_DARK;
  if(pass.asleep)o->indicator=EP_DARK;

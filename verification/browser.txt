@@ -1,5 +1,6 @@
 Headless msedge, Chromium 159.0.4402.72, synthetic fixtures only
 PASS 6 pages at 21 widths (320 to 1920 CSS px), signed-in synthetic station
+PASS Three USB source scenarios, mobile layout, light hold and diagnostics over the simulated GATT connection
 PASS PG loss and NACK in driver, dark bookmark, lockout, explicit recheck and fault readback, mobile rail exercise
 PASS local end time, reserve and cancel, 12 minute power exercise, verified RAM, and mobile energy layout
 PASS WebCrypto ↔ WASM login, configuration after disconnect, timer, locate and two isolated model journals
@@ -12,4 +13,4 @@ PASS Network loss during upload, offline app reload, private cache exclusion, re
 PASS Non-demo registration, consent controls, profile changes, secondary account login
 PASS Normal station with GATT test double: owner JSON → first binding → bookmark → server sync, no owner in request bodies
 PASS Release clears both simulated device and station, then deletes temporary user and aliases
-PASS axe-core WCAG 2 A/AA, 2.1 AA and best practice rule checks, 16 page/dialog states
+PASS axe-core WCAG 2 A/AA, 2.1 AA and best practice rule checks, 17 page/dialog states

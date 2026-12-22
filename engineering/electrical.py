@@ -1,5 +1,5 @@
 """Component limits and corner sweeps for the YAAR power tree. Units V, A, ohm, s, C."""
-import math, csv, sys
+import math, csv, sys, re
 from pathlib import Path
 from itertools import product
 import numpy as np
@@ -128,6 +128,16 @@ def report():
     out('VLED envelope V',f'{lo:.3f} / {vo:.3f} / {hi:.3f} with 20 nA sensitivity and 1% line+load')
     out('LED static headroom',f'{lo-4-.35-drop:.3f} V above 4 V LED + 0.35 V sink plus {drop*1e3:.1f} mV trace scenario')
     verify(4.35+drop<lo<hi<5.15,'LED rail margin')
+    # LP5030 default LEDx_BRIGHTNESS=FF. Use linear PWM, a 12-bit rounding
+    # allowance per channel, and the same +10% current sensitivity as above.
+    code=ROOT/'firmware/core'
+    pwm=int(re.search(r'#define Y_USB_PWM (\d+)u',(code/'lamp_policy.h').read_text('utf8'))[1])
+    verify('config=0x1c;' in (code/'ring.c').read_text('utf8'),'LP5030 linear mode and dithering')
+    led=1.10*ch*(pwm/255+30/4095)
+    for eta in (.55,.65,.78,.90):
+        mean=led*hi/(3.0*eta)
+        out('Capped VLED at '+str(round(100*eta))+'%',f'{pwm} codes, {led*1000:.2f} mA LED, {mean*1000:.2f} mA input excluding standing loss')
+        if eta==.78:verify(mean+.005<=.020,'20 mA VLED input case with assumed 5 mA standing loss')
     il=hi*.165/(3.0*.78)
     ilow,inom,ihigh=limits(44,8000,10000,12000)
     # Eqs 7,8. Conservative ripple estimate at 80% of typical f, 70% L.

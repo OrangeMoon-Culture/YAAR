@@ -168,6 +168,45 @@ static void test_checkpoint(void){
  CHECK(y_energy_goal(&m,&s,salt,NOW+3300,25)&&m.dirty&&!m.stored);
  puts("PASS warm reset countdown, expiry, cancellation, 128 single-bit flips, 17 interrupted writes, binding change and RTC loss");
 }
+static void test_usb(void){
+ reset(UINT32_MAX-140000);
+ CHECK(y_energy_goal(&m,&s,salt,NOW+3600,25));
+ unsigned soc=80*256;
+ ep_supply(&s,3800,true,true);tick(1);
+ CHECK(m.usb_count==1&&!m.count&&m.flow==Y_OBSERVING&&info[41]==17);
+ for(unsigned i=0;i<4;i++){
+  soc-=8;sample(soc,-10);
+  CHECK(!m.count&&m.target&&!s.conserve&&!ep_get16(info+24));
+  if(i<3)CHECK(m.flow==Y_OBSERVING&&!m.usb_hold);
+ }
+ CHECK(m.flow==Y_DRAINING&&m.usb_hold&&info[41]==(80|8|Y_DRAINING));
+ sample(soc+9,12);CHECK(m.flow==Y_DISAGREE&&m.usb_hold);
+ for(int i=2;i<=5;i++)sample(soc+9*i,12);
+ CHECK(m.flow==Y_RISING&&m.usb_hold);
+ word(6,0x1000);sample(soc,-40);CHECK(m.flow==Y_FLOW_NONE&&m.usb_hold&&info[41]==8);
+ word(6,0);sample(soc,-40);CHECK(m.usb_count==1);
+ ep_supply(&s,4010,true,true);tick(1);CHECK(m.flow==Y_FLOW_NONE&&m.usb_hold&&m.reason==Y_MISMATCH);
+ ep_supply(&s,3800,true,true);tick(60000);CHECK(m.usb_count==1);
+ f.no_gauge=true;tick(60000);CHECK(!m.usb_count&&!m.flow&&m.usb_hold);
+ f.no_gauge=false;ep_supply(&s,3800,true,false);tick(1);CHECK(m.reason==Y_LOCKED&&m.usb_hold);
+ ep_supply(&s,3800,false,true);tick(1);CHECK(!m.usb_hold&&m.count==1&&m.target&&!m.usb_count&&!info[41]);
+ ep_supply(&s,3800,true,true);tick(1);
+ for(int i=0;i<4;i++)sample(soc,0);
+ CHECK(m.flow==Y_FLAT&&!m.usb_hold&&m.usb_count==5);
+ sample(soc-513,-60);CHECK(m.flow==Y_OBSERVING&&m.usb_count==1);
+ sample(soc,60);CHECK(m.usb_count==1);
+ for(int i=1;i<=4;i++)sample(soc-i*8,10);
+ CHECK(m.flow==Y_DISAGREE&&!m.usb_hold);
+ for(int i=1;i<=4;i++)sample(soc-32-i*7,-10);
+ CHECK(m.flow==Y_DISAGREE&&!m.usb_hold);
+ sample(soc-100,-32768);CHECK(!m.flow&&!m.usb_count);
+ for(int i=1;i<=4;i++)sample(soc,-10);
+ sample(soc-40,-10);CHECK(m.flow==Y_DISAGREE&&!m.usb_hold);
+ tick(95001);CHECK(m.flow==Y_OBSERVING&&m.usb_count==1);
+ sample(soc,0);m.measured-=60000;tick(1);
+ CHECK(m.usb_count==1&&!m.usb_hold);
+ puts("PASS USB five-point SOC/CRATE agreement, hold through recovery, clock wrap, stale/fast/gap, steps, hibernate, bouncing contact, disconnect and reserve plan");
+}
 static unsigned peak(void){
  struct ep_output out;ep_render(&s,&out);
  unsigned high=0;
@@ -189,7 +228,7 @@ static void test_effect(void){
  puts("PASS LED caps, team and sync profiles, direct messages and deliberate calls survive relay shedding");
 }
 int main(void){
- test_goal();test_disturbance();test_checkpoint();test_effect();
+ test_goal();test_disturbance();test_checkpoint();test_effect();test_usb();
  printf("PASS %u checks, synthetic instruments only\n",checks);
  return 0;
 }

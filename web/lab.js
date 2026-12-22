@@ -44,6 +44,12 @@ const scenes = {
     '模拟 A 带 80% 电量入场，8 小时后希望还剩 20%。用固定放电曲线验证判断逻辑。快进后接入 USB，观察省电状态解除。',
     [],
   ],
+  cable: [
+    '边充边用',
+    '快进 5 分钟',
+    'A 插在普通 USB 口，灯自动调暗。快进查看电量还在不在掉，再换电源试一次。B、C、D 保持原亮度。',
+    [],
+  ],
   rail: [
     '灯环掉电',
     '断灯并打点',
@@ -115,6 +121,13 @@ export class Lab {
       this.b.plan()
       this.b.inject(74, -15)
     }
+    if (this.scene === 'cable') {
+      this.b.power(0, 3800)
+      this.b.source(false)
+      this.b.inject(74, -15)
+      this.thermal = true
+      this.usb = false
+    }
     if (this.scene === 'rail') this.b.rail()
     this.scene = scene
     const cfg = scenes[scene]
@@ -129,13 +142,16 @@ export class Lab {
         i,
         scene === 'team'
           ? { mode: 4, team: 2048, options: 154, color }
-          : scene === 'rhythm' || scene === 'rail'
-            ? { mode: 3, effect: scene === 'rail' ? 2 : 1, color }
-            : scene === 'anchor' && i === 3
-              ? { mode: 5, anchor: 1008, color }
-              : { mode: 2, color, topics: !i ? 16 : i === 1 ? 1 : 0 }
+          : scene === 'cable'
+            ? { mode: 3, effect: 2, color: 1, brightness: 255 }
+            : scene === 'rhythm' || scene === 'rail'
+              ? { mode: 3, effect: scene === 'rail' ? 2 : 1, color }
+              : scene === 'anchor' && i === 3
+                ? { mode: 5, anchor: 1008, color }
+                : { mode: 2, color, topics: !i ? 16 : i === 1 ? 1 : 0 }
       )
     }
+    if (scene === 'cable') this.changeSource(0, 75)
     if (scene === 'energy') {
       this.b.inject(80, -60)
       this.b.plan(8 * 3600, 20)
@@ -143,9 +159,21 @@ export class Lab {
     }
     this.advance(50)
   }
+  changeSource(which, percent = this.b.health().percent ?? 75) {
+    if (this.b.state().connected) throw new Error('请先断开虚拟挂件')
+    if (![0, 1, 2].includes(which)) throw new Error('请检查模拟电源')
+    this.b.power(0, 3800)
+    this.b.source(which > 0)
+    this.b.inject(percent, [-15, 60, -30][which])
+    this.usb = this.thermal = true
+    this.b.power(0, 3800, true)
+    this.log('A · ' + ['接入普通口', '换到高电流口', '接入供电不足的高电流口'][which])
+    this.advance(1100)
+  }
   act() {
     if (this.b.state().connected) throw new Error('请先断开虚拟挂件')
     if (this.scene === 'energy') this.advance(720000)
+    if (this.scene === 'cable') this.advance(300000)
     if (this.scene === 'rail') {
       this.fault(1)
       this.b.press(0, 4)
@@ -193,6 +221,7 @@ export class Lab {
           if (v.signal && was.signal !== v.signal) note(signals[v.signal])
           if (v.motor && !was.motor) note('振动脉冲')
           if (v.conserve !== was.conserve) note(energyStages[v.conserve])
+          if (v.usbLimit !== was.usbLimit) note(v.usbLimit ? '灯光限亮' : '解除供电限亮')
           if (v.lampReason !== was.lampReason) note(railLabel(v))
           if (v.low !== was.low) note(v.low ? '低电量' : '电压恢复')
           if (v.mode !== was.mode) note(MODES[v.mode] + '模式')
@@ -255,6 +284,16 @@ export function lab(d) {
         <div class="row"><p>${e(scene[2])}</p>${button('sim-act', scene[1], 'play', 'orange')}</div></div>`
       }
     </section>
+    ${
+      l.scene === 'cable' && !connected
+        ? `<section class="panel stack" id="cable-lab">
+          <div class="row"><h2>电量趋势 · A</h2><b id="cable-source"></b></div>
+          <p id="cable-state" role="status"></p>
+          <div class="actions">${['换回普通口', '换到高电流口', '模拟高电流口仍掉电'].map((label, i) => button('sim-source', label, '', 'small', `data-source="${i}"`)).join('')}</div>
+          <small>每次切换会先拔线。这里用预设曲线模拟电量计读数，灯光变化由固件控制。实物表现需要测量。</small>
+        </section>`
+        : ''
+    }
     ${
       l.scene === 'rail' && !connected
         ? `<section class="panel stack" id="rail-lab">
@@ -329,6 +368,24 @@ export function paintLab(l) {
   const el = $('#timer-read')
   if (!el) return
   setText(el, (l.b.now / 1000).toFixed(1) + ' s')
+  if ($('#cable-lab')) {
+    const h = l.b.health(),
+      v = l.b.state()
+    setText(
+      $('#cable-source'),
+      !h.usb
+        ? '已拔线'
+        : v.restricted
+          ? '供电受限'
+          : (v.high ? '高电流口' : '普通口') + (v.usbLimit ? ' · 限亮' : ' · 原亮度')
+    )
+    setText(
+      $('#cable-state'),
+      (h.percent === null ? '—' : h.percent.toFixed(1) + '%') +
+        ' · ' +
+        (h.usb ? energyNote(h) : '已使用电池，切换电源可重新观察')
+    )
+  }
   if ($('#rail-lab')) {
     const v = l.b.state()
     setText($('#rail-state'), v.lampReason ? railLabel(v) : v.railActive ? '已上电' : '已关闭')

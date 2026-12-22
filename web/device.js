@@ -127,6 +127,9 @@ export class Bench {
   power(i, mv, usb = false, thermal = true) {
     this.x.power(i, mv, usb ? (thermal ? 1 : 2) : 0)
   }
+  source(high = false) {
+    if (!this.x.source(+high)) throw new Error('请先断开模拟挂件并拔下 USB')
+  }
   rail(fault = 0, i = 0) {
     if (!this.x.rail(i, fault)) throw new Error('请先断开模拟挂件，并检查故障类型')
   }
@@ -152,7 +155,7 @@ export class Bench {
     this.x.press(i, code)
   }
   state(i = 0) {
-    const v = this.view(this.x.state(i), 72)
+    const v = this.view(this.x.state(i), 74)
     return {
       pixels: v.slice(0, 30),
       indicator: v[30],
@@ -191,6 +194,8 @@ export class Bench {
       railFault: v[67],
       starts: get16(v, 68),
       frames: get16(v, 70),
+      high: !!v[72],
+      usbLimit: !!v[73],
     }
   }
   transport(small = false) {

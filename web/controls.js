@@ -21,7 +21,7 @@ import {
   signals,
 } from './ui.js'
 import { MODES, energyReasons } from './wire.js'
-import { checkpointNote } from './energy.js'
+import { checkpointNote, energyNote } from './energy.js'
 import { flagNames, current } from './views.js'
 
 export function connectForm() {
@@ -164,8 +164,12 @@ export function diagnose(d) {
     固件版本: s.version,
     电池电压: s.mv ? s.mv + ' mV' : '待读取',
     电源: s.usb
-      ? (s.charging ? 'USB · 充电中' : 'USB 接入') + (s.high ? ' · 高电流档' : ' · 限流档')
+      ? (s.charging ? 'USB · 充电信号有效' : 'USB 接入') + (s.high ? ' · 高电流档' : ' · 限流档')
       : '电池',
+    ...(s.usb && s.health?.usb ? { 接电趋势: energyNote(s.health) } : {}),
+    ...(s.usbLimit
+      ? { 灯光预算: s.health?.usbHold ? '曾检测到掉电，限亮至拔线' : '当前供电档位限亮' }
+      : {}),
     校时: s.clock ? stamp(s.epoch) : '时间无效',
     ...(s.health
       ? {

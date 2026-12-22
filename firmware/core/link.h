@@ -9,8 +9,8 @@
 #define YAAR_AGE 1800u
 #ifndef YAAR_MAJOR
 #define YAAR_MAJOR 1
-#define YAAR_MINOR 2
-#define YAAR_PATCH 1
+#define YAAR_MINOR 3
+#define YAAR_PATCH 0
 #endif
 #define YAAR_FORMAT 1
 enum y_op {
@@ -49,6 +49,9 @@ struct y_device {
  bool ready,authenticated,reboot,closed,released,lamp_hold,probe;
  uint32_t lamp_failed;
 };
+static inline bool y_usb_limit(const struct y_device *d){
+ return d->s->usb&&(!d->usb_high||d->energy.usb_hold);
+}
 bool y_owner_read(const uint8_t page[28],unsigned model,uint8_t owner[16]);
 void y_init(struct y_device *,struct ep *,struct ep_nvm *,struct y_port,uint8_t,const uint8_t[16]);
 int y_restore(struct y_device *);

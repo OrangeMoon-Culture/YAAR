@@ -46,6 +46,7 @@ void lamp_poll(struct lamp_model *m,struct y_device *d){
  struct ep_output frame;
  ep_render(s,&frame);
  if(d)y_test_pattern(d,&frame);
+ y_light_budget(&frame,d?y_usb_limit(d):s->usb);
  if(!ep_high_load(s)||frame.motor||(d&&(d->job==Y_FW_JOB||d->screen==Y_DRAWING))){
   y_ring_off(&m->ring);
   return;

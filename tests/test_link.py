@@ -4,6 +4,7 @@ import base64
 import json
 import hmac
 from client.archive import save_offline
+from client.protocol import health_report
 from client.ble import Transport
 import hashlib
 import random
@@ -28,6 +29,25 @@ class TestLink(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(DeviceError) as ctx:
             await self.s.call(op, body)
         self.assertEqual(ctx.exception.code, code)
+
+    def test_cable_flow(self):
+        body = bytearray(44)
+        body[0], body[1], body[3], body[40] = 1, 24, 32, 4
+        for value in range(256):
+            body[41] = value
+            valid = {0, 8, 17, 25, 33, 41, 49, 57, 65, 73, 83, 84, 85, 90, 91, 92, 93}
+            if value in valid:
+                result = health_report(body)
+                self.assertEqual(result["usb_samples"], value >> 4)
+                self.assertEqual(result["usb_hold"], bool(value & 8))
+            else:
+                with self.assertRaises(ProtocolError):
+                    health_report(body)
+        body[41] = 90
+        self.assertEqual(health_report(body)["usb_trend"], "接电仍掉电")
+        body[3] = 0
+        with self.assertRaises(ProtocolError):
+            health_report(body)
 
     async def test_owner_page(self):
         page = KEY + b"YAAR" + bytes([1, 1, 0, 0])

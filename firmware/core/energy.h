@@ -6,6 +6,7 @@
 #define Y_HEALTH_LEN 44u
 enum y_reason { Y_TREND_OK, Y_WARMING, Y_NO_METER, Y_MISMATCH, Y_PLUGGED, Y_LOCKED,
                 Y_UNSTEADY, Y_JUMP, Y_TOO_SLOW, Y_LOW_SUPPLY };
+enum y_flow { Y_FLOW_NONE, Y_OBSERVING, Y_DRAINING, Y_RISING, Y_FLAT, Y_DISAGREE };
 enum y_stage { Y_UNCHANGED, Y_BALANCE, Y_RESERVE };
 struct y_sample {
  uint32_t when;
@@ -19,9 +20,9 @@ struct y_energy {
  struct y_sample history[Y_HISTORY];
  uint32_t target,timer_at,timer_ms,timer_due,measured,inspected,attempt;
  uint16_t lower,upper,observed,reported;
- uint8_t reserve,count,above,below,reason;
+ uint8_t reserve,count,above,below,reason,flow,usb_count;
  bool rtc,backup,meter,simulated,stored,dirty,clock_conflict;
- bool goal_restored,timer_restored,paused,on_usb;
+ bool goal_restored,timer_restored,paused,on_usb,usb_hold;
 };
 void y_energy_start(struct y_energy *,struct ep *,struct y_bus,const uint8_t salt[16],bool simulated);
 void y_energy_poll(struct y_energy *,struct ep *,const uint8_t salt[16]);

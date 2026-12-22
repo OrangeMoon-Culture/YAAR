@@ -1,6 +1,16 @@
 #include "lamp_policy.h"
 #include <string.h>
 
+/* Apply last, including diagnostic frames. Limit the sum of linear duty codes,
+ * not the peak converter or motor current. Preserve the request in s->cfg. */
+void y_light_budget(struct ep_output *o,bool limit){
+ if(!limit)return;
+ unsigned sum=0;
+ for(unsigned i=0;i<EP_PIXELS;i++)for(unsigned j=0;j<3;j++)sum+=o->pixel[i][j];
+ if(sum<=Y_USB_PWM)return;
+ for(unsigned i=0;i<EP_PIXELS;i++)for(unsigned j=0;j<3;j++)
+  o->pixel[i][j]=(uint8_t)((unsigned)o->pixel[i][j]*Y_USB_PWM/sum);
+}
 void y_test_pattern(struct y_device *d,struct ep_output *o){
  struct ep *s=d->s;
  uint32_t age=s->now-d->test_at;

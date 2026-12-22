@@ -566,6 +566,7 @@ async function simulate(action, ds) {
   if (action === 'sim-pause') l.paused = !l.paused
   if (action === 'sim-advance') l.advance(+ds.ms)
   if (action === 'sim-act') l.act()
+  if (action === 'sim-source') l.changeSource(+ds.source)
   if (action === 'sim-rail') l.fault(+ds.fault)
   if (action === 'sim-scene') l.setup(ds.key)
   if (action === 'sim-power') {

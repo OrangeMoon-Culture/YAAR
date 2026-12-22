@@ -21,6 +21,10 @@ Charger heat estimate                0.636 W, delta 28.3 K JEDEC, 57.2 K at assu
 LED sink per colour                  5.00 mA nominal, all-on 150.0 mA
 VLED envelope V                      4.695 / 4.904 / 5.119 with 20 nA sensitivity and 1% line+load
 LED static headroom                  0.270 V above 4 V LED + 0.35 V sink plus 75.2 mV trace scenario
+Capped VLED at 55%                   300 codes, 6.51 mA LED, 20.20 mA input excluding standing loss
+Capped VLED at 65%                   300 codes, 6.51 mA LED, 17.09 mA input excluding standing loss
+Capped VLED at 78%                   300 codes, 6.51 mA LED, 14.24 mA input excluding standing loss
+Capped VLED at 90%                   300 codes, 6.51 mA LED, 12.34 mA input excluding standing loss
 Boost programmed limit A             0.3960 / 0.5000 / 0.6061 incl. R44 tolerance
 Boost stress screen                  0.361 A mean required, 1.501 A pulse bound at 0.7 uH, 2.6 MHz, 78%
 PG input logic screen                0.164 V high margin, 0.475 V open return at 1 uA

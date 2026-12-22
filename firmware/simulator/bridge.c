@@ -15,6 +15,27 @@ static struct y_device control;
 static struct ep_log journal;
 static struct y_buttons keys[N];
 static struct y_pack packs[N];
+static struct y_cc cc;
+static bool advertised;
+static uint32_t cc_at;
+/* Simulate a constant CC voltage on one pin between JS updates. This exercises
+ * the input classifier. There is no TIMER/PPI or analog supply in the bench. */
+static void sample_cc(void){
+ struct ep *s=&nodes[0];
+ if(!s->usb||!packs[0].on||!advertised||s->now-cc_at>250u){
+  cc_at=s->now;
+  control.usb_high=y_cc_step(&cc,cc_at,false,0,0);
+  return;
+ }
+ while(s->now-cc_at>=Y_CC_PERIOD_MS){
+  cc_at+=Y_CC_PERIOD_MS;
+  control.usb_high=y_cc_step(&cc,cc_at,true,1100,10);
+ }
+}
+EXPORT(source) int sim_source(unsigned high){
+ if(high>1||nodes[0].connected||nodes[0].usb)return 0;
+ advertised=high;sample_cc();return 1;
+}
 static bool thermal[N];
 static struct lamp_model lamps[N];
 static uint32_t battery_at[N];
@@ -108,7 +129,7 @@ EXPORT(boot) int sim_boot(unsigned model,unsigned resume,uint32_t epoch,uint32_t
  meter.base_ms=meter.soc_at=0;meter.epoch=epoch;meter.fault=0;
  meter.start=74*256;meter.rate=-15;be(8,0x11);
  meter.rtc[15]=27;meter.rtc[17]=Y_RTC_MARK;meter.rtc[0xc0]=0x40;
- window=false;flash_rev=0;
+ window=false;flash_rev=0;advertised=false;cc_at=0;cc=(struct y_cc){0};
  for(unsigned i=0;i<N;i++){
   uint8_t id[6]={0xee,0x10,0x01,0x02,0x00,(uint8_t)(i+1)};
   ep_init(&nodes[i],id,0,generation,true);
@@ -177,7 +198,7 @@ EXPORT(power) void sim_power(unsigned i,unsigned mv,unsigned usb){
  battery_at[i]=nodes[i].now;
  bool ready=y_pack_step(&packs[i],nodes[i].now,usb!=0,thermal[i],mv,true);
  ep_supply(&nodes[i],mv,usb!=0,ready);
- if(!i)energy_poll();
+ if(!i){sample_cc();energy_poll();}
  lamp_poll(&lamps[i],i?NULL:&control);
 }
 EXPORT(rail) int sim_rail(unsigned i,unsigned fault){
@@ -198,11 +219,13 @@ EXPORT(tick) void sim_tick(uint32_t now){
   if(s->usb){
    bool fresh=now-battery_at[i]>=(packs[i].on?1000u:250u);
    if(fresh)battery_at[i]=now;
+   bool before=packs[i].on;
    bool ready=y_pack_step(&packs[i],now,true,thermal[i],s->battery,fresh);
    ep_supply(s,s->battery,true,ready);
+   if(!i&&!before&&ready)cc_at=now;
   }
  }
- energy_poll();
+ sample_cc();energy_poll();
  if(control.screen==Y_NEED_POWER&&ep_high_load(&nodes[0])&&nodes[0].battery>=3750)
   control.screen=Y_DONE;
  (void)y_rotate(&control);
@@ -226,7 +249,8 @@ EXPORT(state) uint8_t *sim_state(unsigned i){
  if(!i&&window)out.indicator=s->now%500<250?EP_BLUE:EP_DARK;
  struct lamp_model *m=&lamps[i];
  if(!i)y_test_pattern(&control,&out);
- memset(io,0,72);memcpy(io,m->regs+0x14,30);
+ memset(io,0,74);memcpy(io,m->regs+0x14,30);
+ io[72]=!i&&control.usb_high;io[73]=i?s->usb:y_usb_limit(&control);
  io[65]=m->reason;io[66]=m->ring.active;io[67]=m->fault;
  ep_put16(io+68,m->starts);ep_put16(io+70,m->frames);
  io[30]=out.indicator;io[31]=out.motor;io[32]=out.trend;io[33]=out.timer_pc;

@@ -112,7 +112,7 @@ static void status(struct y_device *d,uint8_t *b){
  ep_put16(b+6,s->battery);ep_put16(b+8,s->count);ep_put32(b+10,s->generation);
  ep_put32(b+14,ep_digest(s));ep_put32(b+18,ep_time(s));memcpy(b+22,s->id,6);
  memcpy(b+28,d->salt,16);encode(b+44,&s->pending);
- b[55]=d->cards|(s->page<<2)|(d->panel<<3)|((!ep_high_load(s)||s->battery<Y_RING_MIN_MV)<<4)|(d->lamp_hold<<5);
+ b[55]=d->cards|(s->page<<2)|(d->panel<<3)|((!ep_high_load(s)||s->battery<Y_RING_MIN_MV)<<4)|(d->lamp_hold<<5)|(y_usb_limit(d)<<6);
  ep_put16(b+56,d->faults);
  uint32_t elapsed=s->now-s->timer_at;
  if(s->timer_on&&s->timer_ms>elapsed)ep_put32(b+58,s->timer_ms-elapsed);
