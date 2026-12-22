@@ -42,7 +42,7 @@ def travel(parts, fixed, vec, pitch=0.25):
 
 def band(u):
     # No buckle included. A loose loop slumped toward the card is a known trap.
-    loose = box(0, -4.75, 15.9, 1.0, -29, 3, 0.18)
+    loose = box(0, -4.43 if hasattr(u, "leads") else -4.75, 15.9, 1.0, -29, 3, 0.18)
     tight = join(
         box(0, -7, 16.0, 1.15, -13.4, 1.72, 0.35),
         box(0, -12.5, 16.0, 11.8, -13.65, -12.5, 0.20),
@@ -73,21 +73,36 @@ def panel_step(u, stays):
         for i in u.items.values()
         if i.section == "display" and not i.name.startswith("ModuleFix")
     }
-    fixed = {n: p for n, p in stays.items() if n not in ("ScreenHarness", "ScreenFan", "PH8Mate")}
-    delta = 0.0
-    temp = {}
-    rmin = u.paths["ScreenHarness"][2]
-    for lift in [0.5, 1.0, 1.5] if ef else [0.0]:
-        v = copy(u)
-        v.items = {}
-        v.bends = {}
-        v.paths = {}
-        screen_loom(v, lift)
-        length, radius, bend = v.paths["ScreenHarness"]
-        delta = max(delta, length - u.paths["ScreenHarness"][0])
-        rmin = min(bend, rmin)
-        require(delta < 0.8 and bend > 3.5, ("loom during fit", delta, bend))
-        temp = {k: i.shape for k, i in v.items.items()}
+    fixed = {
+        n: p
+        for n, p in stays.items()
+        if n not in ("ScreenHarness", "ScreenFan", "PH8Mate") and not n.startswith("LeadZone")
+    }
+    detailed = hasattr(u, "leads")
+    if detailed:
+        from strands import guards
+
+        increments = [0.25, 0.50, 0.75, 1, 1.25, 1.50]
+        note = "individual lead envelopes"
+    else:
+        increments = [0.5, 1, 1.5]
+        delta = 0.0
+        rmin = u.paths["ScreenHarness"][2]
+    for lift in increments if ef else [0.0]:
+        if detailed:
+            temp = guards(u.model, lift > 0)
+        else:
+            v = copy(u)
+            v.items = {}
+            v.bends = {}
+            v.paths = {}
+            screen_loom(v, lift)
+            length, radius, bend = v.paths["ScreenHarness"]
+            delta = max(delta, length - u.paths["ScreenHarness"][0])
+            rmin = min(bend, rmin)
+            require(delta < 0.8 and bend > 3.5, ("loom during fit", delta, bend))
+            temp = {k: i.shape for k, i in v.items.items()}
+            note = f"max extra sampled trunk length {delta:.3f}, min bend {rmin:.3f}"
         temp["PH8Mate"] = u["PH8Mate"].translate((0, 0, lift))
         for name, p in temp.items():
             no_hit(p, *fixed.values())
@@ -103,7 +118,7 @@ def panel_step(u, stays):
     tests += travel(screen, fixed, (0, 0, rise))
     return (
         tests,
-        f"PASS screen preposition 6.0 toward strap, lift {rise:.1f}, insert then seat; max extra sampled trunk length {delta:.3f}, min bend {rmin:.3f}"
+        f"PASS screen preposition 6.0 toward strap, lift {rise:.1f}, insert then seat; {note}"
         + ("; flat approach caught PH8/L1 interference" if ef else ""),
     )
 
@@ -134,7 +149,22 @@ def assembly_order(u):
     stage(pref("BoardFix"), 7)
     driver(u.seats, 1.2)
     tests += travel(take("J3Mate"), base, (0, -3.5, 0))
-    base.update(take("J3Mate", "ScreenHarness", "ScreenFan", "PH8Mate"))
+    if hasattr(u, "leads"):
+        from strands import guards
+
+        zones = guards(u.model)
+        for g in zones.values():
+            no_hit(
+                g,
+                *[
+                    i.shape
+                    for i in u.items.values()
+                    if i.section != "graphics" and not i.name.startswith("Strand")
+                ],
+            )
+        base.update(take("J3Mate", "PH8Mate") | zones)
+    else:
+        base.update(take("J3Mate", "ScreenHarness", "ScreenFan", "PH8Mate"))
     # Motor is soldered first. Hold the insulated motor clear of the lower arm.
     # The two loose strands are deliberately not treated as a rigid body.
     x = 17.9
@@ -163,7 +193,7 @@ def assembly_order(u):
     base.update(take("J2Mate", "PackHarness"))
     stage(section("rear"), 4)
     stage(pref("CaseFix"), 20)
-    driver(u.fix, 16.0)
+    driver(u.fix, u.items["CaseFix1"].limits[-1] + 0.02)
     return [
         band(u),
         f"PASS staged assembly, motor parked at ({x},{y}) bottom 7.15; caught motor placed before carrier; J3/J2 body stroke 3.5; driver diameter 3.0; {tests} narrow-phase steps at <=0.25 pitch",

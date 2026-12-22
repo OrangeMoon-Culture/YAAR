@@ -56,7 +56,7 @@ def open_cam(u, i, angle):
 
 def window_pose(u, slope, withdraw=0):
     # Pivot at the rear of the bottom edge, then translate toward the strap end.
-    y, z = -u.h - 3.25, -11.85
+    y, z = -u.items["Cover"].limits[3], u.items["Cover"].limits[5]
     return u["Cover"].rotate((0, y, z), (1, y, z), -slope).translate((0, withdraw, 0))
 
 
@@ -137,7 +137,12 @@ def gaps(u):
         minimum = 1.50
         nearest = "outside search radius"
         for item in u.items.values():
-            if item.section == "graphics" or item.name in exclude or item.name in u.bends:
+            if (
+                item.section == "graphics"
+                or item.name in exclude
+                or item.name in u.bends
+                or item.name.startswith("Strand")
+            ):
                 continue
             if not overlap(u.items[name].limits, item.limits, -2.0):
                 continue
@@ -194,11 +199,20 @@ def verify_assembly(u):
         "SIZE maximum assembled extents %.2f x %.2f x %.2f mm incl. controls / screw heads" % dims
     )
     lines.append(f"VOLUME nominal PA12 solids {printed:.2f} cm^3 before tapping")
+    clear = sum(p.shape.Volume() for p in u.items.values() if p.process == "PC sheet") * 0.001
+    mass = printed * 0.99 + clear * 1.2
+    lines.append(
+        f"SUBTOTAL PA12 and PC only, {printed:.3f} + {clear:.3f} cm^3 at 0.99 and 1.20 g/cm^3 = {mass:.2f} g (NOT assembled weight)"
+    )
     poses, port = motions(u)
     lines.append(
         f"PASS {poses} sampled motions: two 90 deg cams, 6 deg tilt and 3.5 withdrawal, both plungers; USB overmould 14.2 x 7.30 gap {port:.2f}"
     )
     lines += gaps(u)
+    if hasattr(u, "leads"):
+        from strands import qualify
+
+        lines += qualify(u.model)
     # No component or hard screw bears on the pack. Adhesive and pigtail are intentional contacts.
     cell = u["PackMax"]
     floor = u["Carrier"]

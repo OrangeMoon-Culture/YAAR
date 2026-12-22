@@ -1,5 +1,7 @@
 # FA1　独立换卡结构与后舱
 
+[比较 FA2 减薄版与 FA1](fa2.md)。需要更深卡槽或更窄的终末地壳时，可先核对本页的 FA1。
+
 [AK50 评审包](prototype/AK50-FA1.zip) · [EF47 评审包](prototype/EF47-FA1.zip) · [中文装配卡](assembly.md) · [验证记录](../verification/enclosure.txt) · [C1 电子工程](../hardware/prototype/README.md)
 
 | 版本 | 适配亚克力名义尺寸 | 装配外包最大值 | 未攻牙尼龙实体积 | 屏幕相对基准 Y 的偏移 |

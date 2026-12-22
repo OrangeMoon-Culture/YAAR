@@ -1,4 +1,4 @@
-"""Reproducible FA1 build and release archive. All hard dimensions in mm."""
+"""Reproducible FA1 / FA2 build and release archive. All hard dimensions in mm."""
 from __future__ import annotations
 import argparse, csv, hashlib, io, json, os, tempfile, zipfile
 import ezdxf
@@ -14,6 +14,14 @@ WORK = ROOT / ".work" / "mcad"
 GUIDE = ROOT / "mechanical" / "assembly.md"
 
 
+def fa2(u):
+    return hasattr(u, "leads")
+
+
+def design(u):
+    return "FA2" if fa2(u) else "FA1"
+
+
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -24,6 +32,10 @@ def codehash(u):
         base / k
         for k in ("model.py", "form.py", "sequence.py", "fit.py", "thickness.py", "package.py")
     ]
+    if fa2(u):
+        from strands import outfile
+
+        files += [base / "compact.py", base / "strands.py", outfile(u.model)]
     files += [u.b.path, ROOT / "hardware" / "source" / "parts.py"]
     return {f.name: digest(f.read_bytes().replace(b"\r\n", b"\n")) for f in files}
 
@@ -33,7 +45,7 @@ def aslist(u):
 
 
 def export_step(u, name):
-    assembly = cq.Assembly(name=u.model + "_FA1")
+    assembly = cq.Assembly(name=u.model + "_" + design(u))
     for item in aslist(u):
         assembly.add(item.shape, name=item.name, color=cq.Color(item.color))
     assembly.export(str(name), exportType="STEP", mode="default", unit="MM")
@@ -41,7 +53,7 @@ def export_step(u, name):
 
 def check_step(u, path, details=False):
     actual = cq.Assembly.load(str(path), importType="STEP")
-    require(actual.name == u.model + "_FA1", ("wrong assembly", actual.name))
+    require(actual.name == u.model + "_" + design(u), ("wrong assembly", actual.name))
     have = {part.name: part.toCompound() for part in actual.children}
     need = {i.name: i.shape for i in aslist(u)}
     require(have.keys() == need.keys(), ("STEP names", len(have), list(have)[:3]))
@@ -157,10 +169,12 @@ def cutlist(u):
             "Cover": "clear PC; polish edges",
         }.get(i.name, "")
         emit(i.name, 1, method, size, notes)
+    board = "3.5" if fa2(u) else "4"
+    case = 16 if fa2(u) else 18
     for name, qty, method, d, l, h in [
-        ("BoardFix", 4, "M1.6 x 4", 3.3, 4, 1.18),
+        ("BoardFix", 4, f"M1.6 x {board}", 3.3, float(board), 1.18),
         ("ModuleFix", 4, "M2 x 5", 3.9, 5, 1.42),
-        ("CaseFix", 6, "M2 x 18", 3.9, 18, 1.45),
+        ("CaseFix", len(u.fix), f"M2 x {case}", 3.9, case, 1.45),
         ("Pivot", 2, "M2 x 7", 3.9, 7, 1.18),
     ]:
         emit(
@@ -205,6 +219,17 @@ def cutlist(u):
             (radius * 2, radius * 2, length),
             "Z column is routing length; NOT a cut length; bend %.3f" % bend,
         )
+    if fa2(u):
+        from strands import SIGNAL, lengths, RADIUS, SH_FREE, PH_FREE
+
+        for idx, (net, length) in enumerate(zip(SIGNAL, lengths(u.leads)), 1):
+            emit(
+                f"Strand{idx}",
+                1,
+                f"{net} J3.{idx} to V2 P1.{idx}",
+                (2 * RADIUS, 2 * RADIUS, length + SH_FREE + PH_FREE),
+                "Z column: nominal path between housing exits, NOT a cut length; see assembly.md",
+            )
     return stream.getvalue().encode("utf-8-sig")
 
 
@@ -217,11 +242,12 @@ def printfiles(u):
 
 
 def title(u):
-    return u.model + "-FA1"
+    return u.model + "-" + design(u)
 
 
 def metadata(u):
-    return {"parts.csv": cutlist(u), "assembly.md": GUIDE.read_bytes().replace(b"\r\n", b"\n")}
+    card = GUIDE.with_name("assembly-fa2.md") if fa2(u) else GUIDE
+    return {"parts.csv": cutlist(u), "assembly.md": card.read_bytes().replace(b"\r\n", b"\n")}
 
 
 def payload(u):
@@ -303,8 +329,13 @@ def inspect_archive(u, buf):
 def job(arg):
     from contextlib import chdir
 
-    m, check, gen = arg
-    u = make(m)
+    m, check, gen, name = arg
+    if name == "FA2":
+        from compact import make_compact
+
+        u = make_compact(m)
+    else:
+        u = make(m)
     archive = OUT / (title(u) + ".zip")
     lines = [title(u), *verify_assembly(u), *assembly_order(u)]
     with tempfile.TemporaryDirectory() as d:
@@ -319,7 +350,7 @@ def job(arg):
         with chdir(path / "in"):
             lines += inspect_archive(u, buf)
     if gen:
-        scene(u, WORK)
+        scene(u, WORK / name if fa2(u) else WORK)
     return lines, archive, buf
 
 
@@ -334,12 +365,14 @@ def main():
         "--scene", action="store_true", help="also tessellate the reference scenes for rendering"
     )
     ap.add_argument("-j", "--jobs", type=int, choices=(1, 2), default=2)
+    ap.add_argument("--design", choices=["FA1", "FA2"], default="FA1")
     opt = ap.parse_args()
+    log = LOG.with_name("enclosure-fa2.txt") if opt.design == "FA2" else LOG
     with ProcessPoolExecutor(max_workers=opt.jobs) as pool:
-        results = list(pool.map(job, [(m, opt.check, opt.scene) for m in BOARDS]))
+        results = list(pool.map(job, [(m, opt.check, opt.scene, opt.design) for m in BOARDS]))
     # Nothing under prototype or verification is written until both checks succeed.
     header = [
-        "YAAR / FA1 / C1     CAD interference and fabrication file review    mm",
+        f"YAAR / {opt.design} / C1     CAD interference and fabrication file review    mm",
         "Nominal geometry with simplified parts. Does not qualify retention, vibration, bending, wear, RF or cell safety.",
     ]
     report = "\n\n".join(["\n".join(header)] + ["\n".join(r[0]) for r in results]) + "\n"
@@ -347,8 +380,8 @@ def main():
         OUT.mkdir(exist_ok=True, parents=True)
         for _, target, data in results:
             target.write_bytes(data)
-        LOG.parent.mkdir(exist_ok=True, parents=True)
-        LOG.write_text(report, "utf8", newline="\n")
+        log.parent.mkdir(exist_ok=True, parents=True)
+        log.write_text(report, "utf8", newline="\n")
     print(report, end="")
 
 

@@ -182,17 +182,42 @@ def explode(k, cat):
     )[cat]
 
 
-def device(model, transform, explode_parts=False, pcb_only=False):
-    data = json.loads((BASE / (model + ".json")).read_text())
+VERSION = "FA1"
+
+
+def device(model, transform, explode_parts=False, pcb_only=False, version=None, looms=False):
+    folder = BASE / "FA2" if (version or VERSION) == "FA2" else BASE
+    data = json.loads((folder / (model + ".json")).read_text())
     w, h = data["w"], data["h"]
     for k, part in data["parts"].items():
         cat = part["category"]
         if pcb_only and cat not in ("board", "graphics"):
             continue
+        if (
+            looms
+            and cat not in ("board", "graphics", "loom", "haptic", "power")
+            and not k.startswith("BoardFix")
+        ):
+            continue
+        if k.startswith("Strand"):
+            shade = [
+                "#E75731",
+                "#1D1D26",
+                "#4165E1",
+                "#F5CE35",
+                "#5BBD7F",
+                "#CC592F",
+                "#E3DCCB",
+                "#8E56B1",
+            ][int(k[-1]) - 1]
+            part = dict(part, mat=k, color=shade)
         dz = explode(k, cat) if explode_parts else 0.0
         # Keep the two small collars with their respective leads in the drawing.
         matrix = transform @ shift(0, h / 2 - 2.6, dz)
         obj = fixed_mesh(model + " " + k, part["xyz"], part["tri"], material(part), matrix)
+        if k.startswith("Strand"):
+            for f in obj.data.polygons:
+                f.use_smooth = True
         if cat not in ("graphics", "loom") and k not in ("Active", "Pass"):
             for poly in obj.data.polygons:
                 poly.use_smooth = True
@@ -327,6 +352,18 @@ def shoot(view, m, width, out):
         floor = -139
         front = view == "layers"
         device(m, pose(0, 0, 0, -13, -58 if front else 58, 2, front), True)
+    elif view == "wires":
+        span = 137
+        ratio = 1.33
+        floor = -18
+        device("AK50", pose(-34, 8, 0, 4, -8, 0, False), looms=True)
+        device("EF47", pose(34, 15, 0, 4, -8, 0, False), looms=True)
+    elif view == "profiles":
+        span = 270
+        ratio = 1.60
+        floor = -46
+        for x, ver in [(-100, "FA1"), (-45, "FA2"), (33, "FA1"), (88, "FA2")]:
+            device("AK50" if x < 0 else "EF47", pose(x, 0, 0, 0, -75, 0, True), version=ver)
     elif view == "board":
         span = 174
         ratio = 1.20
@@ -357,6 +394,8 @@ def shoot(view, m, width, out):
 
 def main():
     ap = argparse.ArgumentParser()
+    global VERSION
+    ap.add_argument("--design", choices=["FA1", "FA2"], default="FA1")
     ap.add_argument("--model", default="AK50")
     ap.add_argument("--device", default="CPU")
     ap.add_argument("--samples", type=int, default=16)
@@ -364,6 +403,7 @@ def main():
     ap.add_argument("--view", default="faces")
     ap.add_argument("--out")
     args = ap.parse_args(sys.argv[sys.argv.index("--") + 1 :])
+    VERSION = args.design
     studio(args.device, args.samples)
     shoot(
         args.view,

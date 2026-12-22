@@ -4,9 +4,9 @@
 
 当前为工程开发版本。进度以提交中的代码、验证记录为准。没有实物验证覆盖的结论不能作为量产或安全认证。
 
-![AK50、EF47 正反面工程预览](docs/preview/fa1.png)
+![AK50、EF47 正反面工程预览](docs/preview/fa2.png)
 
-FA1 装配模型渲染。正面为原创灯位样卡，背面使用本地应用的电子纸票根和集合卡。[下载 A4 垫纸与操作贴](output/pdf/YAAR-FA1-inserts.pdf)。
+FA2 装配模型渲染。正面为原创灯位样卡，背面使用本地应用的电子纸票根和集合卡。两款名义厚度从 32.46 降到 26.18 mm。[比较外形、选卡厚和查看样机包](mechanical/fa2.md)。[下载 A4 垫纸与操作贴](output/pdf/YAAR-FA1-inserts.pdf)。
 
 ## 直接体验
 
@@ -26,6 +26,7 @@ python -m station serve --demo --port 8724 --open
 - [AK50 与 EF47 的 KiCad 工程](hardware/README.md) 和 [电路核算](docs/02-电路依据与验证边界.md)
 - [两种尺寸的打样包、原理图和原尺寸纸样](hardware/prototype/README.md) 与 [光绘连通复核](verification/cam.txt)
 - [接线、钢网与物料方向](docs/06-贴装复核与接线.md) 和 [C1 装配复核](verification/assembly.txt)
+- [FA2 减薄版与新线束](mechanical/fa2.md)、[装配卡](mechanical/assembly-fa2.md)、[几何复核](verification/enclosure-fa2.txt)和[受力筛查](mechanical/analysis/README.md)
 - [FA1 两套结构与 STEP、STL、DXF](mechanical/README.md)、[装配卡](mechanical/assembly.md)和[运动及间隙复核](verification/enclosure.txt)
 - [板上固件、签名和烧录包生成](firmware/README.md) 与 [MCUboot 验证](verification/boot.txt)
 - [共用状态机与帧处理](firmware/core/echo.c) 和 [灯效](firmware/core/lights.c)

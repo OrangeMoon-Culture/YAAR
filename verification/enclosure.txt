@@ -5,6 +5,7 @@ AK50-FA1
 PASS 168 non-cosmetic items incl. all 120 placed parts, 14028 pairs, 209 narrow-phase checks, zero positive volume interference
 SIZE maximum assembled extents 62.32 x 117.80 x 32.46 mm incl. controls / screw heads
 VOLUME nominal PA12 solids 58.03 cm^3 before tapping
+SUBTOTAL PA12 and PC only, 58.034 + 10.264 cm^3 at 0.99 and 1.20 g/cm^3 = 69.77 g (NOT assembled weight)
 PASS 125 sampled motions: two 90 deg cams, 6 deg tilt and 3.5 withdrawal, both plungers; USB overmould 14.2 x 7.30 gap 0.40
 PASS PackHarness: path 41.164, radius 1.10, sampled min bend 3.900, gap >= 0.500 (PCB)
 PASS ScreenHarness: path 31.088, radius 1.35, sampled min bend 4.286, gap >= 0.180 (PCB)
@@ -19,7 +20,7 @@ PASS rejected 8 deliberately wrong assemblies: thick pass, oversize pack, shifte
 PASS folded 16 x 1.15 strap gauge; negative control caught a loose loop in the cover path
 PASS staged assembly, motor parked at (17.9,44) bottom 7.15; caught motor placed before carrier; J3/J2 body stroke 3.5; driver diameter 3.0; 9271 narrow-phase steps at <=0.25 pitch
 PASS screen preposition 6.0 toward strap, lift 0.0, insert then seat; max extra sampled trunk length 0.000, min bend 4.286
-PASS 16 package entries, PCB, source and payload hashes verified; archive SHA256 b8c1dc7268f655a83f62f41617eb790f0963ee01509074325d3693d28833c168
+PASS 16 package entries, PCB, source and payload hashes verified; archive SHA256 e0f7066bc9c0ba1ecc60f6b0f058dab505b75465a370c5c1bcb2c2e9b83d740e
 PASS STEP reload 168 named objects, maximum bounding error 0.000000 mm, relative volume deviation 0.0000000
 PASS 5 metric DXFs re-read, closed contours and matching extents
 PASS print/Frame.stl one closed positive body; sampled minimum near-parallel wall 0.945 from 131345 accepted rays
@@ -34,6 +35,7 @@ EF47-FA1
 PASS 168 non-cosmetic items incl. all 120 placed parts, 14028 pairs, 199 narrow-phase checks, zero positive volume interference
 SIZE maximum assembled extents 59.32 x 137.80 x 32.46 mm incl. controls / screw heads
 VOLUME nominal PA12 solids 62.72 cm^3 before tapping
+SUBTOTAL PA12 and PC only, 62.723 + 11.426 cm^3 at 0.99 and 1.20 g/cm^3 = 75.81 g (NOT assembled weight)
 PASS 125 sampled motions: two 90 deg cams, 6 deg tilt and 3.5 withdrawal, both plungers; USB overmould 14.2 x 7.30 gap 0.40
 PASS PackHarness: path 41.718, radius 1.10, sampled min bend 3.900, gap >= 0.500 (PCB)
 PASS ScreenHarness: path 37.256, radius 1.35, sampled min bend 4.286, gap >= 0.180 (PCB)
@@ -48,7 +50,7 @@ PASS rejected 8 deliberately wrong assemblies: thick pass, oversize pack, shifte
 PASS folded 16 x 1.15 strap gauge; negative control caught a loose loop in the cover path
 PASS staged assembly, motor parked at (17.9,69) bottom 7.15; caught motor placed before carrier; J3/J2 body stroke 3.5; driver diameter 3.0; 9221 narrow-phase steps at <=0.25 pitch
 PASS screen preposition 6.0 toward strap, lift 1.5, insert then seat; max extra sampled trunk length 0.290, min bend 4.286; flat approach caught PH8/L1 interference
-PASS 16 package entries, PCB, source and payload hashes verified; archive SHA256 f2d2f9a7bf4c94b46a7d1523d2fda6bf8cf179bb55bc329892154df1dcd16c63
+PASS 16 package entries, PCB, source and payload hashes verified; archive SHA256 30af288162f40922bd05c4ad0ada22d3ff778e7d709c8ffdf3685085445379f9
 PASS STEP reload 168 named objects, maximum bounding error 0.000000 mm, relative volume deviation 0.0000000
 PASS 5 metric DXFs re-read, closed contours and matching extents
 PASS print/Frame.stl one closed positive body; sampled minimum near-parallel wall 0.946 from 143011 accepted rays

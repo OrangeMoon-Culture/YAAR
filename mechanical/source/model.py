@@ -67,7 +67,12 @@ def pcb(u):
         marks.append(rod(p.x - a, p.y, 0.38, -3.325, -3.30))
     u.add("PinOne", "graphics", "marker", many(marks))
     for i, (x, y) in enumerate(u.seats):
-        u.add(f"BoardFix{i+1}", "mount", "screw", screw(x, y, 1.6, -4, 0, 3.3, 1.18))
+        u.add(
+            f"BoardFix{i+1}",
+            "mount",
+            "screw",
+            screw(x, y, 1.6, -getattr(u, "board_screw", 4), 0, 3.3, 1.18),
+        )
     for r, n in [("J2", 4), ("J3", 8)]:
         x, y = b.pos[r][:2]
         x -= a
@@ -125,6 +130,12 @@ def card_case(u):
         *[rod(x, y, 2, -14.55, -7.35) for x, y in u.clips],
     )
     u.add("Frame", "shell", "nylon", part, "PA12")
+    keycaps(u)
+    latch_and_stack(u)
+
+
+def keycaps(u):
+    a = u.a
     # Flexible caps are trapped in a rabbet between the shell and carrier.
     for j, s in enumerate([-1, 1]):
         head = block(a + 2.26, a + 3.21, 17.7, 25.3, -1.16, 2.56, 0.18)
@@ -136,6 +147,10 @@ def card_case(u):
             for y in ([21.5] if s > 0 else [20.6, 22.4])
         ]
         u.add(f"Key{2-j}", "keys", "button", mirrored(s, join(body, *ribs)), "TPU")
+
+
+def latch_and_stack(u):
+    a, h = u.a, u.h
     for i, (x, y) in enumerate(u.clips):
         # M2 pivot, one washer (retention friction), short cam tail over clear cover.
         cam = remove(
@@ -186,6 +201,12 @@ def carrier(u):
         *u.keys(),
         *u.plugs(),
     )
+    part = deck_parts(u, part)
+    case_back(u, part)
+
+
+def deck_parts(u, part):
+    a, h = u.a, u.h
     # Reinforced shelf under the sealed pack. The front frame receives the screws,
     # so neither clamping pressure nor the fasteners pass through the cell envelope.
     deck = block(-a - 0.88, a + 0.88, h - 32.55, h - 0.85, 4.05, 5.05, 1.0)
@@ -209,7 +230,10 @@ def carrier(u):
     )
     if u.model == "AK50":
         ledge = join(ledge, block(mx - 1.50, a + 1.2, my - 6.45, my - 2.5, 6.94, 8.95))
-    part = join(part, deck, rim, ledge, *anchors)
+    return join(part, deck, rim, ledge, *anchors)
+
+
+def case_back(u, part):
     u.blanks["Carrier"] = remove(
         part,
         *u.plugs(),
@@ -336,6 +360,8 @@ def make(model, wires=True):
 
 def screen_loom(u, lift=0):
     """Routing study with the display connector lifted for mating on EF47."""
+    if hasattr(u, "route_screen"):
+        return u.route_screen(lift)
     j3 = u.a - 10
     sy = 64 + u.dy
     u.add(

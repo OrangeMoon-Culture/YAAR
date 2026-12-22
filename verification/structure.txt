@@ -1,0 +1,31 @@
+YAAR FA2  |  linear dry fits, not qualification or an impact/safety test
+Gmsh / CalculiX. C3D10 straight sided. PA12 study E=1500 MPa, nu=0.36.
+10 N over the display seat or a centred ~10 mm square over the battery. Nominal PC is separate.
+Rim or eight screw seats restrained in Z. Both models idealize chassis stiffness and engagement.
+Hanger: 20 N in plane on the inner top face, centred or right strip, cut held at Y=14.6.
+PASS 36 solves, resolved reaction mismatch <= 2.1e-11 N. Maximum |mesh volume/solid - 1| 0.120%
+PASS AK50  lens   rim  max displacement (mm) 0.2300 / 0.2305 / 0.2301; last change 0.17%; fine VM peak 3.89 MPa
+PASS AK50  bag    rim  max displacement (mm) 0.3421 / 0.3499 / 0.3451; last change 1.38%; fine VM peak 6.07 MPa
+PASS AK50  lens   bolt max displacement (mm) 0.3196 / 0.3208 / 0.3238; last change 0.91%; fine VM peak 6.13 MPa
+PASS AK50  bag    bolt max displacement (mm) 0.4739 / 0.4745 / 0.4758; last change 0.29%; fine VM peak 7.77 MPa
+PASS AK50  strap  cut  max displacement (mm) 0.0586 / 0.0590 / 0.0596; last change 0.95%; fine VM peak 3.13 MPa
+PASS AK50  offset cut  max displacement (mm) 0.0586 / 0.0589 / 0.0600; last change 1.80%; fine VM peak 3.68 MPa
+PASS EF47  lens   rim  max displacement (mm) 0.2255 / 0.2262 / 0.2246; last change 0.73%; fine VM peak 3.71 MPa
+PASS EF47  bag    rim  max displacement (mm) 0.3185 / 0.3262 / 0.3254; last change 0.24%; fine VM peak 5.62 MPa
+PASS EF47  lens   bolt max displacement (mm) 0.3274 / 0.3299 / 0.3326; last change 0.82%; fine VM peak 6.78 MPa
+PASS EF47  bag    bolt max displacement (mm) 0.5371 / 0.5384 / 0.5423; last change 0.72%; fine VM peak 8.22 MPa
+PASS EF47  strap  cut  max displacement (mm) 0.0557 / 0.0562 / 0.0567; last change 1.02%; fine VM peak 2.89 MPa
+PASS EF47  offset cut  max displacement (mm) 0.0552 / 0.0555 / 0.0568; last change 2.16%; fine VM peak 3.59 MPa
+Stress peaks at idealized supports are mesh-sensitive; no stress pass or fatigue rating inferred.
+PASS PC plate check: normalized point-load coefficient 0.0116. Centred 8 x 8 patch / 10 N.
+Simply supported, 33.95 x 35.20, E=1900 MPa nu=0.35 t>=1.20; estimated centre deflection 0.408 mm.
+Sensitivity budget only. Subtract 0.24 mm assembly allowance and +0.05 mm thickness for the lens.
+PASS AK50 pack gap screen (mm) 1.300 - 0.476 - 0.24 = 0.584
+PASS AK50 motor gap screen (mm) 0.610 - 0.134 - 0.24 = 0.236
+PASS AK50 glass-lip gap screen (mm) 0.820 - 0.324 - 0.24 = 0.256
+PASS AK50 display-lens gap screen (mm) 1.800 - 0.732 - 0.24 = 0.828
+PASS EF47 pack gap screen (mm) 1.300 - 0.542 - 0.24 = 0.518
+PASS EF47 motor gap screen (mm) 0.610 - 0.200 - 0.24 = 0.170
+PASS EF47 glass-lip gap screen (mm) 0.820 - 0.333 - 0.24 = 0.247
+PASS EF47 display-lens gap screen (mm) 1.800 - 0.741 - 0.24 = 0.819
+Nominal, separate load cases. Verify tolerance stack, creep, fasteners, seams, material, cable dressing and contact with inert mock-ups.
