@@ -1,4 +1,5 @@
 .work/
+tmp/pdfs/
 .venv/
 **/__pycache__/
 **/*.pyc

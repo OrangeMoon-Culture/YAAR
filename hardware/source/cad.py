@@ -69,9 +69,9 @@ def aux(model):
         sheets=[[uid(model,'sch'),'Root']])
     write(dest/(model+'.kicad_pro'),json.dumps(obj,indent=2))
 
-def components(model):
+def components(model, dest=None):
     d=component_map(model)
-    dest=project(model)
+    if dest is None:dest=project(model)
     g=defaultdict(list)
     with (dest/'placement.csv').open('w',encoding='utf-8-sig',newline='') as f:
         out=csv.writer(f,lineterminator='\n')

@@ -88,8 +88,8 @@ def audit(model,path,expected):
             'save the board after refilling all six copper layers')
     with (project(model)/'via_fill.csv').open('w',newline='',encoding='utf8') as f:
         out=csv.writer(f,lineterminator='\n')
-        out.writerow(['EP','Board X mm','Board Y mm','Fab X mm','Fab Y mm','Drill mm','Required process'])
-        for n,x,y in sorted(vip):out.writerow([n,x,y,x+100,y+40,.25,'resin filled planarized plated over'])
+        out.writerow(['EP','Board X right mm','Board Y down mm','Plot X right mm','Plot Y up mm','Drill mm','Required process'])
+        for n,x,y in sorted(vip):out.writerow([n,x,y,x,-y,.25,'resin filled planarized plated over'])
     return [f'{len(pads)} placed electrical lands match schematic and absolute geometry',
             f'{len(seg)} segments, {sum(lengths.values()):.2f} mm, minimum track {minimum:.2f} mm',
             f'{len(via)} through vias, 8 designated filled and capped, remaining vias >=0.12 mm from all lands',

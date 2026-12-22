@@ -73,6 +73,10 @@ def footprint(c,model='',nets=None):
     if c.pkg=='USB4105':attr='through_hole'
     ls.append(f'(descr "YAAR local land pattern {c.pkg}")')
     ls+=[txt('Reference',ref,0,False),txt('Value',val,c.body[1]/2+1)]
+    if mounted:
+        # Give KiCad's mandatory empty properties deterministic identifiers.
+        ls.append(txt('Datasheet','',0))
+        if c.pkg.startswith('MOUNT'):ls.append(txt('Description','',0))
     if mounted and not c.pkg.startswith('MOUNT'):
         ls.append(txt('MPN',c.part,0))
         ls.append(txt('Description',c.note,0))
@@ -160,6 +164,12 @@ def zones(model,nets):
     points=[(x-1.15,y-1.15),(x+1.15,y-1.15),(x+1.15,y+1.15),(x-1.15,y+1.15)]
     yield keep('U6_NO_FILL',points,'"F.Cu"','allowed').replace('(vias allowed)','(vias not_allowed)')
     yield keep('U6_CENTRE',[(x-.5,y-.5),(x+.5,y-.5),(x+.5,y+.5),(x-.5,y+.5)],'"F.Cu"')
+    # Both R27 variants left two pieces of top GND only 9.5 um apart in the
+    # final artwork. Trim both tips between the cold divider and NTC2 trace.
+    r=component_map(model)['R27']
+    x,y=r.x+.24,r.y+.69
+    key=[(x-.27,y-.24),(x+.27,y-.24),(x+.27,y+.24),(x-.27,y+.24)]
+    yield keep('R27_ETCH',key,'"F.Cu"','allowed').replace('(pads not_allowed)','(pads allowed)')
     yield keep('ANTENNA',[(m-13,0),(m+13,0),(m+13,3.6),(m-13,3.6)],layers)
     for i,(x,y) in enumerate(mounts(model)):
         yield keep(f'FIX{i+1}',[(x+2.3*math.cos(t*math.pi/16),y+2.3*math.sin(t*math.pi/16)) for t in range(32)],layers)

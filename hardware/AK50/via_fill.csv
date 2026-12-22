@@ -1,9 +1,9 @@
-EP,Board X mm,Board Y mm,Fab X mm,Fab Y mm,Drill mm,Required process
-U2.17,23.1,83.3,123.1,123.3,0.25,resin filled planarized plated over
-U2.17,23.9,83.3,123.9,123.3,0.25,resin filled planarized plated over
-U4.47,24.2,41.8,124.2,81.8,0.25,resin filled planarized plated over
-U4.47,24.2,44.2,124.2,84.2,0.25,resin filled planarized plated over
-U4.47,25.8,41.8,125.8,81.8,0.25,resin filled planarized plated over
-U4.47,25.8,44.2,125.8,84.2,0.25,resin filled planarized plated over
-U9.9,8.0,42.6,108.0,82.6,0.25,resin filled planarized plated over
-U9.9,8.0,43.4,108.0,83.4,0.25,resin filled planarized plated over
+EP,Board X right mm,Board Y down mm,Plot X right mm,Plot Y up mm,Drill mm,Required process
+U2.17,23.1,83.3,23.1,-83.3,0.25,resin filled planarized plated over
+U2.17,23.9,83.3,23.9,-83.3,0.25,resin filled planarized plated over
+U4.47,24.2,41.8,24.2,-41.8,0.25,resin filled planarized plated over
+U4.47,24.2,44.2,24.2,-44.2,0.25,resin filled planarized plated over
+U4.47,25.8,41.8,25.8,-41.8,0.25,resin filled planarized plated over
+U4.47,25.8,44.2,25.8,-44.2,0.25,resin filled planarized plated over
+U9.9,8.0,42.6,8.0,-42.6,0.25,resin filled planarized plated over
+U9.9,8.0,43.4,8.0,-43.4,0.25,resin filled planarized plated over
