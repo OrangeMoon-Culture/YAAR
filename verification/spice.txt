@@ -1,0 +1,36 @@
+ngspice -b | circuit-level sensitivity screens, not vendor transistor models
+PASS guard x 12
+PASS cc x 9
+PASS motor_comparison x 12
+PASS load x 36
+PASS switching x 27
+guard por_v                      0.0291048 .. 0.0824139
+guard open_start                 4.4 .. 4.4
+guard normal                     5.46196e-05 .. 6.69411e-05
+guard hot_block                  4.4 .. 4.4
+guard cold_block                 4.4 .. 4.4
+guard short_block                4.4 .. 4.4
+guard open_block                 4.4 .. 4.4
+guard recovery                   5.44566e-05 .. 6.41975e-05
+guard unplugged                  4.4 .. 4.4
+cc sampled                       0.413494 .. 1.6998
+cc idle                          5.42308e-06 .. 2.15841e-05
+cc released                      2.65799e-05 .. 8.62233e-05
+motor_comparison min_sys         3.3483 .. 3.34835
+motor_comparison min_mcu         3.20022 .. 3.20027
+motor_comparison motor_v         2.899 .. 2.90052
+motor_comparison peak_vds        3.26245 .. 3.26468
+motor_comparison peak_coil       0.14495 .. 0.145026
+motor_comparison peak_fet        0.144954 .. 2.48411
+motor_comparison peak_pack       0.351954 .. 0.35203
+load min_sys                     3.10992 .. 3.93608
+load min_mcu                     2.96184 .. 3.24742
+load motor_v                     2.89985 .. 2.89985
+load peak_vds                    3.24077 .. 3.26666
+load peak_coil                   0.144992 .. 0.144992
+load peak_fet                    0.144996 .. 0.23893
+load peak_pack                   0.351996 .. 0.351996
+switching low                    4.72592 .. 4.73915
+switching high                   4.76431 .. 4.84154
+switching ilmax                  0.580619 .. 1.8724
+switching steady                 4.75074 .. 4.77611

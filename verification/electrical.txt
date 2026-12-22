@@ -1,0 +1,32 @@
+Thermal detector                     2048 combinations per threshold, includes +/-30 mV harness and +/-10 mV distribution
+hot_stop C                           35.85 .. 42.05   midpoint model 38.90
+hot_restart C                        35.39 .. 40.94   midpoint model 38.12
+cold_stop C                          3.56 .. 10.31   midpoint model 7.03
+cold_restart C                       4.36 .. 11.94   midpoint model 8.27
+Retired 649/147/174 kOhm divider     late hot stop 44.67 C under same corners
+BQ TS alone hot C                    43.97 .. 60.10
+BQ TS alone cold C                   -3.44 .. 2.24
+NTC2 open trip V                     0.572 .. 0.598   CE inhibited
+NTC2 short trip V                    -0.011 .. 0.011   CE inhibited
+Q2 RC to 0.20 V                      >= 2.430 ms vs 1.60 ms start + detector budget (cap >=400 nF)
+Q2 high with leakage                 2.876 V at 700 nA drain on gate net
+NTC2 self-heat bound                 0.14 C using nominal 2 mW/K dissipation
+fast charge mA                       178.5 / 201.4 / 222.8
+precharge mA                         15.7 / 19.9 / 24.2
+CC-qualified input limit mA          277.2 / 321.1 / 365.8
+Default USB input limit mA           90 / 95 / 100
+Fast charge timer h                  6.74 / 9.08 / 11.46
+Precharge timer min                  40.5 / 54.5 / 68.8
+Charger heat estimate                0.636 W, delta 28.3 K JEDEC, 57.2 K at assumed 90 K/W
+LED sink per colour                  5.00 mA nominal, all-on 150.0 mA
+VLED PWM envelope V                  4.534 / 4.748 / 4.968 with 20 nA sensitivity
+LED static headroom                  0.109 V above 4 V LED + 0.35 V sink plus 75.2 mV trace scenario
+Boost stress screen                  0.350 A mean, 1.411 A peak at 0.7 uH, 0.8 MHz, 78%
+BAT ADC expected voltage at 4.23 V   1.334 .. 1.371 V
+BAT divider drain at 4.23 V          2.88 uA
+BAT RC time to 99.3%                 159.9 ms nominal
+CC filter time to 99.3%              235.0 us nominal
+I2C rise at 100 pF                   282 ns, 100 kHz
+I2C rise at 200 pF                   565 ns, 100 kHz
+I2C rise at 300 pF                   847 ns, 100 kHz
+PASS analytical limits within the audited assumptions; dynamic faults and physical fit require bench tests.

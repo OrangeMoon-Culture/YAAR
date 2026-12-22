@@ -1,0 +1,45 @@
+YAAR charge inhibit, explicit NTC2 divider, startup and thermal faults
+* VDD ramp 1.15 ms. Worst 450 us before comparator outputs are valid.
+* Switches represent TPS3700 open drains. Gate model tests early onset on Q2.
+.param rail=3.3 voff=0 cmin=0.4u
+Vsys sys 0 4.4
+Vbias vin 0 DC 0 PWL(0 0 1.15m {rail})
+Vready ready 0 DC 0 PWL(0 0 1.599m 0 1.6m 1)
+Vpg pg 0 DC 0 PWL(0 0 1.18 0 1.181 {rail} 1.32 {rail} 1.321 0)
+M3 tb pg vin vin psel
+.model psel PMOS(Level=1 VTO=-0.75 KP=10 RD=0.04 RS=0.04)
+R25 tb sense 10k
+R26 sense hot 100k
+R27 hot cold 20k
+R28 cold 0 28k
+R29 tb gate 100k
+R30 gate 0 1meg
+C23 gate 0 {cmin}
+Voffset ret 0 {voff}
+* NTC in ohms, open, normal, hot, normal, cold, normal, short, normal, open, normal
+Vntc ohms 0 DC 1e9 PWL(0 1e9 15m 1e9 15.1m 10k 260m 10k 260.1m 4.16k 330m 4.16k
++ 330.1m 10k 550m 10k 550.1m 27.28k 600m 27.28k 600.1m 10k 820m 10k
++ 820.1m 1 870m 1 870.1m 10k 1.09 10k 1.0901 1e9 1.12 1e9 1.1201 10k)
+Bntc sense ret I=V(sense,ret)/V(ohms)
+Vref ref 0 0.39725
+Sh gate common ref hot swcomp
+Sc gate common cold ref swcomp
+Sready common 0 ready 0 porsw
+.model swcomp SW(Ron=83 Roff=1e12 Vt=0 Vh=0.00275)
+.model porsw SW(Ron=0.1 Roff=1e12 Vt=0.5 Vh=0.1)
+M2 ce gate 0 0 permit
+.model permit NMOS(Level=1 VTO=0.45 KP=0.8 RS=0.05 RD=0.05)
+R21 sys ce 47k
+Cstray ce 0 40p
+.option method=gear reltol=1e-5
+.tran 50u 1.55
+.meas tran por_v MAX v(gate) FROM=0 TO=1.60m
+.meas tran open_start MIN v(ce) FROM=0 TO=14m
+.meas tran normal MAX v(ce) FROM=200m TO=259m
+.meas tran hot_block MIN v(ce) FROM=262m TO=329m
+.meas tran cold_block MIN v(ce) FROM=552m TO=599m
+.meas tran short_block MIN v(ce) FROM=822m TO=869m
+.meas tran open_block MIN v(ce) FROM=1.092 TO=1.119
+.meas tran recovery MAX v(ce) FROM=1.53 TO=1.549
+.meas tran unplugged MIN v(ce) FROM=1.30 TO=1.319
+.end

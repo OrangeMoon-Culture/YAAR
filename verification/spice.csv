@@ -1,0 +1,580 @@
+case,parameters,metric_SI,value_SI
+guard,rail=3.24 voff=-0.03 cmin=0.4u,por_v,0.07929461
+guard,rail=3.24 voff=-0.03 cmin=0.4u,open_start,4.4
+guard,rail=3.24 voff=-0.03 cmin=0.4u,normal,5.660033e-05
+guard,rail=3.24 voff=-0.03 cmin=0.4u,hot_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=0.4u,cold_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=0.4u,short_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=0.4u,open_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=0.4u,recovery,5.642909e-05
+guard,rail=3.24 voff=-0.03 cmin=0.4u,unplugged,4.4
+guard,rail=3.24 voff=-0.03 cmin=1.1u,por_v,0.02910481
+guard,rail=3.24 voff=-0.03 cmin=1.1u,open_start,4.4
+guard,rail=3.24 voff=-0.03 cmin=1.1u,normal,6.693758e-05
+guard,rail=3.24 voff=-0.03 cmin=1.1u,hot_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=1.1u,cold_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=1.1u,short_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=1.1u,open_block,4.4
+guard,rail=3.24 voff=-0.03 cmin=1.1u,recovery,6.419679e-05
+guard,rail=3.24 voff=-0.03 cmin=1.1u,unplugged,4.4
+guard,rail=3.24 voff=0.03 cmin=0.4u,por_v,0.07930143
+guard,rail=3.24 voff=0.03 cmin=0.4u,open_start,4.4
+guard,rail=3.24 voff=0.03 cmin=0.4u,normal,5.660035e-05
+guard,rail=3.24 voff=0.03 cmin=0.4u,hot_block,4.4
+guard,rail=3.24 voff=0.03 cmin=0.4u,cold_block,4.4
+guard,rail=3.24 voff=0.03 cmin=0.4u,short_block,4.4
+guard,rail=3.24 voff=0.03 cmin=0.4u,open_block,4.4
+guard,rail=3.24 voff=0.03 cmin=0.4u,recovery,5.642915e-05
+guard,rail=3.24 voff=0.03 cmin=0.4u,unplugged,4.4
+guard,rail=3.24 voff=0.03 cmin=1.1u,por_v,0.02911177
+guard,rail=3.24 voff=0.03 cmin=1.1u,open_start,4.4
+guard,rail=3.24 voff=0.03 cmin=1.1u,normal,6.694109e-05
+guard,rail=3.24 voff=0.03 cmin=1.1u,hot_block,4.4
+guard,rail=3.24 voff=0.03 cmin=1.1u,cold_block,4.4
+guard,rail=3.24 voff=0.03 cmin=1.1u,short_block,4.4
+guard,rail=3.24 voff=0.03 cmin=1.1u,open_block,4.4
+guard,rail=3.24 voff=0.03 cmin=1.1u,recovery,6.419749e-05
+guard,rail=3.24 voff=0.03 cmin=1.1u,unplugged,4.4
+guard,rail=3.3 voff=-0.03 cmin=0.4u,por_v,0.08085163
+guard,rail=3.3 voff=-0.03 cmin=0.4u,open_start,4.4
+guard,rail=3.3 voff=-0.03 cmin=0.4u,normal,5.558873e-05
+guard,rail=3.3 voff=-0.03 cmin=0.4u,hot_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=0.4u,cold_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=0.4u,short_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=0.4u,open_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=0.4u,recovery,5.542172e-05
+guard,rail=3.3 voff=-0.03 cmin=0.4u,unplugged,4.4
+guard,rail=3.3 voff=-0.03 cmin=1.1u,por_v,0.02967681
+guard,rail=3.3 voff=-0.03 cmin=1.1u,open_start,4.4
+guard,rail=3.3 voff=-0.03 cmin=1.1u,normal,6.566357e-05
+guard,rail=3.3 voff=-0.03 cmin=1.1u,hot_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=1.1u,cold_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=1.1u,short_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=1.1u,open_block,4.4
+guard,rail=3.3 voff=-0.03 cmin=1.1u,recovery,6.299711e-05
+guard,rail=3.3 voff=-0.03 cmin=1.1u,unplugged,4.4
+guard,rail=3.3 voff=0.03 cmin=0.4u,por_v,0.08085842
+guard,rail=3.3 voff=0.03 cmin=0.4u,open_start,4.4
+guard,rail=3.3 voff=0.03 cmin=0.4u,normal,5.558861e-05
+guard,rail=3.3 voff=0.03 cmin=0.4u,hot_block,4.4
+guard,rail=3.3 voff=0.03 cmin=0.4u,cold_block,4.4
+guard,rail=3.3 voff=0.03 cmin=0.4u,short_block,4.4
+guard,rail=3.3 voff=0.03 cmin=0.4u,open_block,4.4
+guard,rail=3.3 voff=0.03 cmin=0.4u,recovery,5.542175e-05
+guard,rail=3.3 voff=0.03 cmin=0.4u,unplugged,4.4
+guard,rail=3.3 voff=0.03 cmin=1.1u,por_v,0.02968377
+guard,rail=3.3 voff=0.03 cmin=1.1u,open_start,4.4
+guard,rail=3.3 voff=0.03 cmin=1.1u,normal,6.566395e-05
+guard,rail=3.3 voff=0.03 cmin=1.1u,hot_block,4.4
+guard,rail=3.3 voff=0.03 cmin=1.1u,cold_block,4.4
+guard,rail=3.3 voff=0.03 cmin=1.1u,short_block,4.4
+guard,rail=3.3 voff=0.03 cmin=1.1u,open_block,4.4
+guard,rail=3.3 voff=0.03 cmin=1.1u,recovery,6.299549e-05
+guard,rail=3.3 voff=0.03 cmin=1.1u,unplugged,4.4
+guard,rail=3.36 voff=-0.03 cmin=0.4u,por_v,0.08240706
+guard,rail=3.36 voff=-0.03 cmin=0.4u,open_start,4.4
+guard,rail=3.36 voff=-0.03 cmin=0.4u,normal,5.461959e-05
+guard,rail=3.36 voff=-0.03 cmin=0.4u,hot_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=0.4u,cold_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=0.4u,short_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=0.4u,open_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=0.4u,recovery,5.445657e-05
+guard,rail=3.36 voff=-0.03 cmin=0.4u,unplugged,4.4
+guard,rail=3.36 voff=-0.03 cmin=1.1u,por_v,0.03024822
+guard,rail=3.36 voff=-0.03 cmin=1.1u,open_start,4.4
+guard,rail=3.36 voff=-0.03 cmin=1.1u,normal,6.444979e-05
+guard,rail=3.36 voff=-0.03 cmin=1.1u,hot_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=1.1u,cold_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=1.1u,short_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=1.1u,open_block,4.4
+guard,rail=3.36 voff=-0.03 cmin=1.1u,recovery,6.184349e-05
+guard,rail=3.36 voff=-0.03 cmin=1.1u,unplugged,4.4
+guard,rail=3.36 voff=0.03 cmin=0.4u,por_v,0.08241386
+guard,rail=3.36 voff=0.03 cmin=0.4u,open_start,4.4
+guard,rail=3.36 voff=0.03 cmin=0.4u,normal,5.461973e-05
+guard,rail=3.36 voff=0.03 cmin=0.4u,hot_block,4.4
+guard,rail=3.36 voff=0.03 cmin=0.4u,cold_block,4.4
+guard,rail=3.36 voff=0.03 cmin=0.4u,short_block,4.4
+guard,rail=3.36 voff=0.03 cmin=0.4u,open_block,4.4
+guard,rail=3.36 voff=0.03 cmin=0.4u,recovery,5.445658e-05
+guard,rail=3.36 voff=0.03 cmin=0.4u,unplugged,4.4
+guard,rail=3.36 voff=0.03 cmin=1.1u,por_v,0.03025517
+guard,rail=3.36 voff=0.03 cmin=1.1u,open_start,4.4
+guard,rail=3.36 voff=0.03 cmin=1.1u,normal,6.444906e-05
+guard,rail=3.36 voff=0.03 cmin=1.1u,hot_block,4.4
+guard,rail=3.36 voff=0.03 cmin=1.1u,cold_block,4.4
+guard,rail=3.36 voff=0.03 cmin=1.1u,short_block,4.4
+guard,rail=3.36 voff=0.03 cmin=1.1u,open_block,4.4
+guard,rail=3.36 voff=0.03 cmin=1.1u,recovery,6.184318e-05
+guard,rail=3.36 voff=0.03 cmin=1.1u,unplugged,4.4
+cc,rp=56k rd=5049,sampled,0.4134942
+cc,rp=56k rd=5049,idle,5.423081e-06
+cc,rp=56k rd=5049,released,2.657986e-05
+cc,rp=56k rd=5100,sampled,0.4173221
+cc,rp=56k rd=5100,idle,5.552488e-06
+cc,rp=56k rd=5100,released,2.704258e-05
+cc,rp=56k rd=5151,sampled,0.4211436
+cc,rp=56k rd=5151,idle,5.683747e-06
+cc,rp=56k rd=5151,released,2.750988e-05
+cc,rp=22k rd=5049,sampled,0.933253
+cc,rp=22k rd=5049,idle,1.193473e-05
+cc,rp=22k rd=5049,released,5.430614e-05
+cc,rp=22k rd=5100,sampled,0.9409054
+cc,rp=22k rd=5100,idle,1.220072e-05
+cc,rp=22k rd=5100,released,5.510558e-05
+cc,rp=22k rd=5151,sampled,0.948529
+cc,rp=22k rd=5151,idle,1.247024e-05
+cc,rp=22k rd=5151,released,5.590956e-05
+cc,rp=10k rd=5049,sampled,1.677437
+cc,rp=10k rd=5049,idle,2.074873e-05
+cc,rp=10k rd=5049,released,8.434179e-05
+cc,rp=10k rd=5100,sampled,1.688658
+cc,rp=10k rd=5100,idle,2.115319e-05
+cc,rp=10k rd=5100,released,8.52818e-05
+cc,rp=10k rd=5151,sampled,1.699803
+cc,rp=10k rd=5151,idle,2.15841e-05
+cc,rp=10k rd=5151,released,8.622327e-05
+motor_comparison,rg=330 cb=100n,min_sys,3.348298
+motor_comparison,rg=330 cb=100n,min_mcu,3.200218
+motor_comparison,rg=330 cb=100n,motor_v,2.900522
+motor_comparison,rg=330 cb=100n,peak_vds,3.264669
+motor_comparison,rg=330 cb=100n,peak_coil,0.1450261
+motor_comparison,rg=330 cb=100n,peak_fet,2.484107
+motor_comparison,rg=330 cb=100n,peak_pack,0.3520301
+motor_comparison,rg=330 cb=10n,min_sys,3.348298
+motor_comparison,rg=330 cb=10n,min_mcu,3.200218
+motor_comparison,rg=330 cb=10n,motor_v,2.900522
+motor_comparison,rg=330 cb=10n,peak_vds,3.263293
+motor_comparison,rg=330 cb=10n,peak_coil,0.1450261
+motor_comparison,rg=330 cb=10n,peak_fet,0.7631479
+motor_comparison,rg=330 cb=10n,peak_pack,0.3520301
+motor_comparison,rg=1000 cb=100n,min_sys,3.348302
+motor_comparison,rg=1000 cb=100n,min_mcu,3.200222
+motor_comparison,rg=1000 cb=100n,motor_v,2.90042
+motor_comparison,rg=1000 cb=100n,peak_vds,3.264681
+motor_comparison,rg=1000 cb=100n,peak_coil,0.145021
+motor_comparison,rg=1000 cb=100n,peak_fet,1.435207
+motor_comparison,rg=1000 cb=100n,peak_pack,0.352025
+motor_comparison,rg=1000 cb=10n,min_sys,3.348302
+motor_comparison,rg=1000 cb=10n,min_mcu,3.200222
+motor_comparison,rg=1000 cb=10n,motor_v,2.90042
+motor_comparison,rg=1000 cb=10n,peak_vds,3.263315
+motor_comparison,rg=1000 cb=10n,peak_coil,0.145021
+motor_comparison,rg=1000 cb=10n,peak_fet,0.3979339
+motor_comparison,rg=1000 cb=10n,peak_pack,0.352025
+motor_comparison,rg=3300 cb=100n,min_sys,3.348315
+motor_comparison,rg=3300 cb=100n,min_mcu,3.200235
+motor_comparison,rg=3300 cb=100n,motor_v,2.900066
+motor_comparison,rg=3300 cb=100n,peak_vds,3.264557
+motor_comparison,rg=3300 cb=100n,peak_coil,0.1450033
+motor_comparison,rg=3300 cb=100n,peak_fet,0.7465014
+motor_comparison,rg=3300 cb=100n,peak_pack,0.3520073
+motor_comparison,rg=3300 cb=10n,min_sys,3.348315
+motor_comparison,rg=3300 cb=10n,min_mcu,3.200235
+motor_comparison,rg=3300 cb=10n,motor_v,2.900066
+motor_comparison,rg=3300 cb=10n,peak_vds,3.263139
+motor_comparison,rg=3300 cb=10n,peak_coil,0.1450033
+motor_comparison,rg=3300 cb=10n,peak_fet,0.1942567
+motor_comparison,rg=3300 cb=10n,peak_pack,0.3520073
+motor_comparison,rg=4700 cb=100n,min_sys,3.348323
+motor_comparison,rg=4700 cb=100n,min_mcu,3.200243
+motor_comparison,rg=4700 cb=100n,motor_v,2.899848
+motor_comparison,rg=4700 cb=100n,peak_vds,3.264472
+motor_comparison,rg=4700 cb=100n,peak_coil,0.1449924
+motor_comparison,rg=4700 cb=100n,peak_fet,0.6081974
+motor_comparison,rg=4700 cb=100n,peak_pack,0.3519964
+motor_comparison,rg=4700 cb=10n,min_sys,3.348323
+motor_comparison,rg=4700 cb=10n,min_mcu,3.200243
+motor_comparison,rg=4700 cb=10n,motor_v,2.899848
+motor_comparison,rg=4700 cb=10n,peak_vds,3.263002
+motor_comparison,rg=4700 cb=10n,peak_coil,0.1449924
+motor_comparison,rg=4700 cb=10n,peak_fet,0.1544886
+motor_comparison,rg=4700 cb=10n,peak_pack,0.3519964
+motor_comparison,rg=6800 cb=100n,min_sys,3.348334
+motor_comparison,rg=6800 cb=100n,min_mcu,3.200254
+motor_comparison,rg=6800 cb=100n,motor_v,2.899517
+motor_comparison,rg=6800 cb=100n,peak_vds,3.264336
+motor_comparison,rg=6800 cb=100n,peak_coil,0.1449758
+motor_comparison,rg=6800 cb=100n,peak_fet,0.4879402
+motor_comparison,rg=6800 cb=100n,peak_pack,0.3519798
+motor_comparison,rg=6800 cb=10n,min_sys,3.348334
+motor_comparison,rg=6800 cb=10n,min_mcu,3.200254
+motor_comparison,rg=6800 cb=10n,motor_v,2.899517
+motor_comparison,rg=6800 cb=10n,peak_vds,3.262796
+motor_comparison,rg=6800 cb=10n,peak_coil,0.1449758
+motor_comparison,rg=6800 cb=10n,peak_fet,0.1449798
+motor_comparison,rg=6800 cb=10n,peak_pack,0.3519798
+motor_comparison,rg=10000 cb=100n,min_sys,3.348353
+motor_comparison,rg=10000 cb=100n,min_mcu,3.200273
+motor_comparison,rg=10000 cb=100n,motor_v,2.899004
+motor_comparison,rg=10000 cb=100n,peak_vds,3.264127
+motor_comparison,rg=10000 cb=100n,peak_coil,0.1449502
+motor_comparison,rg=10000 cb=100n,peak_fet,0.3862252
+motor_comparison,rg=10000 cb=100n,peak_pack,0.3519542
+motor_comparison,rg=10000 cb=10n,min_sys,3.348353
+motor_comparison,rg=10000 cb=10n,min_mcu,3.200273
+motor_comparison,rg=10000 cb=10n,motor_v,2.899004
+motor_comparison,rg=10000 cb=10n,peak_vds,3.262452
+motor_comparison,rg=10000 cb=10n,peak_coil,0.1449502
+motor_comparison,rg=10000 cb=10n,peak_fet,0.1449542
+motor_comparison,rg=10000 cb=10n,peak_pack,0.3519542
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,min_sys,3.226083
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,min_mcu,3.078003
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,motor_v,2.899848
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_vds,3.2439
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_coil,0.1449924
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_fet,0.2389304
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_pack,0.3519964
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,min_sys,3.226083
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,min_mcu,3.078003
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,motor_v,2.899848
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_vds,3.240772
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_coil,0.1449924
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_fet,0.1449964
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_pack,0.3519964
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,min_sys,3.226083
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,min_mcu,3.078003
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,motor_v,2.899848
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_vds,3.263225
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_coil,0.1449924
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_fet,0.238164
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_pack,0.3519964
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,min_sys,3.226083
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,min_mcu,3.078003
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,motor_v,2.899848
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_vds,3.262751
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_coil,0.1449924
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_fet,0.1449964
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_pack,0.3519964
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,min_sys,3.226083
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,min_mcu,3.078018
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,motor_v,2.899848
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_vds,3.266662
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_coil,0.1449924
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_fet,0.2367507
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_pack,0.3519964
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,min_sys,3.226083
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,min_mcu,3.078018
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,motor_v,2.899848
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_vds,3.266466
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_coil,0.1449924
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_fet,0.1449964
+load,vb=3.52 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_pack,0.3519964
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,min_sys,3.109924
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,min_mcu,2.961844
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,motor_v,2.899848
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_vds,3.2439
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_coil,0.1449924
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_fet,0.2389304
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_pack,0.3519964
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,min_sys,3.109924
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,min_mcu,2.961844
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,motor_v,2.899848
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_vds,3.240772
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_coil,0.1449924
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_fet,0.1449964
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_pack,0.3519964
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,min_sys,3.109924
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,min_mcu,2.961844
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,motor_v,2.899848
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_vds,3.263225
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_coil,0.1449924
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_fet,0.2381645
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_pack,0.3519964
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,min_sys,3.109924
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,min_mcu,2.961844
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,motor_v,2.899848
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_vds,3.262751
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_coil,0.1449924
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_fet,0.1449964
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_pack,0.3519964
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,min_sys,3.109924
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,min_mcu,2.961867
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,motor_v,2.899848
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_vds,3.266662
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_coil,0.1449924
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_fet,0.2366808
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_pack,0.3519964
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,min_sys,3.109924
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,min_mcu,2.961868
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,motor_v,2.899848
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_vds,3.266466
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_coil,0.1449924
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_fet,0.1449964
+load,vb=3.52 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_pack,0.3519964
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,min_sys,3.406083
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,min_mcu,3.24742
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,motor_v,2.899848
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_vds,3.2439
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_coil,0.1449924
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_fet,0.2389304
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_pack,0.3519964
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,min_sys,3.406083
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,min_mcu,3.24742
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,motor_v,2.899848
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_vds,3.240772
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_coil,0.1449924
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_fet,0.1449964
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_pack,0.3519964
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,min_sys,3.406083
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,min_mcu,3.24742
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,motor_v,2.899848
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_vds,3.263225
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_coil,0.1449924
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_fet,0.2381656
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_pack,0.3519964
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,min_sys,3.406083
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,min_mcu,3.24742
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,motor_v,2.899848
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_vds,3.262751
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_coil,0.1449924
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_fet,0.1449964
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_pack,0.3519964
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,min_sys,3.406083
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,min_mcu,3.24742
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,motor_v,2.899848
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_vds,3.266662
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_coil,0.1449924
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_fet,0.2367465
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_pack,0.3519964
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,min_sys,3.406083
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,min_mcu,3.24742
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,motor_v,2.899848
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_vds,3.266466
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_coil,0.1449924
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_fet,0.1449964
+load,vb=3.7 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_pack,0.3519964
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,min_sys,3.289924
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,min_mcu,3.141844
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,motor_v,2.899848
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_vds,3.2439
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_coil,0.1449924
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_fet,0.2389304
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_pack,0.3519964
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,min_sys,3.289924
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,min_mcu,3.141844
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,motor_v,2.899848
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_vds,3.240772
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_coil,0.1449924
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_fet,0.1449964
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_pack,0.3519964
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,min_sys,3.289924
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,min_mcu,3.141844
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,motor_v,2.899848
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_vds,3.263225
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_coil,0.1449924
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_fet,0.2381646
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_pack,0.3519964
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,min_sys,3.289924
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,min_mcu,3.141844
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,motor_v,2.899848
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_vds,3.262751
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_coil,0.1449924
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_fet,0.1449964
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_pack,0.3519964
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,min_sys,3.289924
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,min_mcu,3.141867
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,motor_v,2.899848
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_vds,3.266662
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_coil,0.1449924
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_fet,0.2366941
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_pack,0.3519964
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,min_sys,3.289924
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,min_mcu,3.141868
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,motor_v,2.899848
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_vds,3.266466
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_coil,0.1449924
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_fet,0.1449964
+load,vb=3.7 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_pack,0.3519964
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,min_sys,3.936083
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,min_mcu,3.24742
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,motor_v,2.899848
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_vds,3.2439
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_coil,0.1449924
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_fet,0.2389305
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_pack,0.3519964
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,min_sys,3.936083
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,min_mcu,3.24742
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,motor_v,2.899848
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_vds,3.240772
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_coil,0.1449924
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_fet,0.1449964
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_pack,0.3519964
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,min_sys,3.936083
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,min_mcu,3.24742
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,motor_v,2.899848
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_vds,3.263225
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_coil,0.1449924
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_fet,0.2381646
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_pack,0.3519964
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,min_sys,3.936083
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,min_mcu,3.24742
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,motor_v,2.899848
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_vds,3.262751
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_coil,0.1449924
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_fet,0.1449964
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_pack,0.3519964
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,min_sys,3.936083
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,min_mcu,3.24742
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,motor_v,2.899848
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_vds,3.266662
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_coil,0.1449924
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_fet,0.2367486
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_pack,0.3519964
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,min_sys,3.936083
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,min_mcu,3.24742
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,motor_v,2.899848
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_vds,3.266466
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_coil,0.1449924
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_fet,0.1449964
+load,vb=4.23 rpack=0.12 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_pack,0.3519964
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,min_sys,3.819924
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,min_mcu,3.24742
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,motor_v,2.899848
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_vds,3.2439
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_coil,0.1449924
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_fet,0.2389305
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=0.5n,peak_pack,0.3519964
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,min_sys,3.819924
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,min_mcu,3.24742
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,motor_v,2.899848
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_vds,3.240772
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_coil,0.1449924
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_fet,0.1449964
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.1m cg=1.5n,peak_pack,0.3519964
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,min_sys,3.819924
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,min_mcu,3.24742
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,motor_v,2.899848
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_vds,3.263225
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_coil,0.1449924
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_fet,0.2381657
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=0.5n,peak_pack,0.3519964
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,min_sys,3.819924
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,min_mcu,3.24742
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,motor_v,2.899848
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_vds,3.262751
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_coil,0.1449924
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_fet,0.1449964
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=0.8m cg=1.5n,peak_pack,0.3519964
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,min_sys,3.819924
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,min_mcu,3.24742
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,motor_v,2.899848
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_vds,3.266662
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_coil,0.1449924
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_fet,0.2367869
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=0.5n,peak_pack,0.3519964
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,min_sys,3.819924
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,min_mcu,3.24742
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,motor_v,2.899848
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_vds,3.266466
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_coil,0.1449924
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_fet,0.1449964
+load,vb=4.23 rpack=0.45 rwire=0.15 rfuse=0.45 lm=2m cg=1.5n,peak_pack,0.3519964
+switching,l=0.7u c=8u vin=3.05 ton=430n,low,4.726616
+switching,l=0.7u c=8u vin=3.05 ton=430n,high,4.815418
+switching,l=0.7u c=8u vin=3.05 ton=430n,ilmax,1.872395
+switching,l=0.7u c=8u vin=3.05 ton=430n,steady,4.763992
+switching,l=0.7u c=8u vin=3.65 ton=340n,low,4.726578
+switching,l=0.7u c=8u vin=3.65 ton=340n,high,4.84154
+switching,l=0.7u c=8u vin=3.65 ton=340n,ilmax,1.761834
+switching,l=0.7u c=8u vin=3.65 ton=340n,steady,4.776111
+switching,l=0.7u c=8u vin=4.4 ton=155n,low,4.73184
+switching,l=0.7u c=8u vin=4.4 ton=155n,high,4.813311
+switching,l=0.7u c=8u vin=4.4 ton=155n,ilmax,0.9860193
+switching,l=0.7u c=8u vin=4.4 ton=155n,steady,4.768432
+switching,l=0.7u c=14u vin=3.05 ton=430n,low,4.735397
+switching,l=0.7u c=14u vin=3.05 ton=430n,high,4.788232
+switching,l=0.7u c=14u vin=3.05 ton=430n,ilmax,1.866053
+switching,l=0.7u c=14u vin=3.05 ton=430n,steady,4.758337
+switching,l=0.7u c=14u vin=3.65 ton=340n,low,4.735403
+switching,l=0.7u c=14u vin=3.65 ton=340n,high,4.803148
+switching,l=0.7u c=14u vin=3.65 ton=340n,ilmax,1.765711
+switching,l=0.7u c=14u vin=3.65 ton=340n,steady,4.76458
+switching,l=0.7u c=14u vin=4.4 ton=155n,low,4.737641
+switching,l=0.7u c=14u vin=4.4 ton=155n,high,4.785599
+switching,l=0.7u c=14u vin=4.4 ton=155n,ilmax,0.9825801
+switching,l=0.7u c=14u vin=4.4 ton=155n,steady,4.762164
+switching,l=0.7u c=22u vin=3.05 ton=430n,low,4.739153
+switching,l=0.7u c=22u vin=3.05 ton=430n,high,4.777886
+switching,l=0.7u c=22u vin=3.05 ton=430n,ilmax,1.854912
+switching,l=0.7u c=22u vin=3.05 ton=430n,steady,4.75508
+switching,l=0.7u c=22u vin=3.65 ton=340n,low,4.739002
+switching,l=0.7u c=22u vin=3.65 ton=340n,high,4.78333
+switching,l=0.7u c=22u vin=3.65 ton=340n,ilmax,1.758706
+switching,l=0.7u c=22u vin=3.65 ton=340n,steady,4.758809
+switching,l=0.7u c=22u vin=4.4 ton=155n,low,4.737755
+switching,l=0.7u c=22u vin=4.4 ton=155n,high,4.771916
+switching,l=0.7u c=22u vin=4.4 ton=155n,ilmax,0.9772281
+switching,l=0.7u c=22u vin=4.4 ton=155n,steady,4.756888
+switching,l=1u c=8u vin=3.05 ton=430n,low,4.726148
+switching,l=1u c=8u vin=3.05 ton=430n,high,4.794793
+switching,l=1u c=8u vin=3.05 ton=430n,ilmax,1.324459
+switching,l=1u c=8u vin=3.05 ton=430n,steady,4.755173
+switching,l=1u c=8u vin=3.65 ton=340n,low,4.72642
+switching,l=1u c=8u vin=3.65 ton=340n,high,4.810105
+switching,l=1u c=8u vin=3.65 ton=340n,ilmax,1.248835
+switching,l=1u c=8u vin=3.65 ton=340n,steady,4.764293
+switching,l=1u c=8u vin=4.4 ton=155n,low,4.727194
+switching,l=1u c=8u vin=4.4 ton=155n,high,4.794868
+switching,l=1u c=8u vin=4.4 ton=155n,ilmax,0.6956827
+switching,l=1u c=8u vin=4.4 ton=155n,steady,4.762978
+switching,l=1u c=14u vin=3.05 ton=430n,low,4.735162
+switching,l=1u c=14u vin=3.05 ton=430n,high,4.776143
+switching,l=1u c=14u vin=3.05 ton=430n,ilmax,1.322441
+switching,l=1u c=14u vin=3.05 ton=430n,steady,4.752826
+switching,l=1u c=14u vin=3.65 ton=340n,low,4.73537
+switching,l=1u c=14u vin=3.65 ton=340n,high,4.784137
+switching,l=1u c=14u vin=3.65 ton=340n,ilmax,1.25138
+switching,l=1u c=14u vin=3.65 ton=340n,steady,4.757947
+switching,l=1u c=14u vin=4.4 ton=155n,low,4.732823
+switching,l=1u c=14u vin=4.4 ton=155n,high,4.775039
+switching,l=1u c=14u vin=4.4 ton=155n,ilmax,0.6919061
+switching,l=1u c=14u vin=4.4 ton=155n,steady,4.756284
+switching,l=1u c=22u vin=3.05 ton=430n,low,4.737885
+switching,l=1u c=22u vin=3.05 ton=430n,high,4.768593
+switching,l=1u c=22u vin=3.05 ton=430n,ilmax,1.319584
+switching,l=1u c=22u vin=3.05 ton=430n,steady,4.751745
+switching,l=1u c=22u vin=3.65 ton=340n,low,4.737515
+switching,l=1u c=22u vin=3.65 ton=340n,high,4.772219
+switching,l=1u c=22u vin=3.65 ton=340n,ilmax,1.248194
+switching,l=1u c=22u vin=3.65 ton=340n,steady,4.754592
+switching,l=1u c=22u vin=4.4 ton=155n,low,4.738812
+switching,l=1u c=22u vin=4.4 ton=155n,high,4.76468
+switching,l=1u c=22u vin=4.4 ton=155n,ilmax,0.6851488
+switching,l=1u c=22u vin=4.4 ton=155n,steady,4.752745
+switching,l=1.2u c=8u vin=3.05 ton=430n,low,4.727074
+switching,l=1.2u c=8u vin=3.05 ton=430n,high,4.786266
+switching,l=1.2u c=8u vin=3.05 ton=430n,ilmax,1.097757
+switching,l=1.2u c=8u vin=3.05 ton=430n,steady,4.753739
+switching,l=1.2u c=8u vin=3.65 ton=340n,low,4.726413
+switching,l=1.2u c=8u vin=3.65 ton=340n,high,4.798903
+switching,l=1.2u c=8u vin=3.65 ton=340n,ilmax,1.038012
+switching,l=1.2u c=8u vin=3.65 ton=340n,steady,4.753916
+switching,l=1.2u c=8u vin=4.4 ton=155n,low,4.72592
+switching,l=1.2u c=8u vin=4.4 ton=155n,high,4.785103
+switching,l=1.2u c=8u vin=4.4 ton=155n,ilmax,0.5831737
+switching,l=1.2u c=8u vin=4.4 ton=155n,steady,4.753958
+switching,l=1.2u c=14u vin=3.05 ton=430n,low,4.735306
+switching,l=1.2u c=14u vin=3.05 ton=430n,high,4.770282
+switching,l=1.2u c=14u vin=3.05 ton=430n,ilmax,1.107877
+switching,l=1.2u c=14u vin=3.05 ton=430n,steady,4.752152
+switching,l=1.2u c=14u vin=3.65 ton=340n,low,4.73429
+switching,l=1.2u c=14u vin=3.65 ton=340n,high,4.777844
+switching,l=1.2u c=14u vin=3.65 ton=340n,ilmax,1.03872
+switching,l=1.2u c=14u vin=3.65 ton=340n,steady,4.752093
+switching,l=1.2u c=14u vin=4.4 ton=155n,low,4.732432
+switching,l=1.2u c=14u vin=4.4 ton=155n,high,4.769243
+switching,l=1.2u c=14u vin=4.4 ton=155n,ilmax,0.582904
+switching,l=1.2u c=14u vin=4.4 ton=155n,steady,4.75085
+switching,l=1.2u c=22u vin=3.05 ton=430n,low,4.737964
+switching,l=1.2u c=22u vin=3.05 ton=430n,high,4.765556
+switching,l=1.2u c=22u vin=3.05 ton=430n,ilmax,1.108084
+switching,l=1.2u c=22u vin=3.05 ton=430n,steady,4.750992
+switching,l=1.2u c=22u vin=3.65 ton=340n,low,4.737164
+switching,l=1.2u c=22u vin=3.65 ton=340n,high,4.768273
+switching,l=1.2u c=22u vin=3.65 ton=340n,ilmax,1.044634
+switching,l=1.2u c=22u vin=3.65 ton=340n,steady,4.751224
+switching,l=1.2u c=22u vin=4.4 ton=155n,low,4.735799
+switching,l=1.2u c=22u vin=4.4 ton=155n,high,4.764307
+switching,l=1.2u c=22u vin=4.4 ton=155n,ilmax,0.5806188
+switching,l=1.2u c=22u vin=4.4 ton=155n,steady,4.750736

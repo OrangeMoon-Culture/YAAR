@@ -1,0 +1,35 @@
+YAAR VLED power stage sensitivity only, idealised pulse skipping control
+* NOT a model of the proprietary TPS61023 loop or protection.
+* Begin with the reservoir charged, test repetitive PWM, load step and load dump.
+.param l=1u c=12u vin=3.45 ton=400n
+Vbat b 0 {vin}
+Rin b sys 0.12
+C27 sys 0 11u IC={vin}
+Vsense sys l1in 0
+Rl l1in mid 12m
+L1 mid sw {l} IC=0
+S1 sw 0 ctl 0 hs
+.model hs SW(Ron=.047 Roff=10meg Vt=.5 Vh=.1)
+Dsig sw out diode
+.model diode D(Is=10u N=.18 Rs=.068 Cjo=120p)
+Cpar sw 0 300p
+Resr out cap 0.015
+C26 cap 0 {c} IC=4.75
+C28 out 0 60n IC=4.75
+R39 fb 0 100k
+R40 out fb 698k
+Vclk clk 0 DC 0 PULSE(0 1 1u 2n 2n {ton} 1u)
+* Finite gain around the threshold. The 11 ns gate pole avoids ideal zero-time chatter.
+Bcontrol raw 0 V=V(clk)*0.5*(1+tanh((.595-V(fb))/.00050))
+Rdrive raw ctl 220
+Cgate ctl 0 50p
+Ibase out 0 .25m
+Icolour out 0 DC 0 PULSE(0 .060 15u 200n 200n 170u 2m)
+Iwhite out 0 DC 0 PULSE(0 .165 200u 200n 200n 130u 2m)
+.option method=gear reltol=2e-4
+.tran 5n 440u 0 5n uic
+.meas tran low MIN V(out) FROM=15u TO=430u
+.meas tran high MAX V(out) FROM=15u TO=430u
+.meas tran ilmax MAX I(L1) FROM=15u TO=430u
+.meas tran steady AVG V(out) FROM=250u TO=329u
+.end

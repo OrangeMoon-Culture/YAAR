@@ -1,0 +1,18 @@
+YAAR USB-C current advertisement RC check, two CC pins
+.param rp=56k rd=5.1k
+Vsrc input 0 DC 0 PULSE(0 5 10u 1u 1u 1m 5m)
+Rp input cca {rp}
+R31 cca 0 {rd}
+R32 ccb 0 {rd}
+R33 cca adc1 47k
+R34 ccb adc2 47k
+C24 adc1 0 1n
+C25 adc2 0 1n
+Ctv1 cca 0 12p
+Ctv2 ccb 0 12p
+Ccpl cca ccb 5p
+.tran 500n 2m
+.meas tran sampled FIND v(adc1) AT=510u
+.meas tran idle MAX v(adc2) FROM=210u TO=1m
+.meas tran released FIND v(adc1) AT=1.51m
+.end

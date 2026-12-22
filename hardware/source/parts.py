@@ -158,7 +158,7 @@ def design(model):
         parts.append(p)
         return p
     def R(num,r,x,y,a,b,rot=0,pkg='0603',note=''):
-        parts_rc=''.join(r.upper().split())
+        parts_rc=''.join(r.upper().split())+('R' if r.isdigit() else '')
         thermal=num in (25,26,27,28)
         tol=' 0.1%' if thermal else ' 1%'
         code='Yageo RT0603BRD07' if thermal else 'Yageo RC'+pkg+'FR-07'
@@ -249,13 +249,13 @@ def design(model):
     C(13,'4u7',X-3,Y,'SYS',rot=90,pkg='0805')
     C(14,'10u',X+3,Y,'VMOT',rot=90,pkg='0805')
     mos(1,X-2,Y+5,'GATE_M','GND','MOTOR_N')
-    R(16,'330',X-5.5,Y+4,'HAPTIC','GATE_M')
+    R(16,'4k7',X-5.5,Y+4,'HAPTIC','GATE_M')
     R(17,'100k',X-5.5,Y+5.7,'GND','GATE_M')
     add('D13','Schottky','Diodes Inc. B5819W-7-F','SOD-123',chip('SOD-123'),X+2,Y+5,
         ['VMOT','MOTOR_N'],['K','A'],rot=90)
     add('J4','ERM 3V','Precision Microdrives 310-103','ERM2',line(2,2.54,1.65,2.25),X,Y-4.1,
         ['VMOT','MOTOR_N'],['RED+','BLACK-'],note='Solder lead wires. Adhere motor to frame.')
-    C(15,'100n',X-4,Y-4.1,'VMOT',low='MOTOR_N')
+    C(15,'10n',X-4,Y-4.1,'VMOT',low='MOTOR_N')
     group='Power'
     add('J2','1S DUAL NTC','JST SM04B-SRSS-TB(LF)(SN)','SH4',jst(4),7.8,H-34,
         ['PACK+','TS','NTC2','GND','GND','GND'],['PACK+','NTC1','NTC2','PACK-','SH1','SH2'],rot=180)
@@ -287,12 +287,12 @@ def design(model):
     mos(2,x-5,y-6.4,'T_OK','GND','CE_N')
     mos(3,x,y-6.4,'PG_N','+3V3','T_BIAS',p=True)
     R(25,'10k',x+3.2,y-6.4,'T_BIAS','NTC2',rot=90)
-    R(26,'649k',x-2.3,y+3.1,'NTC2','HOT_IN')
-    R(27,'147k',x+.9,y+3.1,'HOT_IN','COLD_IN')
-    R(28,'174k',x+3.8,y+3.1,'COLD_IN','GND',rot=90)
-    R(29,'47k',x-2.3,y-3.45,'T_OK','T_BIAS')
+    R(26,'100k',x-2.3,y+3.1,'NTC2','HOT_IN')
+    R(27,'20k',x+.9,y+3.1,'HOT_IN','COLD_IN')
+    R(28,'28k',x+3.8,y+3.1,'COLD_IN','GND',rot=90)
+    R(29,'100k',x-2.3,y-3.45,'T_OK','T_BIAS')
     R(30,'1M',x+1,y-3.45,'T_OK','GND')
-    C(23,'100n',x-5.6,y-3.45,'T_OK')
+    C(23,'1u',x-5.6,y-3.45,'T_OK')
     land(10,x-.8,y+5.1,'T_OK');land(11,x+2,y+5.1,'NTC2');land(12,M-8.1,H-16.6,'TS')
     group='USB'
     add('J1','USB-C 5V','GCT USB4105-GF-A-120','USB4105',usb(),M,H-3.1,note='Power sink only; no USB data / PD')

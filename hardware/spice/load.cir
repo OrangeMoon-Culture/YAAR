@@ -1,0 +1,54 @@
+YAAR battery path, 3 V ERM flyback and heavy load coincidence
+* Equivalent step loads. No undocumented internal controller macromodels.
+.param vb=3.6 rpack=0.25 rwire=0.10 rfuse=0.25 lm=0.8m rg=4700 cb=10n cg=1n
+Vbat src 0 {vb}
+Vpack src b 0
+Rcell b bp {rpack}
+Rwire bp pack {rwire}
+Rf2 pack bat {rfuse}
+C17 bat 0 9u
+Rpass bat bqo 0.100
+Rsheet bqo sys 0.015
+C18 sys 0 9u
+C27 sys 0 9u
+* Simulate stacked switcher start, LEDs, e-paper surge and radio activity.
+Ibase sys 0 15m
+Iring sys 0 DC 0 PWL(0 0 50u 0 60u 270m 250u 270m 300u 132m 5m 132m 5.01m 0)
+Ipaper sys 0 DC 0 PULSE(0 60m 1.25m 50u 50u 2m 20m)
+* LDO screens at conservative 145 mV headroom, 1.5% low reference.
+Blog l0 0 V=min(3.2505,V(sys)-.145)
+Rlog l0 core 0.14
+C21 core 0 5u
+C2 core 0 5u
+Ilogic core 0 DC 2m PULSE(2m 22m 1.29m 2u 2u 920u 20m)
+* Behavioural reservoir couples motor load into SYS.
+Breg reg 0 V=min(2.955,V(sys)-.145)
+Vrm reg reg2 0
+Rreg reg2 mot 0.25
+Bmir sys 0 I=max(0,I(Vrm))
+Bcheck actual 0 V=V(mot,sw)
+C14 mot 0 5u
+Vcontrol ctl 0 DC 0 PULSE(0 3.3 1.3m 100n 100n 2.5m 50m)
+R16 ctl gate {rg}
+R17 gate 0 100k
+Cg gate 0 {cg}
+M1 drain gate 0 0 driver
+.model driver NMOS(Level=1 VTO=.80 KP=5 RD=.025 RS=.02)
+Vdsense sw drain 0
+D13 sw mot clamp
+.model clamp D(Is=4u N=1.08 Rs=.15 Cjo=55p)
+Rcoil mot cm 20
+Lcoil cm sw {lm}
+Resr mot cr 0.06
+C15 cr sw {cb}
+Cq sw 0 150p
+.option method=gear reltol=1e-4
+.tran .25u 6m
+.meas tran min_sys MIN V(sys) FROM=50u TO=6m
+.meas tran min_mcu MIN V(core) FROM=50u TO=6m
+.meas tran motor_v MIN V(actual) FROM=1.5m TO=3.5m
+.meas tran peak_vds MAX V(sw) FROM=3.8m TO=5m
+.meas tran peak_coil MAX I(Lcoil) FROM=1.3m TO=4m
+.meas tran peak_fet MAX I(Vdsense) FROM=1.3m TO=4m
+.meas tran peak_pack MAX I(Vpack) FROM=50u TO=5m
+.end
