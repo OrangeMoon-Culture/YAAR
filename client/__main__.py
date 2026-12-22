@@ -23,6 +23,7 @@ def parser():
         ("scan", "扫描"),
         ("info", "电量、故障与设置"),
         ("health", "仪表读数、时钟与保电计划"),
+        ("screen", "查看电子纸回执和剩余等待时间"),
         ("bind", "初次绑定"),
         ("locate", "寻物灯"),
         ("lamp-check", "排除灯环故障后，执行一次低亮绿灯检查"),
@@ -110,6 +111,10 @@ async def execute(args):
             raise ValueError("归属码文件与板型不匹配")
         state = await s.login()
         cmd = args.cmd
+        if cmd == "screen":
+            print(json.dumps(await s.screen_info(), ensure_ascii=False, indent=2))
+            print("回执只说明驱动流程，实际画面和残影须目视核对。")
+            return
         if cmd in ("health", "goal"):
             if cmd == "health":
                 result = await s.health()

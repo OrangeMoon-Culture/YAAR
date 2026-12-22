@@ -154,7 +154,7 @@ export function decodeSettings(data) {
   }
 }
 
-export const screenText = ['尚未刷新', '等待刷新', '刷新中', '已完成', '刷新失败', '电压不足']
+export const screenText = ['尚未刷新', '等待刷新', '刷新中', '驱动已完成', '刷新失败', '等待供电恢复']
 export function diagnose(d) {
   const s = d.session?.state
   if (!s)

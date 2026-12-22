@@ -481,7 +481,7 @@ function putTicket() {
     '放入纸卡编辑器',
     '将替换当前编辑器中的 ' + (d.paper.page ? 'B' : 'A') + ' 页草稿。挂件上的页面不会改变。',
     async () => {
-      Object.assign(card(), { raw, type: 'raw', inverse: false })
+      Object.assign(card(), { raw, type: 'raw', inverse: false, turn: 0 })
       await go('paper')
     },
     '继续'
@@ -807,6 +807,18 @@ async function act(action, ds) {
       const file = await printSheet(caption)
       return downloadFile('YAAR-FA1-inserts.pdf', file, 'application/pdf')
     }
+    case 'paper-turn':
+      card().turn = ((card().turn || 0) + 1) % 4
+      render()
+      return $('[data-action="paper-turn"]').focus({ preventScroll: true })
+    case 'paper-skip': {
+      const s = session()
+      if (!d.version?.demo || !d.lab || !s.state.display?.remaining) throw new Error('只支持模拟挂件')
+      d.lab.advance(s.state.display.remaining + 100)
+      await s.info()
+      d.lab.persist()
+      return done('已推进模拟时钟，最新回执见下方')
+    }
     case 'paper-zoom': {
       modal('纸卡预览', '<canvas width="200" height="200" id="paper-large"></canvas>')
       return drawCard($('#paper-large'), card(), d.paper.page)
@@ -855,7 +867,12 @@ async function act(action, ds) {
         '读取纸卡',
         '用设备上的内容替换当前编辑页草稿。',
         async () => {
-          Object.assign(card(), { raw: await session().getCard(d.paper.page), type: 'raw', inverse: false })
+          Object.assign(card(), {
+            raw: await session().getCard(d.paper.page),
+            type: 'raw',
+            inverse: false,
+            turn: 0,
+          })
           return done('已读取设备存档')
         },
         '回读'
@@ -863,7 +880,9 @@ async function act(action, ds) {
     case 'erase-paper':
       return confirmAction(
         '删除挂件存档',
-        '这会删除所选页的闪存数据，已显示的画面仍会留在电子纸上。',
+        session().state.page === d.paper.page && [1, 5].includes(session().state.screen)
+          ? '该页有待刷指令。删除会取消这次刷新，实体屏幕可能保留旧画面。若准备转交设备，请返回等待刷新并目视核对。'
+          : '这会删除所选页的闪存数据，已显示的画面仍会留在电子纸上。',
         () => control(OP.ERASE, bytes(d.paper.page), '已删除挂件存档'),
         '删除',
         true
@@ -1053,6 +1072,10 @@ document.addEventListener('input', (ev) => {
   if (el.name === 'brightness') el.nextElementSibling.textContent = el.value
   if (el.closest('[data-form="paper"]') && el.name) {
     card()[el.name] = el.type === 'checkbox' ? el.checked : el.value
+    if (el.name === 'twoWay') {
+      render()
+      return $('input[name="twoWay"]').focus({ preventScroll: true })
+    }
     painter()
   }
   if (el.matches('[data-edge]')) {

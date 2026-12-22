@@ -22,6 +22,7 @@ export const OP = Object.freeze({
   PANEL: 36,
   ERASE: 37,
   PAGE_READ: 38,
+  SCREEN_INFO: 39,
   UPGRADE: 48,
   SEND: 49,
   APPLY: 50,
@@ -191,6 +192,30 @@ export const energyReasons = [
   '电量变化太小，暂缓估算',
   '电池电压偏低，请先充电',
 ]
+export function parseScreen(b) {
+  if (b.length !== 16 || b[0] !== 1 || b[1] > 5 || b[2] > 1 || b[3] > 15)
+    throw new WireError('屏幕回执版本或长度不符')
+  const stage = b[1],
+    page = b[2],
+    target = !!(b[3] & 1),
+    confirmed = !!(b[3] & 2),
+    restored = !!(b[3] & 4),
+    white = !!(b[3] & 8),
+    revision = get32(b, 4),
+    crc = get32(b, 8),
+    remaining = get32(b, 12)
+  if (
+    remaining > 180000 ||
+    (!target && (b[3] || revision || crc || ![0, 4].includes(stage))) ||
+    (restored && !confirmed) ||
+    (stage === 3 && (!confirmed || restored)) ||
+    (stage === 0 && target && !restored) ||
+    (stage === 4 && target) ||
+    (white && crc !== crc32(new Uint8Array(5000).fill(255)))
+  )
+    throw new WireError('屏幕回执与存档状态不一致')
+  return { stage, page, target, confirmed, restored, white, revision, crc, remaining }
+}
 export function parseHealth(b) {
   if (b.length !== 44 || b[0] !== 1 || !energyStages[b[2]] || !energyReasons[b[40]])
     throw new WireError('仪表状态版本或长度不匹配')
@@ -393,6 +418,17 @@ export class Session {
       } catch (err) {
         if (!(err instanceof DeviceError && [1, 9].includes(err.code))) throw err
       }
+    }
+    if (
+      status.bound &&
+      status.panel &&
+      !status.job &&
+      !status.reboot &&
+      (major > 1 || (major === 1 && minor >= 4))
+    ) {
+      status.display = parseScreen(await this.call(OP.SCREEN_INFO))
+      status.screen = status.display.stage
+      status.page = status.display.page
     }
     this.state = status
     return status

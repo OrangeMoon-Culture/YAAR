@@ -422,6 +422,21 @@ def card_studio(v):
     v.act("paper-zoom")
     v.snapshot("paper-large")
     v.close()
+    for angle in (90, 180, 270, 0):
+        v.act("paper-turn")
+        assert f"{angle}°" in v.texts("#paper-size")
+        assert (v.download("bin") == a) == (angle == 0)
+    v.click('input[name="twoWay"]')
+    reversible = v.download("bin")
+    flip = {i: int(f"{i:08b}"[::-1], 2) for i in range(256)}
+    assert reversible != a and reversible == bytes(flip[i] for i in reversed(reversible))
+    v.snapshot("bothways")
+    v.act("paper-zoom")
+    v.snapshot("bothways-large")
+    v.close()
+    v.click('input[name="twoWay"]')
+    assert v.download("bin") == a
+    passed("Four lossless pixel rotations and a 180 degree readable meeting card")
     v.act("liners")
     v.snapshot("liners")
     original = v.download("liner-pdf")
@@ -450,7 +465,10 @@ def card_studio(v):
     v.done()
     v.act("show-paper")
     v.done()
-    assert "已完成" in v.texts()
+    # The earlier reload restores a provisioned device, so boot protects the panel.
+    assert "B 页画面" in v.texts(".screen-receipt") and "等待刷新" in v.texts(".screen-receipt")
+    v.act("paper-skip")
+    assert "B 页画面模拟刷新已完成" in v.texts(".screen-receipt")
     v.act("paper-page", '[data-key="0"]')
     v.fill("heading", "这一行会被回读替换")
     assert v.download("bin") != a
@@ -468,6 +486,13 @@ def card_studio(v):
     v.act("white-paper")
     v.dlg("confirmed")
     v.done()
+    assert "等待刷新" in v.texts(".screen-receipt") and "全白图" in v.texts(".screen-receipt")
+    v.act("erase-paper")
+    assert "取消这次刷新" in v.texts("dialog")
+    v.close()
+    v.snapshot("cooldown")
+    v.act("paper-skip")
+    assert "全白图模拟刷新已完成" in v.texts(".screen-receipt")
     v.act("read-paper")
     v.dlg("confirmed")
     v.done()
@@ -476,6 +501,7 @@ def card_studio(v):
     v.dlg("confirmed")
     v.done()
     assert "A 空白" in v.texts() and "B 已存" in v.texts()
+    assert "没有可用的刷新回执" in v.texts(".screen-receipt")
     passed(
         "Two-page e-paper editing, PNG and 1-bit imports, readback, simulated display, overwrite white, delete one page"
     )

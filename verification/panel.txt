@@ -1,1 +1,2 @@
-PASS 5000-byte full refresh, 180s cooldown, 41 I/O interruptions, BUSY high/low/error, rail off
+PASS 256 suspend / six-pin release / supply-off combinations, retry preserves bus reference
+PASS 5000-byte full refresh, 180s cooldown, 41 I/O interruptions, BUSY high/low/error, rail off and reported power-down failure

@@ -17,6 +17,7 @@ import {
   bytes,
   verifyImage,
   parseHealth,
+  parseScreen,
   parseStatus,
   receiptOf,
   SERVICE,
@@ -441,7 +442,7 @@ test('write failure leaves the device journal alone', async () => {
   assert.equal((await s.info()).count, 1)
 })
 
-import { pack, unpack } from '../web/paper.js'
+import { pack, unpack, rotatePaper, twoWay } from '../web/paper.js'
 test('display frame is exactly 200×200, MSB first, white=1, transparent=white', () => {
   const rgba = unpack(illustration)
   assert.equal(rgba.length, 160000)
@@ -654,4 +655,97 @@ test('Both models mirror the front-view assembly coordinates into the acrylic vi
       assert.deepEqual(dot, [w - Number(line[3]), Number(line[4])])
     })
   }
+})
+test('all 40,000 pixel coordinates in each rotation, including negative turns and a bidirectional sign', () => {
+  const get = (b, x, y) => (b[(x + 200 * y) >> 3] >> (7 - (x & 7))) & 1
+  const n = 200
+  const src = Uint8Array.from(illustration, (x, i) => x ^ (i >> 5) ^ ((i * i) >> 8))
+  const source = src.slice()
+  const views = [0, 1, 2, 3].map((k) => rotatePaper(src, k))
+  const dual = twoWay(src)
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const v = get(src, x, y)
+      assert.equal(get(views[0], x, y), v)
+      assert.equal(get(views[1], 199 - y, x), v)
+      assert.equal(get(views[2], 199 - x, 199 - y), v)
+      assert.equal(get(views[3], y, 199 - x), v)
+      if (y < 100) assert.equal(get(dual, x, y), v)
+    }
+  assert.deepEqual(rotatePaper(dual, 2), dual)
+  assert.deepEqual(rotatePaper(views[3], 1), src)
+  assert.deepEqual(rotatePaper(src, -1), views[3])
+  assert.throws(() => rotatePaper(new Uint8Array(4999)))
+  assert.throws(() => rotatePaper(src, 0.5))
+  assert.deepEqual(src, source)
+})
+for (const model of ['AK50', 'EF47'])
+  test(model + ' · retained ink, overwrite, low power, erase and restored panel receipts', async () => {
+    const b = await bench(model)
+    let s = await b.connect()
+    const raw = new Uint8Array(5000).fill(255)
+    await s.call(OP.PANEL, bytes(1))
+    await s.putCard(0, illustration)
+    let r = (await s.info()).display
+    assert.ok(!r.target && !r.confirmed)
+    await s.call(OP.SHOW, bytes(0))
+    r = (await s.info()).display
+    assert.ok(r.confirmed && !r.restored && r.stage === 3)
+    assert.equal(r.crc, crc32(illustration))
+    assert.equal(r.remaining, 180000)
+    // Regression: previous hardware marked the last slot DONE even when a new version replaced it.
+    await s.putCard(0, raw)
+    r = (await s.info()).display
+    assert.ok(!r.target && !r.confirmed && r.stage === 0)
+    await s.call(OP.SHOW, bytes(0))
+    r = (await s.info()).display
+    assert.ok(r.white && r.target && !r.confirmed && r.stage === 1)
+    assert.equal(r.crc, crc32(raw))
+    assert.equal(r.revision, 2)
+    b.advance(179950)
+    assert.equal((await s.info()).display.remaining, 50)
+    b.power(0, 3650)
+    b.advance(500)
+    assert.equal((await s.info()).display.stage, 5)
+    await s.putCard(0, illustration)
+    b.power(0, 4000)
+    b.advance(5000)
+    assert.equal((await s.info()).screen, 0)
+    await s.putCard(1, raw)
+    await s.call(OP.SHOW, bytes(1))
+    assert.equal((await s.info()).screen, 3)
+    s.close()
+    b.boot()
+    s = await b.connect()
+    r = (await s.info()).display
+    assert.ok(r.white && r.restored && r.confirmed && r.page === 1 && r.stage === 0)
+    // Editing the unrelated page cannot claim or drop the previous receipt.
+    await s.putCard(0, raw)
+    assert.ok((await s.info()).display.restored)
+    await s.call(OP.ERASE, bytes(1))
+    assert.equal((await s.info()).display.target, false)
+    await s.call(OP.PANEL, bytes(0))
+    assert.equal((await s.info()).display, undefined)
+    s.close()
+  })
+test('reject contradictory, stale or incomplete screen reports', () => {
+  const good = new Uint8Array(16)
+  good.set([1, 3, 1, 3, 1, 0, 0, 0, 1])
+  assert.equal(parseScreen(good).page, 1)
+  for (const [i, v] of [
+    [0, 3],
+    [1, 8],
+    [2, 2],
+    [3, 0],
+    [3, 1],
+    [3, 7],
+    [3, 11],
+    [3, 16],
+    [15, 1],
+  ]) {
+    const bad = good.slice()
+    bad[i] = v
+    assert.throws(() => parseScreen(bad), WireError)
+  }
+  assert.throws(() => parseScreen(good.slice(1)), WireError)
 })

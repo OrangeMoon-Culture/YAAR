@@ -26,7 +26,7 @@ python -m station remove-anchor 1008
 python -m station backup 本地私密备份.sqlite
 ```
 
-用活动专用账号绑定灯塔设备，开启线下互认，关闭公开寻访。登记后在该硬件的控制页设为灯塔模式并指定同一个数字编号。仅接收到编号、无法核对临时标识时不颁发到访章。命令行 `--until Unix秒` 可设活动截止时间。本机可用 `python -m station serve --updates .work/images/1.3.0` 提供自己编译并验证的两个镜像，需安装 [构建依赖](../tools/requirements.txt)。站点只提供清单和签名升级包，不提供烧录包、数据库、私钥或设备归属码。
+用活动专用账号绑定灯塔设备，开启线下互认，关闭公开寻访。登记后在该硬件的控制页设为灯塔模式并指定同一个数字编号。仅接收到编号、无法核对临时标识时不颁发到访章。命令行 `--until Unix秒` 可设活动截止时间。本机可用 `python -m station serve --updates .work/images/1.4.0` 提供自己编译并验证的两个镜像，需安装 [构建依赖](../tools/requirements.txt)。站点只提供清单和签名升级包，不提供烧录包、数据库、私钥或设备归属码。
 
 ## 接口与验证
 

@@ -52,6 +52,7 @@ class Op(IntEnum):
     PANEL = 36
     ERASE = 37
     PAGE_READ = 38
+    SCREEN_INFO = 39
     UPGRADE = 48
     SEND = 49
     APPLY = 50
@@ -211,6 +212,35 @@ TREND_REASONS = (
 )
 
 
+def screen_report(b):
+    if len(b) != 16 or b[0] != 1 or b[1] > 5 or b[2] > 1 or b[3] > 15:
+        raise ProtocolError("屏幕回执版本或长度不符")
+    stage, page, flags = b[1:4]
+    present, approved, restored, white = (bool(flags & bit) for bit in (1, 2, 4, 8))
+    serial, checksum, remaining = struct.unpack_from("<III", b, 4)
+    if (
+        remaining > 180000
+        or (not present and (flags or serial or checksum or stage not in (0, 4)))
+        or (restored and not approved)
+        or (stage == 3 and (not approved or restored))
+        or (stage == 0 and present and not restored)
+        or (stage == 4 and present)
+        or (white and checksum != crc(bytes([255]) * 5000))
+    ):
+        raise ProtocolError("屏幕回执与存档状态不一致")
+    return dict(
+        stage=stage,
+        page=page,
+        target=present,
+        confirmed=approved,
+        restored=restored,
+        white=white,
+        revision=serial,
+        crc=checksum,
+        remaining_ms=remaining,
+    )
+
+
 def health_report(b):
     if len(b) != 44 or b[0] != 1 or b[2] > 2 or b[40] >= len(TREND_REASONS):
         raise ProtocolError("仪表状态版本或长度不匹配")
@@ -227,7 +257,8 @@ def health_report(b):
 
     if (
         (b[41] and not meta & 32)
-        or flow >= len(states) or samples > 5
+        or flow >= len(states)
+        or samples > 5
         or (flow and (not flags & 16 or flags & 32 or b[40] != 4 or b[23]))
         or (flow != 0 if not samples else flow != 1 if samples < 5 else flow < 2)
         or (flow == 2 and not hold)
@@ -342,6 +373,9 @@ class Session:
         if state.model != self.model or state.count > 1536:
             raise ProtocolError("状态损坏")
         return state
+
+    async def screen_info(self):
+        return screen_report(await self.call(Op.SCREEN_INFO))
 
     async def health(self):
         return health_report(await self.call(Op.HEALTH))

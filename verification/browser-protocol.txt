@@ -1,5 +1,5 @@
-Node v24.11.1 / WASM 78e81632237f94830dcd4332421c76a958e78e9fbd4afd036e30bced8061807c
-Firmware 1.3.0
+Node v24.11.1 / WASM e861e17d2fcb2353972d329346cb8f22774fa3d13b23e3d5f5995311069c2193
+Firmware 1.4.0
 ok 1 - wire primitives and ownership QR match the factory encoding
 ok 2 - AK50 · handshake, applied on close, durable configuration, 20-byte transport
 ok 3 - AK50 · two-way intent, per-peer deduplication, bad receipt, reset, durable clear
@@ -25,7 +25,11 @@ ok 22 - rail loss blanks the LP output, records a bookmark and reports failures 
 ok 23 - bench presets: crowded approach then separate third badge, three hops and isolated guard
 ok 24 - import PC and browser backups, strip unknown fields, reject wrong receipt
 ok 25 - Both models mirror the front-view assembly coordinates into the acrylic view
-# tests 25
-# pass 25
+ok 26 - all 40,000 pixel coordinates in each rotation, including negative turns and a bidirectional sign
+ok 27 - AK50 · retained ink, overwrite, low power, erase and restored panel receipts
+ok 28 - EF47 · retained ink, overwrite, low power, erase and restored panel receipts
+ok 29 - reject contradictory, stale or incomplete screen reports
+# tests 29
+# pass 29
 # fail 0
 # skipped 0

@@ -105,18 +105,46 @@ const uint8_t *ep_load(const struct ep_nvm *n,enum ep_file f,size_t len){
  if(off<0||ep_get32(n->base+off+8)!=len)return NULL;
  return n->base+off+32;
 }
-int ep_save(struct ep_nvm *n,enum ep_file f,const void *data,size_t len){
+/* The settings payload stays 32 bytes. Use the old header's previously zero
+ * bytes 17..27 for a receipt covered by the existing header CRC and final tag.
+ * An old image reads the settings unchanged; legacy settings carry no receipt. */
+const uint8_t *ep_card(const struct ep_nvm *n,unsigned page,struct ep_revision *id){
+ if(page>1||!id)return NULL;
+ const uint8_t *v=ep_load(n,(enum ep_file)page,EP_PAPER_BYTES);
+ if(v){id->number=ep_get32(v-28);id->crc=ep_get32(v-20);}
+ return v;
+}
+bool ep_displayed(const struct ep_nvm *n,unsigned page,struct ep_revision *id){
+ const uint8_t *v=ep_load(n,EP_SETTINGS,32);
+ if(!v||page>1||v[31]!=page||v[-15]!=0xd1||v[-14]!=page||v[-13]!=1)return false;
+ return ep_card(n,page,id)&&ep_get32(v-12)==id->number&&ep_get32(v-8)==id->crc;
+}
+static int store_file(struct ep_nvm *n,enum ep_file f,const void *data,size_t len,
+                      const struct ep_revision *proof){
  if((unsigned)f>EP_SETTINGS||!data||!len||len%4||len>span(f)-32)return -1;
+ uint8_t r[32]={0};
+ if(proof){
+  if(f!=EP_SETTINGS||len!=32)return -1;
+  uint8_t page=((const uint8_t *)data)[31];struct ep_revision id;
+  if(!ep_card(n,page,&id)||id.number!=proof->number||id.crc!=proof->crc)return -1;
+  r[17]=0xd1;r[18]=page;r[19]=1;ep_put32(r+20,id.number);ep_put32(r+24,id.crc);
+ }
  int prev=active(n,f);uint32_t dst=off_of(f),seq=1;
  if(prev>=0){
   const uint8_t *p=n->base+prev;
-  if(ep_get32(p+8)==len&&!memcmp(p+32,data,len))return 0;
+  if(ep_get32(p+8)==len&&!memcmp(p+32,data,len)&&!memcmp(p+17,r+17,11))return 0;
   seq=ep_get32(p+4)+1;if((uint32_t)prev==dst)dst+=span(f);
  }
- uint8_t r[32]={0};ep_put32(r,MAGIC_FILE);ep_put32(r+4,seq);
+ ep_put32(r,MAGIC_FILE);ep_put32(r+4,seq);
  ep_put32(r+8,(uint32_t)len);ep_put32(r+12,ep_crc(0,data,len));r[16]=(uint8_t)f;
  if(erase(n,dst,span(f))||write_ok(n,dst+32,data,len))return -1;
  return finish(n,dst,r);
+}
+int ep_save(struct ep_nvm *n,enum ep_file f,const void *data,size_t len){
+ return store_file(n,f,data,len,NULL);
+}
+int ep_save_settings(struct ep_nvm *n,const uint8_t data[32],const struct ep_revision *proof){
+ return store_file(n,EP_SETTINGS,data,32,proof);
 }
 int ep_retire_previous(struct ep_nvm *n,enum ep_file f){
  if((unsigned)f>EP_SETTINGS)return -1;

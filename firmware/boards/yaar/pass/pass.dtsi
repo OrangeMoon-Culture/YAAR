@@ -28,6 +28,9 @@
         paper-busy-gpios = <&gpio0 7 GPIO_ACTIVE_HIGH>;
         paper-rst-gpios = <&gpio0 15 GPIO_ACTIVE_LOW>;
         paper-dc-gpios = <&gpio0 17 GPIO_ACTIVE_HIGH>;
+        /* GPIO handoff after SPIM suspend, before the switchable rail drops. */
+        paper-sck-gpios = <&gpio0 13 GPIO_ACTIVE_HIGH>;
+        paper-mosi-gpios = <&gpio0 24 GPIO_ACTIVE_HIGH>;
         paper-cs-gpios = <&gpio0 20 GPIO_ACTIVE_LOW>;
         io-channels = <&adc 0>, <&adc 1>, <&adc 4>;
     };

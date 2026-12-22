@@ -2,6 +2,17 @@
  * as a fault: a disconnected daughter board reads low through R13, not "done".
  */
 #include "panel.h"
+/* Even one output left driven above a switched-off module can feed it through
+ * an input. A failed suspend retains the bus reference for a later retry. */
+int panel_isolate(const struct y_panel_isolation *ops,bool *acquired){
+ if(*acquired){
+  if(ops->suspend())return -1;
+  *acquired=false;
+ }
+ bool failed=false;
+ for(unsigned i=0;i<Y_PANEL_SIGNALS;i++)if(ops->disconnect(i))failed=true;
+ return failed?-1:ops->cut();
+}
 void panel_init(struct y_panel *p,struct y_panel_ops ops,uint32_t now,bool previously_used){
  *p=(struct y_panel){.ops=ops,.refresh=now,.waited=!previously_used};
 }
@@ -12,9 +23,10 @@ bool panel_can_refresh(struct y_panel *p,uint32_t now){
 static void go(struct y_panel *p,enum panel_stage stage,uint32_t now){
  p->stage=stage;p->t=now;
 }
-void panel_stop(struct y_panel *p){
- if(p->stage!=Y_PANEL_OFF)(void)p->ops.power(false);
+int panel_stop(struct y_panel *p){
+ int rc=p->stage==Y_PANEL_OFF?0:p->ops.power(false);
  p->stage=Y_PANEL_OFF;p->image=NULL;
+ return rc;
 }
 int panel_start(struct y_panel *p,uint32_t now,const uint8_t *page){
  if(!page||!panel_can_refresh(p,now))return -1;
@@ -77,7 +89,7 @@ int panel_poll(struct y_panel *p,uint32_t now){
  case Y_SLEEP:
   if(dt<110)return 0;
   p->refresh=now;
-  panel_stop(p);return 1;
+  return panel_stop(p)?-1:1;
  default:goto fail;
  }
  return 0;

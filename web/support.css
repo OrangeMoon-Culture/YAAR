@@ -1724,3 +1724,18 @@ form[data-form='goal'] details p {
   font-size: 14px;
   color: var(--quiet);
 }
+
+.screen-receipt {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+}
+.paper-angles {
+  width: 100%;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.paper-angles .btn {
+  min-width: 0;
+}

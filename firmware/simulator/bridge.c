@@ -3,6 +3,7 @@
  * share the radio/LED engine in volatile memory. Link RSSI is an input, not range.
  */
 #include "link.h"
+#include "screen.h"
 #include "controls.h"
 #include "mock_ring.h"
 #include "lamp_policy.h"
@@ -159,12 +160,10 @@ static void actions(unsigned i){
  if(!i){
   energy_poll();
   if(s->actions&EP_W_LINK){window=true;window_at=s->now;}
-  if(s->actions&EP_W_PAGE){
-   if(control.panel&&(control.cards&(1<<s->page))){
-    control.screen=ep_high_load(s)&&s->battery>=3750?Y_DONE:Y_NEED_POWER;
-    s->actions|=EP_W_SAVE;
-   }else if(!s->connected)s->page^=1;
-  }
+  y_screen_keys(&control);
+  /* A simulated panel has no physical BUSY line. It still observes the same
+   * authorization, revision and 180 s refresh policy as a mounted module. */
+  if(y_screen_begin(&control))y_screen_finish(&control,Y_DONE);
   if((s->actions&EP_W_SAVE)&&!s->connected)y_persist(&control);
  }
  s->actions=0;
@@ -226,8 +225,6 @@ EXPORT(tick) void sim_tick(uint32_t now){
   }
  }
  sample_cc();energy_poll();
- if(control.screen==Y_NEED_POWER&&ep_high_load(&nodes[0])&&nodes[0].battery>=3750)
-  control.screen=Y_DONE;
  (void)y_rotate(&control);
  for(unsigned i=0;i<N;i++){
   unsigned p=ep_profile_id(&nodes[i]);

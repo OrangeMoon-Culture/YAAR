@@ -1,5 +1,6 @@
 #include "board.h"
 #include "panel.h"
+#include "screen.h"
 #include <zephyr/drivers/spi.h>
 #include <zephyr/pm/device_runtime.h>
 #include <string.h>
@@ -8,19 +9,24 @@ static const struct spi_config bus_mode={
  .frequency=2000000,.operation=SPI_OP_MODE_MASTER|SPI_WORD_SET(8)|SPI_TRANSFER_MSB,
 };
 static const struct gpio_dt_spec supply=PIN(paper_en),dc=PIN(paper_dc),rst=PIN(paper_rst),
-                                 cs=PIN(paper_cs),busy=PIN(paper_busy);
+                                 cs=PIN(paper_cs),busy=PIN(paper_busy),
+                                 clk=PIN(paper_sck),mosi=PIN(paper_mosi);
 static struct y_panel panel;
 static bool initialized,acquired;
-static uint8_t selected;
+static bool isolating;
+static uint32_t retry_time;
+static int suspend_spi(void){return pm_device_runtime_put(spi);}
+static int disconnect_pin(unsigned index){
+ static const struct gpio_dt_spec *const pins[]={&clk,&mosi,&cs,&dc,&rst,&busy};
+ BUILD_ASSERT(ARRAY_SIZE(pins)==Y_PANEL_SIGNALS);
+ return gpio_pin_configure_dt(pins[index],GPIO_DISCONNECTED);
+}
+static int disable_rail(void){return gpio_pin_set_dt(&supply,0);}
 static int shutdown_bus(void){
- int rc=0;
- if(acquired){rc=pm_device_runtime_put(spi);acquired=false;}
- (void)gpio_pin_configure_dt(&cs,GPIO_DISCONNECTED);
- (void)gpio_pin_configure_dt(&dc,GPIO_DISCONNECTED);
- (void)gpio_pin_configure_dt(&rst,GPIO_DISCONNECTED);
- (void)gpio_pin_configure_dt(&busy,GPIO_DISCONNECTED);
- /* Pinctrl sleep disconnects both SPI outputs before the rail falls. */
- (void)gpio_pin_set_dt(&supply,0);
+ static const struct y_panel_isolation ops={suspend_spi,disconnect_pin,disable_rail};
+ int rc=panel_isolate(&ops,&acquired);
+ isolating=rc!=0;
+ if(isolating){badge.faults|=YF_PANEL;retry_time=k_uptime_get_32();}
  return rc;
 }
 static int power(bool on){
@@ -59,50 +65,43 @@ static int command(uint8_t opcode,const uint8_t *p,size_t n){
 }
 int paper_init(void){
  if(!device_is_ready(spi)||!gpio_is_ready_dt(&supply)||!gpio_is_ready_dt(&dc)||
+    !gpio_is_ready_dt(&clk)||!gpio_is_ready_dt(&mosi)||
     !gpio_is_ready_dt(&busy)||!gpio_is_ready_dt(&cs)||!gpio_is_ready_dt(&rst)||
     gpio_pin_configure_dt(&supply,GPIO_OUTPUT_INACTIVE))return -ENODEV;
  if(!pm_device_runtime_is_enabled(spi)&&pm_device_runtime_enable(spi))return -EIO;
  if(shutdown_bus())return -EIO;
  const struct y_panel_ops ops={power,reset,read_busy,command,send_data};
- panel_init(&panel,ops,k_uptime_get_32(),badge.cards!=0);
- selected=pass.page;initialized=true;return 0;
+ panel_init(&panel,ops,k_uptime_get_32(),!badge.cooled);
+ initialized=true;return 0;
 }
-bool paper_busy(void){return panel.stage!=Y_PANEL_OFF;}
-void paper_shutdown(void){panel_stop(&panel);}
-static void fail(void){
- badge.screen=Y_PANEL_FAILURE;badge.faults|=YF_PANEL;
+bool paper_busy(void){return panel.stage!=Y_PANEL_OFF||isolating;}
+void paper_shutdown(void){
+ int err=panel_stop(&panel);
+ if(isolating&&shutdown_bus())err=-EIO;
+ y_screen_finish(&badge,err?Y_PANEL_FAILURE:Y_NEED_POWER);
 }
 void paper_poll(void){
  uint32_t now=k_uptime_get_32();
- if(pass.actions&EP_W_PAGE){
-  pass.actions&=~EP_W_PAGE;
-  if(!badge.panel||!(badge.cards&BIT(pass.page))||paper_busy()){
-   pass.page=selected;
-  }else{
-   selected=pass.page;badge.screen=Y_WAITING;
-   if(!pass.connected)pass.actions|=EP_W_SAVE;
-  }
- }
- if(paper_busy()){
-  if(pass.asleep||pass.restricted||pass.battery<3500){
-   paper_shutdown();badge.screen=Y_NEED_POWER;return;
-  }
-  int result=panel_poll(&panel,now);
-  if(result<0)fail();
-  else if(result>0)badge.screen=Y_DONE;
+ y_screen_keys(&badge);
+ if(isolating){
+  /* No next refresh or motor/boost inrush before a clean shutdown. */
+  if(now-retry_time>=500)(void)shutdown_bus();
   return;
  }
- if(!badge.panel||!pass.bound||!(badge.cards&BIT(selected))){
-  badge.screen=Y_NONE;return;
+ if(paper_busy()){
+  if(pass.asleep||pass.restricted||pass.battery<3500){paper_shutdown();return;}
+  int result=panel_poll(&panel,now);
+  if(result)y_screen_finish(&badge,result<0?Y_PANEL_FAILURE:Y_DONE);
+  return;
  }
- if(!initialized){fail();return;}
- if(badge.screen!=Y_PANEL_FAILURE&&now-panel.refresh>=Y_REFRESH_DAILY)badge.screen=Y_WAITING;
- if(badge.screen!=Y_WAITING&&badge.screen!=Y_NEED_POWER)return;
- if(!panel_can_refresh(&panel,now)||badge.job||pass.tone||pass.armed||pass.confirmed||pass.locating)return;
- if(!ep_high_load(&pass)||pass.battery<3750){badge.screen=Y_NEED_POWER;return;}
- const uint8_t *page=ep_load(badge.n,(enum ep_file)selected,EP_PAPER_BYTES);
+ if(!y_screen_due(&badge))return;
+ if(!initialized){
+  if(y_screen_begin(&badge))y_screen_finish(&badge,Y_PANEL_FAILURE);
+  return;
+ }
+ if(!panel_can_refresh(&panel,now))return;
  guard_haptic(false);
  if(!lights_off()){badge.screen=Y_NEED_POWER;return;}
- if(!page||panel_start(&panel,now,page)){fail();return;}
- badge.screen=Y_DRAWING;
+ const uint8_t *page=y_screen_begin(&badge);
+ if(page&&panel_start(&panel,now,page))y_screen_finish(&badge,Y_PANEL_FAILURE);
 }

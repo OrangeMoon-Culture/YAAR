@@ -1,4 +1,5 @@
 #include "link.h"
+#include "screen.h"
 #include "ring.h"
 #include <string.h>
 
@@ -39,11 +40,13 @@ void y_init(struct y_device *d,struct ep *s,struct ep_nvm *n,struct y_port port,
  if(d->ready)memcpy(d->owner,owner,16);
  else d->faults|=YF_KEY;
  d->last_slot=UINT32_MAX;
+ y_screen_boot(d,false);
 }
 int y_restore(struct y_device *d){
  if(!d->ready)return -1;
  const uint8_t *v=ep_load(d->n,EP_SETTINGS,32);
  d->cards=(ep_load(d->n,EP_CARD0,EP_PAPER_BYTES)?1:0)|(ep_load(d->n,EP_CARD1,EP_PAPER_BYTES)?2:0);
+ y_screen_boot(d,v||d->cards);
  if(!v)return 0;
  struct ep_config c;
  if(v[0]!=YAAR_FORMAT||v[1]!=d->model||v[2]>1||v[3]>1||!decode(&c,v+20))return -1;
@@ -51,13 +54,15 @@ int y_restore(struct y_device *d){
  d->s->cfg=d->s->pending=c;
  if(!d->s->bound&&ep_retire_previous(d->n,EP_SETTINGS))return -1;
  if(d->s->bound&&uniform(d->salt,16,0))return -1;
+ y_screen_restore(d);
  return 0;
 }
 int y_persist(struct y_device *d){
  struct ep *s=d->s;
  uint8_t r[32]={YAAR_FORMAT,d->model,s->bound,d->panel};
- memcpy(r+4,d->salt,16);encode(r+20,s->connected?&s->pending:&s->cfg);r[31]=s->page;
- if(ep_save(d->n,EP_SETTINGS,r,32)){d->faults|=YF_STORE;return -1;}
+ memcpy(r+4,d->salt,16);encode(r+20,s->connected?&s->pending:&s->cfg);r[31]=d->view.page;
+ const struct ep_revision *proof=d->panel&&s->bound&&d->view.approved?&d->view.revision:NULL;
+ if(ep_save_settings(d->n,r,proof)){d->faults|=YF_STORE;return -1;}
  return 0;
 }
 int y_rotate(struct y_device *d){
@@ -157,7 +162,8 @@ static int transfer(struct y_device *d,uint8_t op,const uint8_t *p,unsigned n,ui
    if(d->port.finish(d->size,d->crc)){d->faults|=YF_OTA;abort_job(d);return Y_IMAGE;}
    d->job=Y_IDLE;d->reboot=true;
   }else{
-   if(ep_save(d->n,(enum ep_file)d->job_page,d->paper,EP_PAPER_BYTES)){
+   if(y_screen_before_edit(d,d->job_page)||
+      ep_save(d->n,(enum ep_file)d->job_page,d->paper,EP_PAPER_BYTES)){
     abort_job(d);d->faults|=YF_STORE;return Y_IO;
    }
    d->cards|=1u<<d->job_page;
@@ -235,8 +241,10 @@ static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,u
   return Y_OK;
  case Y_RELEASE:{
   if(n!=4||memcmp(p,"DROP",4)||s->count||s->io_fault||d->screen==Y_DRAWING)return Y_CONFLICT;
-  if(ep_forget(d->n,EP_CARD0)||ep_forget(d->n,EP_CARD1))return Y_IO;
-  d->cards=d->panel=d->send_after=0;d->screen=Y_NONE;s->page=0;
+  if(y_screen_before_edit(d,d->view.page)||ep_forget(d->n,EP_CARD0)||ep_forget(d->n,EP_CARD1)){
+   d->faults|=YF_STORE;return Y_IO;
+  }
+  d->cards=d->panel=d->send_after=0;s->page=0;y_screen_clear(d);
   struct ep_config old=s->pending;uint8_t salt[16];memcpy(salt,d->salt,16);
   s->bound=false;wipe(d->salt,16);
   s->pending=(struct ep_config){EP_BEACON,EP_HEART,90,EP_HAPTIC|EP_REDUCE_FLASH,0,0,0,25,0};
@@ -245,23 +253,23 @@ static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,u
   if(ep_retire_previous(d->n,EP_SETTINGS)){d->faults|=YF_STORE;return Y_IO;}
   return Y_OK;
  }
- case Y_SHOW:{
-  if(n!=1||p[0]>1)return Y_ARGUMENT;
-  if(!d->panel||!(d->cards&(1<<p[0]))||d->screen==Y_DRAWING)return Y_STATE;
-  uint8_t prev=s->page;s->page=p[0];
-  if(y_persist(d)){s->page=prev;return Y_IO;}
-  d->screen=Y_WAITING;s->actions|=EP_W_PAGE;return Y_OK;
- }
+ case Y_SCREEN_INFO:
+  if(n)return Y_ARGUMENT;
+  y_screen_info(d,b);*len=Y_SCREEN_INFO_BYTES;return Y_OK;
+ case Y_SHOW:
+  return n==1?y_screen_request(d,p[0]):Y_ARGUMENT;
  case Y_PANEL:{
   if(n!=1||p[0]>1||d->screen==Y_DRAWING)return Y_ARGUMENT;
   uint8_t prev=d->panel;d->panel=p[0];
   if(y_persist(d)){d->panel=prev;return Y_IO;}
-  if(!d->panel)d->screen=Y_NONE;
+  if(!d->panel)y_screen_clear(d);
   return Y_OK;
  }
  case Y_ERASE:
   if(n!=1||p[0]>1||d->screen==Y_DRAWING)return Y_ARGUMENT;
-  if(ep_forget(d->n,(enum ep_file)p[0]))return Y_IO;
+  if(y_screen_before_edit(d,p[0])||ep_forget(d->n,(enum ep_file)p[0])){
+   d->faults|=YF_STORE;return Y_IO;
+  }
   d->cards&=~(1<<p[0]);return Y_OK;
  case Y_PAGE_READ:{
   if(n!=3||p[0]>1)return Y_ARGUMENT;

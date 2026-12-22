@@ -3,6 +3,13 @@
 #include "nvm.h"
 #define Y_REFRESH_MIN 180000u
 #define Y_REFRESH_DAILY 86400000u
+#define Y_PANEL_SIGNALS 6
+struct y_panel_isolation {
+ int (*suspend)(void);
+ int (*disconnect)(unsigned);
+ int (*cut)(void);
+};
+int panel_isolate(const struct y_panel_isolation *,bool *);
 struct y_panel_ops {
  int (*power)(bool);
  int (*reset)(void);
@@ -23,5 +30,5 @@ void panel_init(struct y_panel *,struct y_panel_ops,uint32_t now,bool previously
 bool panel_can_refresh(struct y_panel *,uint32_t now);
 int panel_start(struct y_panel *,uint32_t now,const uint8_t *page);
 int panel_poll(struct y_panel *,uint32_t now);
-void panel_stop(struct y_panel *);
+int panel_stop(struct y_panel *);
 #endif

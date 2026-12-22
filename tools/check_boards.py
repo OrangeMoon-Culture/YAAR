@@ -28,6 +28,8 @@ GPIO = {
     "motor": ("HAPTIC", 0),
     "paper-en": ("PAPER_EN", 0),
     "paper-busy": ("EPD_BUSY", 0),
+    "paper-sck": ("EPD_SCK", 0),
+    "paper-mosi": ("EPD_MOSI", 0),
     "paper-cs": ("EPD_CS", 1),
     "paper-dc": ("EPD_DC", 0),
     "paper-rst": ("EPD_RST", 1),
@@ -136,6 +138,10 @@ def board(model, path):
             "y_finish",
             "power_poll",
             "panel_poll",
+            "panel_isolate",
+            "y_screen_begin",
+            "y_screen_finish",
+            "y_screen_info",
             "y_owner_read",
         ):
             check(syms.get_symbol_by_name(symbol), "missing from ELF: " + symbol)
@@ -151,7 +157,7 @@ def board(model, path):
     check("MIN_SECTOR_COUNT=99" in ninja, "boot simulator/real sector count")
     return [
         f"PASS {model} Rev C: {len(GPIO)} GPIO maps+polarities, 4 active/sleep bus pins, 3 ADC channels, RESET + SWD",
-        f"PASS {model}: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. PG interrupt, gauge, calendar and power policy",
+        f"PASS {model}: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. PG interrupt, gauge, calendar, power policy, screen receipts and isolation",
         f"{model}: boot {sizes['boot']}/65536 B, unsigned app {sizes['app']}/401408 B including header space, allocated RAM sections {memory}/262144 B",
     ]
 

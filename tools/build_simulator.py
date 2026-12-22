@@ -25,6 +25,7 @@ files += [
         "nvm.c",
         "controls.c",
         "link.c",
+        "screen.c",
         "energy.c",
         "instruments.c",
     )

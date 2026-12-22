@@ -73,6 +73,43 @@ function fit(ctx, text, x, y, max, size, bold = 700, center = false) {
   }
   ctx.fillText(s, x, y)
 }
+// Rotate packed bits directly. Neither interpolation nor a different threshold
+// should change a single pixel in a round trip through a downloaded bitmap.
+export function rotatePaper(src, turns = 0) {
+  if (!(src instanceof Uint8Array) || src.length !== 5000 || !Number.isInteger(turns))
+    throw new Error('需要完整点阵和整数圈数')
+  const q = ((turns % 4) + 4) % 4
+  if (!q) return src.slice()
+  const out = new Uint8Array(5000)
+  for (let i = 0; i < 40000; i++) {
+    if (!(src[i >> 3] & (128 >> (i & 7)))) continue
+    const x = i % N,
+      y = Math.floor(i / N)
+    const to = q === 1 ? x * N + (199 - y) : q === 2 ? 39999 - i : (199 - x) * N + y
+    out[to >> 3] |= 128 >> (to & 7)
+  }
+  return out
+}
+export function twoWay(src) {
+  const rev = rotatePaper(src, 2)
+  rev.set(src.subarray(0, 2500))
+  return rev
+}
+function bidirectional(ctx, card, page) {
+  ctx.fillRect(0, 0, 200, 21)
+  ctx.fillStyle = '#fff'
+  fit(ctx, card.heading, 7, 11, 157, 14)
+  fit(ctx, page ? 'B' : 'A', 178, 11, 15, 14)
+  ctx.fillStyle = '#000'
+  fit(ctx, card.main, 100, 43, 186, 38, 900, true)
+  const lines = card.lines
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .slice(0, 2)
+  lines.forEach((s, i) => fit(ctx, s, 100, lines.length === 1 ? 79 : 70 + i * 18, 187, 16, 700, true))
+  ctx.fillRect(0, 98, 200, 2)
+}
 export function drawCard(canvas, card, page) {
   const ctx = canvas.getContext('2d', { willReadFrequently: true, alpha: false })
   ctx.fillStyle = '#fff'
@@ -90,43 +127,69 @@ export function drawCard(canvas, card, page) {
       ctx.drawImage(card.image, (N - w * ratio) / 2, (N - h * ratio) / 2, w * ratio, h * ratio)
     }
   } else {
-    ctx.fillRect(0, 0, N, 31)
-    ctx.fillStyle = '#fff'
-    fit(ctx, card.heading, 9, 16, 144, 17)
-    fit(ctx, '0' + (1 + page), 166, 16, 28, 16)
-    ctx.fillStyle = '#000'
-    const lines = card.lines
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean)
-    if (card.type === 'meet') {
-      fit(ctx, card.main, 100, 75, 182, 53, 800, true)
-      ctx.fillRect(10, 108, 180, 2)
-      lines.slice(0, 2).forEach((l, i) => fit(ctx, l, 100, 128 + i * 26, 180, i ? 15 : 21, 700, true))
-    } else if (card.type === 'trade') {
-      fit(ctx, card.main, 10, 61, 180, 30)
-      ctx.fillRect(10, 85, 180, 2)
-      lines.slice(0, 3).forEach((l, i) => fit(ctx, l, 10, 103 + i * 25, 180, 18, 600))
+    if (card.type === 'meet' && card.twoWay) {
+      bidirectional(ctx, card, page)
+      result = twoWay(pack(ctx.getImageData(0, 0, N, N).data, !!card.inverse))
     } else {
-      lines.slice(0, 5).forEach((l, i) => {
-        const y = 48 + i * 27
-        ctx.fillRect(10, y - 6, 13, 13)
-        ctx.fillStyle = '#fff'
-        ctx.fillRect(12, y - 4, 9, 9)
-        ctx.fillStyle = '#000'
-        fit(ctx, l, 31, y, 160, 17, 600)
-      })
+      ctx.fillRect(0, 0, N, 31)
+      ctx.fillStyle = '#fff'
+      fit(ctx, card.heading, 9, 16, 144, 17)
+      fit(ctx, '0' + (1 + page), 166, 16, 28, 16)
+      ctx.fillStyle = '#000'
+      const lines = card.lines
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean)
+      if (card.type === 'meet') {
+        fit(ctx, card.main, 100, 75, 182, 53, 800, true)
+        ctx.fillRect(10, 108, 180, 2)
+        lines.slice(0, 2).forEach((l, i) => fit(ctx, l, 100, 128 + i * 26, 180, i ? 15 : 21, 700, true))
+      } else if (card.type === 'trade') {
+        fit(ctx, card.main, 10, 61, 180, 30)
+        ctx.fillRect(10, 85, 180, 2)
+        lines.slice(0, 3).forEach((l, i) => fit(ctx, l, 10, 103 + i * 25, 180, 18, 600))
+      } else {
+        lines.slice(0, 5).forEach((l, i) => {
+          const y = 48 + i * 27
+          ctx.fillRect(10, y - 6, 13, 13)
+          ctx.fillStyle = '#fff'
+          ctx.fillRect(12, y - 4, 9, 9)
+          ctx.fillStyle = '#000'
+          fit(ctx, l, 31, y, 160, 17, 600)
+        })
+      }
+      ctx.fillRect(9, 175, 182, 2)
+      fit(ctx, 'Y /', 9, 188, 33, 13, 900)
+      fit(ctx, card.foot, 37, 188, 154, 13, 700)
     }
-    ctx.fillRect(9, 175, 182, 2)
-    fit(ctx, 'Y /', 9, 188, 33, 13, 900)
-    fit(ctx, card.foot, 37, 188, 154, 13, 700)
   }
   if (!result)
     result = pack(ctx.getImageData(0, 0, N, N).data, !!card.inverse, card.type === 'image' && !!card.dither)
+  if (card.turn) result = rotatePaper(result, card.turn)
   ctx.putImageData(new ImageData(unpack(result), N, N), 0, 0)
   return result
 }
 
+function displayReceipt(s, demo) {
+  const r = s.display
+  if (!r)
+    return hint('旧版固件没有逐页回执。保存后请主动刷新并核对实物，或先升级到 1.4.0。', 'alert', 'warn')
+  const label = (r.page ? 'B' : 'A') + ' 页' + (r.white ? '全白图' : '画面')
+  const detail =
+    r.stage === 0
+      ? r.restored
+        ? '上次确认过' + label + '。本次开机尚未刷新。'
+        : '没有可用的刷新回执，屏上可能仍有旧图。'
+      : r.stage === 3
+        ? label + (demo ? '模拟刷新已完成。' : '驱动已完成刷新流程。请目视核对实际画面及残影。')
+        : r.stage === 4
+          ? '刷新未确认。请检查电源、接线与模块，核对后重新请求。'
+          : label + ' · ' + screenText[r.stage] + '。'
+  const delay = [1, 5].includes(r.stage) && r.remaining > 0
+  const pending = delay ? '保护间隔还剩约 ' + Math.ceil(r.remaining / 1000) + ' 秒。重读状态可更新。' : ''
+  const buttonHtml = delay && demo ? button('paper-skip', '模拟等到间隔结束', 'clock', 'small') : ''
+  return `<div class="screen-receipt" role="status">${hint(detail + pending, r.stage === 3 ? 'check' : 'paper', r.stage === 4 ? 'warn' : '')}${buttonHtml}</div>`
+}
 export function paper(d) {
   const { cards, page } = d.paper,
     c = cards[page],
@@ -149,10 +212,11 @@ export function paper(d) {
              : '') +
            `<label class="field"><span>正文，最多 ${lines} 行</span><textarea name="lines" rows="${Math.max(lines, 3)}" maxlength="200">${e(c.lines)}</textarea></label>
       <small>超长行会在预览中省略，请在写入前核对。</small>` +
-           field('页脚', 'foot', c.foot, 28)
+           (c.type === 'meet' && c.twoWay ? '' : field('页脚', 'foot', c.foot, 28))
      }
      <label class="upload btn">${icon('upload', 17)}导入图片或 5,000 字节点阵
       <input type="file" id="art-file" accept="image/png,image/jpeg,image/webp,.bin"></label>
+     ${c.type === 'meet' ? toggle('twoWay', '双向集合牌', '上下各排一份，翻转 180° 仍可读。此版省略页脚。', !!c.twoWay) : ''}
      ${toggle('inverse', '反转黑白', '', c.inverse)}
     </form>
     ${hint('屏幕断电后仍显示最后一张。避免写手机号、订单号、个人住址等敏感内容。', 'lock')}
@@ -165,7 +229,8 @@ export function paper(d) {
     <section class="panel stack preview">
      ${tabs({ 0: '卡片 A', 1: '卡片 B' }, String(page), 'paper-page')}
      <button type="button" class="screen-wrap" data-action="paper-zoom" aria-label="放大预览"><canvas id="paper-canvas" width="200" height="200" aria-label="200 像素黑白卡片预览"></canvas></button>
-     <small class="mono" id="paper-size">200 × 200 / 1 BIT / 5,000 B</small>
+     <div class="row paper-angles"><small class="mono" id="paper-size">200 × 200 / ${90 * (c.turn || 0)}°</small>
+      ${button('paper-turn', '顺时针转 90°', 'sync', 'small')}</div>
      <div class="actions equal">
        ${button('png', '保存 PNG', 'download', 'small')}
        ${button('bin', '导出点阵', 'file', 'small')}
@@ -177,7 +242,7 @@ export function paper(d) {
      ${
        s?.bound
          ? `<div class="row"><b>电子纸扩展</b>${button('panel', s.panel ? '停用' : '启用', 'chip', 'small')}</div>
-      ${s.panel ? `<p>${screenText[s.screen]} · 当前选中 ${s.page ? 'B' : 'A'} 页</p>` : ''}
+      ${s.panel ? displayReceipt(s, d.version?.demo) : ''}
       <div class="actions">
        ${s.cards & (1 << page) ? button('read-paper', '回读', 'download', 'small') + (s.panel ? button('show-paper', '刷新显示', 'eye', 'small') : '') + button('erase-paper', '删存档', 'bin', 'small danger') : ''}
        ${s.panel ? button('white-paper', '刷成白屏', 'paper', 'small') : ''}
@@ -192,6 +257,8 @@ export function paperGuide() {
   return `<div class="stack">
     <p>仅适用接在 J3 的 Waveshare 1.54 英寸黑白 V2 扩展板。装好后再启用电子纸，写入只是保存图像，需要另点“刷新显示”。</p>
     <p>真实挂件在两次刷屏之间至少等 180 秒，电池低于 3.75 V 时会延后刷新。读到“已完成”后请再看一眼屏幕。试验台只模拟刷新应答。</p>
+    <p>屏幕方向不符时，每页可单独转 90°。想让领取物料的双方都能读时间，可选双向集合牌。点阵导出、写入和放大预览共用同一幅图。</p>
+    <p>写入同一页会撤销原回执。只有完成刷新且仍为原版本的页面，才会参与定期重刷。白屏还在等待时，删除或覆盖该页会取消这次刷新。</p>
     <p>两页都写好后，断开连接，非组队、非暂停模式双击左键切换显示页。</p>
     ${hint('删除存档不会清除物理屏幕。转交前先刷成白屏，确认确实变白后再删除两页数据。', 'alert', 'warn')}
   </div>`
@@ -200,6 +267,7 @@ export async function importArt(file, c) {
   if (!file || file.size > 6 * 1024 * 1024) throw new Error('请使用 6 MB 内的图片或点阵文件')
   if (file.name.toLowerCase().endsWith('.bin')) {
     if (file.size !== 5000) throw new Error('点阵必须正好为 5,000 字节')
+    c.turn = 0
     c.raw = new Uint8Array(await file.arrayBuffer())
     c.type = 'raw'
     c.inverse = false
@@ -213,6 +281,7 @@ export async function importArt(file, c) {
     throw new Error('请使用小于 1,800 万像素的图片')
   }
   c.image?.close?.()
+  c.turn = 0
   c.image = image
   c.type = 'image'
   c.dither = true

@@ -1,0 +1,3 @@
+PASS legacy settings, boot cooldown, clock wrap, physical keys, low power, no redundant daily writes, replace, abort, failed BUSY
+PASS 1277 revocation/replacement, 16 receipt and 17 page-switch NOR interruptions before every erase page and programmed word
+PASS 1024 single-bit faults in settings/card headers and payload, live card CRC fallback suppressed

@@ -1,6 +1,6 @@
-PASS AK50 Rev C: 18 GPIO maps+polarities, 4 active/sleep bus pins, 3 ADC channels, RESET + SWD
-PASS AK50: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. PG interrupt, gauge, calendar and power policy
-AK50: boot 25700/65536 B, unsigned app 202116/401408 B including header space, allocated RAM sections 108365/262144 B
-PASS EF47 Rev C: 18 GPIO maps+polarities, 4 active/sleep bus pins, 3 ADC channels, RESET + SWD
-PASS EF47: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. PG interrupt, gauge, calendar and power policy
-EF47: boot 25700/65536 B, unsigned app 202132/401408 B including header space, allocated RAM sections 108365/262144 B
+PASS AK50 Rev C: 20 GPIO maps+polarities, 4 active/sleep bus pins, 3 ADC channels, RESET + SWD
+PASS AK50: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. PG interrupt, gauge, calendar, power policy, screen receipts and isolation
+AK50: boot 25700/65536 B, unsigned app 203656/401408 B including header space, allocated RAM sections 108393/262144 B
+PASS EF47 Rev C: 20 GPIO maps+polarities, 4 active/sleep bus pins, 3 ADC channels, RESET + SWD
+PASS EF47: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. PG interrupt, gauge, calendar, power policy, screen receipts and isolation
+EF47: boot 25700/65536 B, unsigned app 203672/401408 B including header space, allocated RAM sections 108393/262144 B

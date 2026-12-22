@@ -9,14 +9,14 @@
 #define YAAR_AGE 1800u
 #ifndef YAAR_MAJOR
 #define YAAR_MAJOR 1
-#define YAAR_MINOR 3
+#define YAAR_MINOR 4
 #define YAAR_PATCH 0
 #endif
 #define YAAR_FORMAT 1
 enum y_op {
  Y_AUTH=1, Y_INFO, Y_CLOCK, Y_BIND, Y_CONFIG, Y_LOCATE, Y_TIMER, Y_CALL,
  Y_READ=16, Y_ACK, Y_RELEASE,
- Y_PAPER=32, Y_PUT, Y_SAVE, Y_SHOW, Y_PANEL, Y_ERASE, Y_PAGE_READ,
+ Y_PAPER=32, Y_PUT, Y_SAVE, Y_SHOW, Y_PANEL, Y_ERASE, Y_PAGE_READ, Y_SCREEN_INFO,
  Y_UPGRADE=48, Y_SEND, Y_APPLY, Y_ABORT,
  Y_TEST=64, Y_HEALTH, Y_GOAL, Y_LAMP_CHECK
 };
@@ -36,7 +36,15 @@ struct y_port {
  int (*finish)(uint32_t,uint32_t);
  void (*cancel)(void);
 };
+struct y_view {
+ struct ep_revision revision;
+ uint8_t page;
+ bool target,approved,restored,white;
+};
 struct y_device {
+ struct y_view view;
+ uint32_t refreshed;
+ bool cooled;
  struct ep *s;
  struct ep_nvm *n;
  struct y_port port;

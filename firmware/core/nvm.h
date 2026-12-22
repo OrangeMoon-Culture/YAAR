@@ -15,6 +15,8 @@ struct ep_nvm {
  int (*write)(void *,uint32_t,const void *,size_t);
  int (*erase)(void *,uint32_t,size_t);
 };
+/* The two fields identify one committed card slot. They are not an optical test. */
+struct ep_revision {uint32_t number,crc;};
 struct ep_log {
  struct ep_nvm nv;
  struct ep *app;
@@ -25,6 +27,9 @@ int ep_mount(struct ep_log *,struct ep_nvm,struct ep *);
 int ep_purge_log(struct ep_log *);
 int ep_save(struct ep_nvm *,enum ep_file,const void *,size_t);
 const uint8_t *ep_load(const struct ep_nvm *,enum ep_file,size_t);
+const uint8_t *ep_card(const struct ep_nvm *,unsigned,struct ep_revision *);
+bool ep_displayed(const struct ep_nvm *,unsigned,struct ep_revision *);
+int ep_save_settings(struct ep_nvm *,const uint8_t[32],const struct ep_revision *);
 int ep_retire_previous(struct ep_nvm *,enum ep_file);
 int ep_forget(struct ep_nvm *,enum ep_file);
 #endif
