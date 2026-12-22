@@ -1,0 +1,4 @@
+PASS cuts before and during initial format and every event word
+PASS full-bank compaction and reboot at 14 vulnerable offsets
+PASS 46 ACK/erase interruptions, old or new generation only
+PASS 1259 paper writes interrupted at word boundaries, CRC fallback, factory page untouched

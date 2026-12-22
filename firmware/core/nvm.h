@@ -1,0 +1,29 @@
+#ifndef YAAR_NVM_H
+#define YAAR_NVM_H
+#include "echo.h"
+/* All offsets relative to storage_partition at 0xD5000. Last page is the
+ * independently provisioned 16-byte secret, never writable through these APIs. */
+#define EP_BANK 65536u
+#define EP_PAPER_ADDR (2*EP_BANK)
+#define EP_PAPER_BYTES 5000
+#define EP_CONFIG_ADDR (EP_PAPER_ADDR+32768u)
+#define EP_STORAGE_SIZE (EP_CONFIG_ADDR+8192u)
+#define EP_ITEM 32u
+struct ep_nvm {
+ const uint8_t *base;
+ void *ctx;
+ int (*write)(void *,uint32_t,const void *,size_t);
+ int (*erase)(void *,uint32_t,size_t);
+};
+struct ep_log {
+ struct ep_nvm nv;
+ struct ep *app;
+ uint32_t start, seq, tail;
+};
+enum ep_file { EP_CARD0, EP_CARD1, EP_SETTINGS };
+int ep_mount(struct ep_log *,struct ep_nvm,struct ep *);
+int ep_purge_log(struct ep_log *);
+int ep_save(struct ep_nvm *,enum ep_file,const void *,size_t);
+const uint8_t *ep_load(const struct ep_nvm *,enum ep_file,size_t);
+int ep_forget(struct ep_nvm *,enum ep_file);
+#endif
