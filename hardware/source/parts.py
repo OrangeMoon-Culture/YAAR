@@ -166,13 +166,14 @@ def design(model):
                    [a,b],('1','2'),rot,note=note)
     def C(num,c,x,y,v,rot=0,pkg='0603',low='GND',note=''):
         cap={
-         ('100n','0603'):('Murata GRM188R71H104KA93D','50V X7R'),
+         ('100n','0603'):('Samsung CL10B104KB8NNNC','50V X7R'),
          ('10n','0603'):('Murata GRM188R71H103KA01D','50V X7R'),
          ('1n','0603'):('Murata GRM1885C1H102JA01D','50V C0G'),
-         ('1u','0603'):('Murata GRM188R71C105KA12D','16V X7R'),
-         ('4u7','0805'):('Murata GRM21BR71C475KA73L','16V X7R'),
-         ('10u','0805'):('Murata GRM21BR71A106KE51L','10V X7R'),
-         ('22u','1206'):('Murata GRM31CR71A226KE15L','10V X7R'),
+         ('1u','0603'):('Samsung CL10B105KA8NNNC','25V X7R'),
+         ('4u7','0805'):('Samsung CL21B475KAFNNNE','25V X7R'),
+         ('10u','0805'):('Samsung CL21B106KOQNNNE','16V X7R'),
+         ('10u','1206'):('Samsung CL31B106KBHNNNE','50V X7R'),
+         ('22u','1206'):('Samsung CL31B226KPHNNNE','10V X7R'),
         }[c,pkg]
         return add('C'+str(num),c+' '+cap[1],cap[0],'C_'+pkg,chip(pkg),x,y,[v,low],('1','2'),rot,note=note)
     def mos(n,x,y,gate,src,drain,rot=0,p=False):
@@ -266,7 +267,7 @@ def design(model):
         ['TS','BAT1','BAT2','CE','EN2','EN1','PGOOD','VSS','CHG','OUT1','OUT2','ILIM','IN','TMR','ITERM','ISET','EP'])
     C(16,'4u7',x+1.6,y-3.8,'VBUS',rot=90,pkg='0805')
     C(17,'22u',x-4,y,'BAT',rot=90,pkg='1206')
-    C(18,'22u',x+4.2,y+.8,'SYS',rot=90,pkg='1206')
+    C(18,'10u',x+4.2,y+.8,'SYS',rot=90,pkg='1206')
     C(19,'100n',x+3.4,y-3.6,'VBUS',rot=90)
     R(18,'4k42',x-1.7,y-3.6,'ISET','GND',rot=90)
     R(19,'68k1',x-.1,y-3.6,'TMR','GND',rot=90)
@@ -276,7 +277,7 @@ def design(model):
     R(23,'47k',x+.3,y+3.6,'PG_N','+3V3',rot=270)
     R(24,'47k',x+2,y+3.6,'CHG_N','+3V3',rot=270)
     ldo(3,7.8,H-20,'+3V3')
-    C(20,'10u',4.6,H-20,'SYS',rot=90,pkg='0805')
+    C(20,'4u7',4.6,H-20,'SYS',rot=90,pkg='0805')
     C(21,'10u',11,H-20,'+3V3',rot=90,pkg='0805')
     land(7,5,H-24,'SYS');land(8,8,H-24,'BAT');land(9,11,H-24,'PG_N')
     group='Thermal'
@@ -328,7 +329,7 @@ def boost(add,R,C,land,M,Y):
     add('L1','1uH','Coilcraft XEL4030-102MEC','XEL4030',((4.3,4.3,3.1),
         [Pad(1,-1.185,0,.98,3.4),Pad(2,1.185,0,.98,3.4)]),x,y+4.1,['SYS','SW'])
     C(26,'22u',x+2.55,y-.65,'VLED',270,'1206')
-    C(27,'22u',x-4.8,y+.55,'SYS',180,'1206')
+    C(27,'10u',x-4.8,y+.55,'SYS',180,'1206')
     C(28,'100n',x+4.45,y,'VLED',270)
     R(39,'100k',x-2.8,y-1.65,'GND','FB')
     R(40,'698k',x-.1,y-2.4,'FB','VLED',note='4.75 V nominal in PWM')

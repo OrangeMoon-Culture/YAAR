@@ -214,7 +214,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "13886a72-a77a-46da-9766-b1b254c0bb29")
+			(uuid "c0905cbf-37c6-4334-a22a-55d50f2dd012")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -315,7 +315,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "4c914122-a667-4a8c-b3f5-92e8855abb8a")
+			(uuid "c6fa72d2-7794-4ffc-b04c-03b153c00dd5")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -409,7 +409,7 @@
 				)
 			)
 		)
-		(property "Value" "1u 16V X7R"
+		(property "Value" "1u 25V X7R"
 			(at 0 1.4 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -425,7 +425,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "bcb2434a-46a5-411f-b5d0-5c931656ed2d")
+			(uuid "b72e19b8-9533-480d-9d00-843dac7b91ad")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -444,7 +444,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM188R71C105KA12D"
+		(property "MPN" "Samsung CL10B105KA8NNNC"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -535,7 +535,7 @@
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "1d1470eb-6ca7-4eda-bce9-c4a23ee618cd")
+			(uuid "32480ef9-bae9-4378-81a1-6fd8ce6c1081")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -645,7 +645,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "ce8ea38d-46df-4055-986c-b78cd549ebef")
+			(uuid "6f909cf7-3f50-470b-919d-781bfe2febfb")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -755,7 +755,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "f3534e61-34d0-4ff2-8250-313179d93a4e")
+			(uuid "db6e406b-4121-434f-a36f-7dbfcb572e3d")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -865,7 +865,7 @@
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "a262be03-e27b-4eca-9b07-79a22b3b10cc")
+			(uuid "27ac2e44-5ea0-416c-9e20-f27148603650")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1004,7 +1004,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "dbb10a6b-3bb4-418f-9efb-71b750c79e03")
+			(uuid "2f1a8b78-cf12-49df-9e5d-ff8ef9b7d16f")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1109,7 +1109,7 @@
 				)
 			)
 		)
-		(property "Value" "1u 16V X7R"
+		(property "Value" "1u 25V X7R"
 			(at 0 1.4 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -1125,7 +1125,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "fb7c94fe-6538-4721-9f8b-89f7490c3b01")
+			(uuid "a5e0bb04-ed60-481f-a60a-07b6a980da82")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1144,7 +1144,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM188R71C105KA12D"
+		(property "MPN" "Samsung CL10B105KA8NNNC"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -1235,7 +1235,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "93dea77f-e3eb-4d8f-9927-cc36df045bb8")
+			(uuid "c08a0ac0-7368-4f67-954e-6274f78c4993")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1345,7 +1345,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "b21c6276-43c3-4223-9170-5488f68b9d07")
+			(uuid "cf512723-590b-4f7c-9e57-23d6314724c2")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1430,7 +1430,7 @@
 				)
 			)
 		)
-		(property "Value" "22u 10V X7R"
+		(property "Value" "10u 50V X7R"
 			(at 0 1.8 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -1446,7 +1446,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "2f537acf-8e4e-4cc0-b0f8-bed39530df92")
+			(uuid "73a2460e-cf6c-4f95-b1c5-d2cfb2d4e070")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1465,7 +1465,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM31CR71A226KE15L"
+		(property "MPN" "Samsung CL31B106KBHNNNE"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -1556,7 +1556,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "302cbc7d-8f62-4177-a39b-87fdce496ad1")
+			(uuid "8737c808-3116-45a5-ad18-537a61d13120")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1567,7 +1567,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "5ef60911-0a2d-4993-9334-3ff398ec7c9b")
+			(uuid "d0c0a375-b4da-4874-b3bb-7487f631f1f2")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1623,7 +1623,7 @@
 				)
 			)
 		)
-		(property "Value" "4u7 16V X7R"
+		(property "Value" "4u7 25V X7R"
 			(at 0 1.625 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -1639,7 +1639,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "0514949d-5b1b-4fbd-8632-307a040ccbc1")
+			(uuid "e08aee1f-d664-4bf9-9aa1-98ee033e34ed")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1658,7 +1658,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM21BR71C475KA73L"
+		(property "MPN" "Samsung CL21B475KAFNNNE"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -1749,7 +1749,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "92224469-ed65-4856-877e-8c8d6e824175")
+			(uuid "536b28b4-bc21-45e6-9bab-b722f128911c")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1768,7 +1768,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM188R71H104KA93D"
+		(property "MPN" "Samsung CL10B104KB8NNNC"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -1859,7 +1859,7 @@
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "51a542a3-dc08-474c-9cd9-31d34d1a5f33")
+			(uuid "2f11ee30-8288-4cdc-8f62-2f92472e64ab")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1878,7 +1878,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM31CR71A226KE15L"
+		(property "MPN" "Samsung CL31B226KPHNNNE"
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
@@ -1969,7 +1969,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "62c6ba67-fdcc-475b-84ad-4c324291ed53")
+			(uuid "c24e430c-e111-48c7-a54a-49e5074aa689")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2063,7 +2063,7 @@
 				)
 			)
 		)
-		(property "Value" "10u 10V X7R"
+		(property "Value" "10u 16V X7R"
 			(at 0 1.625 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -2079,7 +2079,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "4d63d2e9-a0b4-4c8e-8442-fd0635906bcc")
+			(uuid "656007a2-b373-45fe-a184-0482c951a083")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2098,7 +2098,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM21BR71A106KE51L"
+		(property "MPN" "Samsung CL21B106KOQNNNE"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -2189,7 +2189,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "c4d224ca-213b-4103-8e79-dc59f25b80c4")
+			(uuid "a66641a0-dd38-43cc-8f7f-7ceb243b30fa")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2299,7 +2299,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "d6c0e0f8-56cc-4e6d-a10a-47229c46ee74")
+			(uuid "cf0f39c0-bab7-4d25-9187-246a91574010")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2318,7 +2318,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM188R71H104KA93D"
+		(property "MPN" "Samsung CL10B104KB8NNNC"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -2409,7 +2409,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "5003720b-9fa4-460b-91d3-17bcdb67315b")
+			(uuid "677c2a6e-322b-436a-bf08-98ee080838d0")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2557,7 +2557,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "62f3d65c-55e0-4c79-bec4-434a39c1ac67")
+			(uuid "43a892c0-b24d-4f1a-9af2-7beda27baef6")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2705,7 +2705,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "f87c4c59-b92c-4d51-bbfa-f37cfa907a4b")
+			(uuid "47ae1919-73a1-4175-aa7a-3c19e61ceb58")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2716,7 +2716,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "2b118c6d-3a54-45c0-bd99-d09cc712120b")
+			(uuid "c313f3bc-531f-432d-9bde-7a127e6af3dc")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2788,7 +2788,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "a7e850e4-ea3f-4fc9-8055-3d2e4f4e9ba0")
+			(uuid "f72c0406-bf6f-4cdb-96e0-6270dbf30137")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2889,7 +2889,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "2871dabc-c35a-4033-b08e-5c9e7cf675e8")
+			(uuid "906742be-e3bd-4c8a-959e-a89afe125784")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2999,7 +2999,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "9ee067fc-ef32-4b22-ad1a-6052f75fae7f")
+			(uuid "a94290a7-a41c-4d17-974a-f624be227c15")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3109,7 +3109,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "fab9282a-f666-4350-bfd0-2bc60237163e")
+			(uuid "3fb627ea-eac3-4e0f-9c71-ab21c3751202")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3219,7 +3219,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "851bbbc8-cd7b-4965-b266-d6c356e7125a")
+			(uuid "5348e24a-8642-48b3-a8a7-a6540341e6c8")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3320,7 +3320,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "31c017d2-cf4b-420e-9356-aa311b1ce15b")
+			(uuid "3e48112b-93b8-4645-9d0b-e8cfbd00086c")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3430,7 +3430,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "32f6d646-bc41-4327-a606-80b842a85875")
+			(uuid "4b0aadd4-4d67-4bcd-985a-f7b1f0793878")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3540,7 +3540,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "93171ce7-cc8b-45b8-891b-0fd0394391ec")
+			(uuid "3771d737-6a00-40f9-9fed-6c41a2677280")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3650,7 +3650,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "c47a9471-2e32-4370-992d-94490af818d0")
+			(uuid "a3558cb5-b88f-4bb5-9572-dd3475696930")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3760,7 +3760,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "749174ed-d1d8-40b2-950f-60fdd0740bb4")
+			(uuid "970a149a-91ad-412a-ad9d-40511a86049c")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3870,7 +3870,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "b187e546-3589-43dd-a909-407fd65e72be")
+			(uuid "4b826ee4-d531-4c21-b01e-a9312e8803a8")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3971,7 +3971,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "aafece92-eeea-4fac-a7b7-bdee0dcd833a")
+			(uuid "df7c12be-b12f-4193-ae7b-f6108a1fdd81")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -4081,7 +4081,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "4e1507fd-a7d5-4a82-81c3-ba85af210763")
+			(uuid "7a9be9ed-ca46-4a7d-9233-35f0c9872f33")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -4191,7 +4191,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "14d48df3-2e97-4e8b-9c4e-4e17e4d17e2e")
+			(uuid "3083b080-995b-4da1-87ba-2a6e46f79ec5")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -4681,7 +4681,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "b9250331-f856-4010-953b-e9eb0bc1f44c")
+			(uuid "604e2bc4-ae6e-4007-9c9e-aa6b3a4ab35b")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -4791,7 +4791,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "69194eba-4d20-4981-ae5b-b60010353243")
+			(uuid "1caf6cef-cfe4-46e7-af76-f17758f62d01")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -4892,7 +4892,7 @@
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "eb7302eb-641e-4280-998b-0f71ba5d2abe")
+			(uuid "60b67016-c2bb-4aa3-a143-95679ce0f483")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -5002,7 +5002,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "41e562a1-1e58-4326-a9b4-77a3673bfa2f")
+			(uuid "801e1403-2dc1-4c84-8102-9eef706c6ce4")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -5112,7 +5112,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "8d9b0990-e9d7-4d67-8833-c9c9c4095a68")
+			(uuid "58af4b88-6a65-4fe5-bda8-df0f27bb2f1c")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -5323,7 +5323,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "8aa796f9-d4fc-446f-9fd2-b98a82d12048")
+			(uuid "c5c3e2af-9318-41e7-9df7-81e611986416")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -5480,7 +5480,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "d1ab5d92-3f76-4d9b-bc58-89c42a8f20c0")
+			(uuid "07592120-0ea9-453a-b73a-72820c7586a1")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -5590,7 +5590,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "71af24ec-c58c-4044-a23e-461d4532140e")
+			(uuid "0820cf47-e751-40b6-b971-aa1a5d14ef53")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -5691,7 +5691,7 @@
 			(at 0 0 180)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "af20a3c8-b842-495c-9463-eb9d69c9828f")
+			(uuid "7e1f4fb5-3f51-4f6e-aec9-990299c0281b")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -5848,7 +5848,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "eca02417-0818-4f67-a122-f44575b680c7")
+			(uuid "b8fc29da-c3d8-4331-a2e2-ece92bbf1adb")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -5958,7 +5958,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "80148135-ec38-486a-a033-0fb9d4914bde")
+			(uuid "31789bb1-c793-4a7f-a73b-763552cff808")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -6059,7 +6059,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "90108f8d-d1e2-4f81-9dea-20d92d9f4893")
+			(uuid "e987cfd4-a74b-425c-a2e1-78ad500481d1")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -6169,7 +6169,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "05e6f316-388c-4bb1-9f92-03f22edb0cb9")
+			(uuid "37b2b28e-29b4-4345-8ccd-e9d05b7a7c47")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -6290,7 +6290,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "1e0e9437-47ba-4a1e-a180-8542778af039")
+			(uuid "044b9748-5e40-4e3f-b3ad-be9ef6557f4e")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -6309,7 +6309,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM188R71H104KA93D"
+		(property "MPN" "Samsung CL10B104KB8NNNC"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -6400,7 +6400,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "0bcfdce1-6b75-408d-a767-383651e8917a")
+			(uuid "ac19dab8-b9fd-4cca-b84e-3fc3aca6e80f")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -6510,7 +6510,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "34967c0c-7825-4b79-b902-95deb2ff989e")
+			(uuid "3dd6284a-c6f6-4643-8477-6518d6e526aa")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -6620,7 +6620,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "3a096df5-4610-469a-b496-c82b17610bac")
+			(uuid "dfa51bf6-e60a-4617-840d-fcfa836c6570")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -6777,7 +6777,7 @@
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "d5e5c7b3-5686-4be1-ad12-7b2f367c89af")
+			(uuid "8bb0e193-f226-42ac-9625-6055dd2b5508")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -6887,7 +6887,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "832cf243-f1bb-407d-bf37-80c262514694")
+			(uuid "91ca8bd1-d91d-4be7-8d19-118ad118910c")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -6997,7 +6997,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "7a3db9af-98e1-47be-97eb-ec7e3261d234")
+			(uuid "e0665e1d-5476-41bb-8b39-ac902e3275dd")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -7098,7 +7098,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "80227d89-03a6-4733-b666-77ca785b58fc")
+			(uuid "206cce33-0fa6-4aad-a64e-252658f1d1ec")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -7239,7 +7239,7 @@
 				)
 			)
 		)
-		(property "Value" "10u 10V X7R"
+		(property "Value" "10u 16V X7R"
 			(at 0 1.625 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -7255,7 +7255,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "604075db-0aac-4a0a-a449-74a20253a25c")
+			(uuid "d50c6485-6877-4dab-b7fc-0a331376bb68")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -7274,7 +7274,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM21BR71A106KE51L"
+		(property "MPN" "Samsung CL21B106KOQNNNE"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -7365,7 +7365,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "cf84c4a9-ad33-4dfd-b7f8-da0995e3d08c")
+			(uuid "043fde90-2dde-488c-bee3-5c49daf888c2")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -7475,7 +7475,7 @@
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "9f86f0bc-f375-43a1-9be5-32bf0cd50f32")
+			(uuid "8a395e59-cb7c-4026-97d3-ee7401220de6")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -7585,7 +7585,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "c47c6443-569a-4a7a-bb20-2f1d27d2917b")
+			(uuid "9cc6de0f-4031-4738-a03d-f1b69c9a6f94")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -7706,7 +7706,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "69ace340-c3c9-4946-afc2-c46fb615e467")
+			(uuid "193ac297-7cb1-42c7-bb43-d12e388a8cd6")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -7816,7 +7816,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "b4e20d35-1539-4b86-9969-19f7fdd9c8fc")
+			(uuid "f247db55-660a-470d-90e8-1f4f49a4aa3f")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -7937,7 +7937,7 @@
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "7a998543-6768-4c17-879d-8913684ec49d")
+			(uuid "3bf4a480-a873-41cc-bf83-f255d7460957")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -8047,7 +8047,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "6b14bba3-fc0f-454e-9082-df8e21023838")
+			(uuid "aabc615d-a359-425d-a512-5a1adb6ce695")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -8161,7 +8161,7 @@
 				)
 			)
 		)
-		(property "Value" "10u 10V X7R"
+		(property "Value" "10u 16V X7R"
 			(at 0 1.625 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -8177,7 +8177,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "7d78f0f1-fe92-4bbe-92f6-a36973e5de81")
+			(uuid "db324183-67f5-4820-8ba4-365c03ff2cf5")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -8196,7 +8196,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM21BR71A106KE51L"
+		(property "MPN" "Samsung CL21B106KOQNNNE"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -8287,7 +8287,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "1d30dcde-cd50-4a62-b91e-36717c03f1b1")
+			(uuid "caccffc3-29bc-4280-8023-ce87e37427de")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -8833,7 +8833,7 @@
 				)
 			)
 		)
-		(property "Value" "1u 16V X7R"
+		(property "Value" "1u 25V X7R"
 			(at 0 1.4 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -8849,7 +8849,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "d60032ae-5e0d-4a82-9766-888d477c65a6")
+			(uuid "77bf4ff7-92b9-4162-b733-a0f64f5f0955")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -8868,7 +8868,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM188R71C105KA12D"
+		(property "MPN" "Samsung CL10B105KA8NNNC"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -8959,7 +8959,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "c00f6254-ee35-4393-a306-1fec8c3983a8")
+			(uuid "009a3d0b-1285-4e4f-9f19-53cdaccc24a6")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -8970,7 +8970,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "7817a2d0-624e-40c3-9d26-c252d1704bdc")
+			(uuid "2158589c-c3f5-4ef9-8f55-6e7ec8af5c55")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9042,7 +9042,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "db94cb15-7ed0-46e8-bb1c-4a736c851b39")
+			(uuid "2abc07fb-e6be-4233-8bd5-90785f3edd6b")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9152,7 +9152,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "f2d9388b-1654-43d9-bf1c-385c85c287a5")
+			(uuid "fbf02542-d4aa-450c-becd-46bd011eeea2")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9163,7 +9163,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "a565eb3e-ba4c-4776-af45-fac89c0a40da")
+			(uuid "9fb1aec8-f387-44aa-bdc0-34c1f2923c9a")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9235,7 +9235,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "36de30fe-4581-42b2-af36-f485d726f065")
+			(uuid "08fc75dd-4a94-4883-b986-538f634f405c")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9374,7 +9374,7 @@
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "1b93e67a-2319-4d55-b520-c12eda541a10")
+			(uuid "2ee8fad2-34e9-4820-bed8-31f5bc68b0c7")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9484,7 +9484,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "5ca4d253-487e-4903-b722-de0558b8629b")
+			(uuid "9eb32fe7-617a-49b7-a62c-f40e198bcc54")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9753,7 +9753,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "88dee10a-c413-4524-9027-c880fab63d8c")
+			(uuid "a567eac6-e381-4d17-9abc-480554ce76f2")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9863,7 +9863,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "96c8ca0c-0c0d-428d-a76e-3131dc17a223")
+			(uuid "26583f06-90f6-4625-a3a4-a3bf97cccd50")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9984,7 +9984,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "0fa62c44-af97-4082-8caf-536bf5c13b9a")
+			(uuid "a5476c75-18a1-4207-8757-ed5fb293e3c9")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10105,7 +10105,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "593bab8e-e2c9-4b4f-bd82-94cba7cbf105")
+			(uuid "7f9fa247-838b-49dc-829a-caaed8df80d7")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10206,7 +10206,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "39ea969e-26cf-4a93-8b96-cf314e2dd01b")
+			(uuid "cc298754-8fb1-4d32-8892-bc32f1a48bbb")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10316,7 +10316,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "6bf5c5b7-0ca8-469f-92f2-79fe3e19059e")
+			(uuid "59af15a4-ea5d-459c-8258-ae0d78dd2a4c")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10426,7 +10426,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "27d81a35-fdf3-4dd1-bcbc-bf6992e14cf4")
+			(uuid "0af181e5-34b6-4f77-aad3-ce34d01c4923")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10527,7 +10527,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "05f5e972-6fd8-40fd-a008-065b665e79fd")
+			(uuid "32430bd4-b463-4033-b483-650f45ebd320")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10637,7 +10637,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "edad489f-c043-4476-a443-32644d63260f")
+			(uuid "fb976aa4-6847-4f7e-a6dd-238c24815f65")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10747,7 +10747,7 @@
 			(at 0 0 180)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "81e803c3-f394-4c59-bf81-d81fab10cabf")
+			(uuid "95fe8d2d-63c4-4083-9c05-387007b938fa")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10857,7 +10857,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "35dad4db-c4ed-4a3c-88a1-5911501f403b")
+			(uuid "c8d3e00b-b395-4d9c-9f55-9bad452c58ce")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10967,7 +10967,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "108b7c66-629a-483a-b2ae-a8825f55fbff")
+			(uuid "1a6d908e-8637-46c7-810b-fb810fdd3b2e")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10986,7 +10986,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM188R71H104KA93D"
+		(property "MPN" "Samsung CL10B104KB8NNNC"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -11077,7 +11077,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "14e8de65-7ce6-4dfb-b3ce-8705e15920af")
+			(uuid "1190a77f-a2d1-4808-bc02-eeb03cc8626b")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11178,7 +11178,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "d96a6f83-e69a-4e84-8028-6b0427a4efd5")
+			(uuid "b3beb58c-6ec0-45c3-9581-3796a7b56734")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11279,7 +11279,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "b812931f-eb34-465f-af14-fff4d474c449")
+			(uuid "eea7f510-d5a3-49cc-b161-6649144f80e9")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11400,7 +11400,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "cb51b474-e472-4329-b403-cd3976664e04")
+			(uuid "be4a578f-75e1-424c-9f02-0b6cb17eaea7")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11494,7 +11494,7 @@
 				)
 			)
 		)
-		(property "Value" "4u7 16V X7R"
+		(property "Value" "4u7 25V X7R"
 			(at 0 1.625 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -11510,7 +11510,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "3ad48e2c-56b2-4e76-82e0-589a16ee743b")
+			(uuid "6ef76488-814d-446a-af13-7446defec6cb")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11529,7 +11529,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM21BR71C475KA73L"
+		(property "MPN" "Samsung CL21B475KAFNNNE"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -11620,7 +11620,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "0053998a-3bb9-4cc0-af7c-b99d4ca61fe8")
+			(uuid "4d0b0a62-c83b-4a57-adb6-4506ffb8c704")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11730,7 +11730,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "c6062824-e2e6-400e-971c-2e1834a557ec")
+			(uuid "3ee1c64d-902c-49dd-a4fd-ed8502d25be4")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11749,7 +11749,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM31CR71A226KE15L"
+		(property "MPN" "Samsung CL31B226KPHNNNE"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -11824,7 +11824,7 @@
 				)
 			)
 		)
-		(property "Value" "1u 16V X7R"
+		(property "Value" "1u 25V X7R"
 			(at 0 1.4 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -11840,7 +11840,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "a3981608-2ae5-4e7b-b247-58e44cfa7179")
+			(uuid "58dd5b8c-7d42-400b-84df-30add3e41e5e")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11859,7 +11859,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM188R71C105KA12D"
+		(property "MPN" "Samsung CL10B105KA8NNNC"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -11950,7 +11950,7 @@
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "afac153e-6c86-40b3-b576-55f552aa9967")
+			(uuid "413b935e-11b8-43eb-be8c-a034c17b3525")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12060,7 +12060,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "de8a030c-ef12-4da0-aa49-76a0787d07ec")
+			(uuid "ab9b05cb-523d-4463-b594-23898b27b3d8")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12170,7 +12170,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "caae6c81-6748-42c9-9849-a1d2afe0c639")
+			(uuid "2cce7713-3173-4d82-8cba-9789dbe11ba2")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12189,7 +12189,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM188R71H104KA93D"
+		(property "MPN" "Samsung CL10B104KB8NNNC"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -12264,7 +12264,7 @@
 				)
 			)
 		)
-		(property "Value" "4u7 16V X7R"
+		(property "Value" "4u7 25V X7R"
 			(at 0 1.625 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -12280,7 +12280,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "3d50fab6-9848-4442-a3dc-922c2df97482")
+			(uuid "a2f9b651-bc7f-47df-ac85-979f4845ce89")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12299,7 +12299,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM21BR71C475KA73L"
+		(property "MPN" "Samsung CL21B475KAFNNNE"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -12390,7 +12390,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "e901c120-e530-4ac8-89b7-db6120089b19")
+			(uuid "b80fb62f-856c-4a9c-ac4a-b17a8664002d")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12520,7 +12520,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "2b83e5b4-ad87-47e1-acca-27115df63c8d")
+			(uuid "8aacc1bf-f552-4a2c-9ddc-7a4b7d50b9ab")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12614,7 +12614,7 @@
 				)
 			)
 		)
-		(property "Value" "10u 10V X7R"
+		(property "Value" "4u7 25V X7R"
 			(at 0 1.625 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -12630,7 +12630,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "f31f5a97-570f-429c-a98b-9ae3c4d719ee")
+			(uuid "8f974305-8c28-4a15-8e0f-1fc36ad2d010")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12649,7 +12649,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM21BR71A106KE51L"
+		(property "MPN" "Samsung CL21B475KAFNNNE"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -12740,7 +12740,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "d740e5e4-e88d-49d9-a8a3-e0c3bb741e48")
+			(uuid "fc55728c-f442-4e2b-8d22-090c4d003cc4")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12850,7 +12850,7 @@
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "389f1d15-7cee-41fb-9bb2-db04ad4cd6f1")
+			(uuid "daace325-f6bc-4c92-81f3-deb9b2ebfee8")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12869,7 +12869,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM188R71H104KA93D"
+		(property "MPN" "Samsung CL10B104KB8NNNC"
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
@@ -12944,7 +12944,7 @@
 				)
 			)
 		)
-		(property "Value" "1u 16V X7R"
+		(property "Value" "1u 25V X7R"
 			(at 0 1.4 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -12960,7 +12960,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "db0c6bbd-9cbe-4827-afdf-06a9c6456ace")
+			(uuid "c10fd531-0d8c-4c02-aa28-180f4e8dfd99")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12979,7 +12979,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM188R71C105KA12D"
+		(property "MPN" "Samsung CL10B105KA8NNNC"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -13070,7 +13070,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "93f783cd-6183-40ce-b321-76035234093e")
+			(uuid "0cf3b825-70c1-44f8-aa94-87dd2dd81a92")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13155,7 +13155,7 @@
 				)
 			)
 		)
-		(property "Value" "22u 10V X7R"
+		(property "Value" "10u 50V X7R"
 			(at 0 1.8 180)
 			(layer "F.Fab")
 			(hide yes)
@@ -13171,7 +13171,7 @@
 			(at 0 0 180)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "44e8929b-75b7-4b4f-aacf-df0d4f639d74")
+			(uuid "14069762-4839-47fe-a8d4-d6b25c9ced4d")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13190,7 +13190,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM31CR71A226KE15L"
+		(property "MPN" "Samsung CL31B106KBHNNNE"
 			(at 0 0 180)
 			(layer "F.Fab")
 			(hide yes)
@@ -13281,7 +13281,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "c308f1c5-110b-4ed2-9698-609c38c54be4")
+			(uuid "acc8a843-6a8f-4d83-8b5b-7b92241aa051")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13474,7 +13474,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "7e74f5d7-539f-441e-8902-9b8176ff2433")
+			(uuid "0efd9ad2-c082-4239-8f64-52379fb0629c")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13493,7 +13493,7 @@
 				)
 			)
 		)
-		(property "MPN" "Murata GRM188R71H104KA93D"
+		(property "MPN" "Samsung CL10B104KB8NNNC"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -13584,7 +13584,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "d5cf63b1-4275-4f89-b081-3e7ea5b9ab5f")
+			(uuid "d8f80ee9-9ada-4f35-9336-be20402dba91")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13864,7 +13864,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "0a722a7c-4a21-4723-995c-7dbb79647ba6")
+			(uuid "837d4b4b-6cb9-469d-8e90-b1a87a54bd56")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13974,7 +13974,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "d959724b-bd7f-460d-90ba-08587f13198d")
+			(uuid "1842bc2a-b312-415d-b61b-f524105ac6ea")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -14104,7 +14104,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "026b8878-7d5a-444d-a089-efd94ec31166")
+			(uuid "d140b746-5c11-4ace-a88a-2bb2718dea97")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -14216,7 +14216,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "13eb5a02-accc-4b96-9c5d-c46f5cea2987")
+			(uuid "58bf5922-1f07-413f-bc4a-c8ffe87754d7")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -14359,7 +14359,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "279047a1-9660-420f-a27d-c80d5df60d8c")
+			(uuid "caf97520-25c5-4ada-958f-d1e8c78450ba")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -14484,7 +14484,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "e445f46d-260a-4201-8e5d-925d3cd21e69")
+			(uuid "1b417a26-f7d9-4805-b162-1be4ca34b54c")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -14627,7 +14627,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "e8e2a46e-1e5f-4379-908e-684e704fd61f")
+			(uuid "8fd997aa-3a8e-4e73-815a-4bd2c53f6fb9")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -14770,7 +14770,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "fb6b1a84-0e46-485e-9ed3-e4d3e1c117c6")
+			(uuid "71e068bc-f8a4-4205-89a0-6804446bfe36")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -14913,7 +14913,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "899b0ccf-ab20-48f5-82e4-14058dd8ffd7")
+			(uuid "dcf75034-d84e-4727-9600-51ef2be4320e")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15056,7 +15056,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "a3ce6db7-d7ad-4b47-812f-af977485d2b0")
+			(uuid "47e87449-8428-4884-ba35-34adcfcef355")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15181,7 +15181,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "cbf7b2b1-5b8d-4573-9822-4a1a0c6e4d90")
+			(uuid "3ced7390-40a7-42aa-ade9-ace1b0a61c70")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15306,7 +15306,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "e9db85c9-1b0a-431c-9d29-8b551f7539bd")
+			(uuid "947a7723-f4d5-4086-aa13-152b1efa8ada")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15449,7 +15449,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "88112046-a275-4e3e-9fbf-61d9149cbdc8")
+			(uuid "7ecc8679-333d-4d2a-b1db-065de372af2e")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15574,7 +15574,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "f095a882-5775-4df9-83e9-4e6e4f1581aa")
+			(uuid "022ef653-76b2-4082-ad31-a6f9089cf25c")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15717,7 +15717,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "dc6708a6-3d49-45fd-9a3e-a8565eb4a48f")
+			(uuid "cbd73e7d-a74e-403d-88cc-c2cd187222fe")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15860,7 +15860,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "ca43ddfa-52b5-4827-bee4-67c4284ee555")
+			(uuid "48c6acef-57a2-4047-a942-8094c0b6ef87")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16003,7 +16003,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "9632ca14-553c-4b7b-a2f1-b4675d6f76fa")
+			(uuid "9806e4bd-6f51-4f63-924f-89df98dce650")
 			(effects
 				(font
 					(size 1.27 1.27)

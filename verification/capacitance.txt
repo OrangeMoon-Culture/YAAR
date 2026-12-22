@@ -1,0 +1,45 @@
+Typical DC-bias data, initial and temperature tolerance stack, two extra 10% downside margins.
+Direct rail sums exclude switched loads, IC internals and parasitics. No guaranteed minima.
+AK50   uF                nominal     screen low    screen high
+  +3V3          7 pcs       22.300         9.901         28.244
+  BAT           1 pcs       22.000        10.197         28.331
+  EPD_V         1 pcs        4.700         2.499          5.999
+  SYS           6 pcs       30.500        15.966         39.301
+  T_OK          1 pcs        1.000         0.563          1.268
+  VBAT_SENSE    1 pcs        0.100         0.062          0.128
+  VBUS          2 pcs        4.800         2.022          6.127
+  VCAP          1 pcs        1.000         0.604          1.268
+  VLED          2 pcs       22.100         9.059         28.459
+  VMOT          1 pcs       10.000         4.536         12.663
+  C16 VBUS       1.960 ..  5.999   >= 1 uF
+  C17 BAT       10.197 .. 28.331   >= 4.7 uF
+  C18 SYS        5.478 .. 12.954   >= 4.7 uF
+  C20 SYS        2.210 ..  5.999   >= 0.47 uF
+  C21 +3V3       4.294 .. 12.663   >= 0.47 uF
+  C13 SYS        2.210 ..  5.999   >= 0.47 uF
+  C14 VMOT       4.536 .. 12.663   >= 0.47 uF
+  C26 VLED       8.997 .. 28.331   >= 8 uF
+  C27 SYS        5.478 .. 12.954   >= 4.7 uF
+  C23 T_OK       0.563 ..  1.268   >= 0.4 uF
+EF47   uF                nominal     screen low    screen high
+  +3V3          7 pcs       22.300         9.901         28.244
+  BAT           1 pcs       22.000        10.197         28.331
+  EPD_V         1 pcs        4.700         2.499          5.999
+  SYS           6 pcs       30.500        15.966         39.301
+  T_OK          1 pcs        1.000         0.563          1.268
+  VBAT_SENSE    1 pcs        0.100         0.062          0.128
+  VBUS          2 pcs        4.800         2.022          6.127
+  VCAP          1 pcs        1.000         0.604          1.268
+  VLED          2 pcs       22.100         9.059         28.459
+  VMOT          1 pcs       10.000         4.536         12.663
+  C16 VBUS       1.960 ..  5.999   >= 1 uF
+  C17 BAT       10.197 .. 28.331   >= 4.7 uF
+  C18 SYS        5.478 .. 12.954   >= 4.7 uF
+  C20 SYS        2.210 ..  5.999   >= 0.47 uF
+  C21 +3V3       4.294 .. 12.663   >= 0.47 uF
+  C13 SYS        2.210 ..  5.999   >= 0.47 uF
+  C14 VMOT       4.536 .. 12.663   >= 0.47 uF
+  C26 VLED       8.997 .. 28.331   >= 8 uF
+  C27 SYS        5.478 .. 12.954   >= 4.7 uF
+  C23 T_OK       0.563 ..  1.268   >= 0.4 uF
+PASS 46 placements, 20 local lower screens, 8 rail upper screens, matched C budgets.

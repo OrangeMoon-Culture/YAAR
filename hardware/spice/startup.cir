@@ -1,0 +1,38 @@
+YAAR USB-only cold boot screen, battery absent / protection open
+* Equivalent available SYS current after path losses, no battery supplement.
+* Simulated start is the end of input qualification. No proprietary DPM model.
+.param budget=90m target=4.30 reservoir=40u logic=29u motor=13u fault=0 slew=1.15m uvlo=1.35
+Vusb usb 0 DC 0 PWL(0 0 10u {target})
+Bsource usb sys I=min({budget},max(0,V(usb,sys)/.50))
+Csys sys 0 {reservoir}
+Rbase sys 0 1k
+* Two current-conserving series passes with independent reservoirs and
+* slew-limited targets. Raw LDO rate is an assumption, not a part guarantee.
+Vhigh hi 0 1
+Suv hi good sys 0 valid
+.model valid SW(Ron=1 Roff=1e10 Vt={uvlo-.025} Vh=.025)
+Rgood good 0 1k
+Cramp ramp 0 1u
+Bslope 0 ramp I=V(good)*1u/{slew}*min(1,(1-V(ramp))/.01)-(1-V(good))*V(ramp)/10
+Bcore cset 0 V=max(0,min(3.2505*V(ramp),V(sys)-.145))
+Bpass sys core I=min(.300,max(0,V(cset,core)/.14))
+Clogic core 0 {logic}
+Bmotor mset 0 V=max(0,min(2.955*V(ramp),V(sys)-.145))
+Bpm sys mot I=min(.300,max(0,V(mset,mot)/.25))
+Cmot mot 0 {motor}
+Ridle mot 0 100k
+* Processor boot with a 28 mA radio pulse. Current tails off below UVLO.
+Vcpu cpu 0 DC .008 PWL(0 .008 8m .008 8.001m .028 10m .028 10.001m .008)
+Bload core 0 I=V(cpu)*min(1,V(core)/1.6)
+* Negative control only: an erroneous 145 mA auxiliary load for 3 ms.
+Vfault enable 0 DC 0 PULSE(0 {fault} 12m 5u 5u 3m 40m)
+Baux sys 0 I=V(enable)*min(1,V(sys)/1.5)
+.option method=gear reltol=1e-5
+.tran 1u 23m
+.meas tran boot_1 WHEN V(sys)=1 RISE=1
+.meas tran boot_3 WHEN V(core)=3.0 RISE=1
+.meas tran sys_floor MIN V(sys) FROM=7m TO=17m
+.meas tran rail_floor MIN V(core) FROM=7m TO=17m
+.meas tran restored MIN V(core) FROM=22m TO=23m
+.meas tran draw MIN I(Vusb) FROM=10u TO=22m
+.end

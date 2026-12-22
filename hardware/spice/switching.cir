@@ -1,10 +1,10 @@
 YAAR VLED power stage sensitivity only, idealised pulse skipping control
 * NOT a model of the proprietary TPS61023 loop or protection.
 * Begin with the reservoir charged, test repetitive PWM, load step and load dump.
-.param l=1u c=12u vin=3.45 ton=400n
+.param l=1u c=12u ci=5u vin=3.45 ton=400n
 Vbat b 0 {vin}
 Rin b sys 0.12
-C27 sys 0 11u IC={vin}
+C27 sys 0 {ci} IC={vin}
 Vsense sys l1in 0
 Rl l1in mid 12m
 L1 mid sw {l} IC=0
@@ -31,5 +31,7 @@ Iwhite out 0 DC 0 PULSE(0 .165 200u 200n 200n 130u 2m)
 .meas tran low MIN V(out) FROM=15u TO=430u
 .meas tran high MAX V(out) FROM=15u TO=430u
 .meas tran ilmax MAX I(L1) FROM=15u TO=430u
+.meas tran syslow MIN V(sys) FROM=15u TO=430u
+.meas tran syshigh MAX V(sys) FROM=15u TO=430u
 .meas tran steady AVG V(out) FROM=250u TO=329u
 .end
