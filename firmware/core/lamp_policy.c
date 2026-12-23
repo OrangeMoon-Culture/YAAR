@@ -37,13 +37,18 @@ void y_lamp_status(struct y_device *d,const struct y_ring *r,enum y_lamp_result 
 }
 /* Bridge short internal blanks (e.g. the 200 ms heartbeat gap) without
  * cold-starting the converter. End an effect before the long idle sleep. */
-static bool keep_rail(const struct ep *s){
+static enum y_blank keep_rail(const struct ep *s){
  if(!s||!s->bound||s->connected||s->asleep||s->cfg.mode==EP_PAUSED||!s->cfg.brightness)
-  return false;
- if(s->daylight_limit&&!s->daylight_cap)return false;
- if(s->confirmed||s->alert||s->armed||s->targeting)return true;
- if(s->cfg.mode==EP_TEAM)return s->message_visible||s->trend||s->guard_state==2;
- return s->cfg.mode==EP_SYNC&&!(s->cfg.options&EP_QUIET);
+  return Y_BLANK_OFF;
+ if(s->daylight_limit&&!s->daylight_cap)return Y_BLANK_OFF;
+ if(s->confirmed||s->alert||s->armed||s->targeting)return Y_GAP;
+ if(s->cfg.mode==EP_TEAM)return s->message_visible||s->trend||s->guard_state==2?Y_GAP:Y_BLANK_OFF;
+ if(s->cfg.mode!=EP_SYNC||(s->cfg.options&EP_QUIET))return Y_BLANK_OFF;
+ /* The previous lit frame can precede the 200 ms heart gap by one poll.
+  * Reserve up to 100 ms there only. Never bridge a cover or a zero cap. */
+ if(s->cfg.effect==EP_HEART&&!(s->cfg.options&EP_REDUCE_FLASH)&&!s->cue_row&&!s->tone&&
+    !s->locating&&!s->reminding&&s->phase>=250&&s->phase<450)return Y_HEART_GAP;
+ return Y_GAP;
 }
 enum y_lamp_result y_lamp_update(struct y_device *d,struct y_ring *r,const struct ep *s,uint32_t now,const uint8_t *rgb){
  uint8_t mapped[Y_COLOURS];

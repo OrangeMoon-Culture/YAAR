@@ -154,6 +154,15 @@ static void rhythm_pixels(const struct ep *s,struct ep_output *o,unsigned bright
    o->pixel[i][k]=o->pixel[9-i][k]=(uint8_t)(count/5+(order[i]<count%5));
  }
  if(!visible)o->pixel[2][strongest]=o->pixel[7][strongest]=1;
+ /* Retreat to three mirrored pairs at the bottom in cover mode. The two
+  * closest lamps account for most of the white-pouch return. Keep the
+  * original crest for USB budgeting, so other pixels cannot get brighter. */
+ if(s->daylight_limit&&s->daylight_shade){
+  for(unsigned i=0;i<2;i++)for(unsigned k=0;k<3;k++){
+   unsigned v=o->pixel[i][k]*(255u-s->daylight_shade);
+   o->pixel[i][k]=o->pixel[9-i][k]=(uint8_t)((v+127u)/255u);
+  }
+ }
  o->crest=(uint16_t)(2u*maximum);
 }
 void ep_render(const struct ep *s,struct ep_output *o){
@@ -201,7 +210,7 @@ void ep_render(const struct ep *s,struct ep_output *o){
     Current-limited in hardware even if software stops refreshing. */
  unsigned total=0;
  for(int i=0;i<EP_PIXELS;i++)for(int k=0;k<3;k++)total+=o->pixel[i][k];
- unsigned div=total>12*255?total:12*255;
+ unsigned div=total>12*255?total:12*255,rounded=0;
  for(unsigned i=0;i<EP_PIXELS;i++){
   uint8_t *v=o->pixel[i];
   bool contact=(s->confirmed&&t-s->touched_at<5200u)||
@@ -215,5 +224,20 @@ void ep_render(const struct ep *s,struct ep_output *o){
    * round to zero. Never lift an intentionally blank, busy or motor frame. */
   if(brightness&&(marked||(cue&&(i+1==s->cue_row||EP_PIXELS-i==s->cue_row)))&&
      !(v[0]|v[1]|v[2]))v[peak]=1;
+  rounded+=v[0]+v[1]+v[2];
+ }
+ /* Independently rounded RGB values can overshoot 3060 by up to 15.
+  * Correct only that surplus. Shave the strongest outputs together where
+  * possible, never destroy a one-count row, contact or countdown marker. */
+ while(rounded>12u*255u){
+  unsigned high=0;
+  for(unsigned i=0;i<EP_PIXELS;i++)for(unsigned k=0;k<3;k++)
+   if(o->pixel[i][k]>high)high=o->pixel[i][k];
+  for(unsigned i=0;i<EP_PIXELS&&rounded>12u*255u;i++){
+   unsigned p=(i&1)?9-i/2:i/2;
+   for(unsigned k=0;k<3;k++)if(o->pixel[p][k]==high){
+    --o->pixel[p][k];--rounded;break;
+   }
+  }
  }
 }

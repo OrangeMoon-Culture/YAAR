@@ -88,7 +88,7 @@ struct ep {
  uint8_t haptic, relay_pos, touch_count, guard_state, low_count, relay_allowance;
  uint8_t conserve, trend, strong_streak, alert_repeats, peer_ack;
  int8_t filtered;
- uint8_t daylight_cap;
+ uint8_t daylight_cap,daylight_shade; /* transient, decorative upper rows only */
  bool daylight_limit;
  bool bound, connected, pending_solo, valid_time, usb, restricted, low, asleep, io_fault, stationary, edge_lights;
  bool armed, boosting, targeting, confirmed, echoed, fast_reply, reminding, alert, tone, locating;

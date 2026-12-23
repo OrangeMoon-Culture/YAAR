@@ -14,7 +14,13 @@ pkg = importlib.util.find_spec("ziglang")
 zig = [sys.executable, "-m", "ziglang"] if pkg else [shutil.which("zig") or "zig"]
 web = ROOT / "web"
 sim = Path("firmware/simulator")
-files = [sim / "memory.c", sim / "bridge.c", sim / "mock_ring.c"]
+files = [
+    sim / "memory.c",
+    sim / "bridge.c",
+    sim / "mock_ring.c",
+    sim / "lightbox.c",
+    sim / "pouch.c",
+]
 files += [
     Path("firmware/core") / name
     for name in (

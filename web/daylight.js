@@ -10,7 +10,7 @@ const stops = [
 const notes = [
   '只用设备设置中的亮度，仍受电源和保电限制。',
   '暗处自动降亮。常亮时不根据反光调高亮度，要等灯效结束后再测。',
-  '随光调暗。持续遮住感光窗约 2 至 3 秒可熄灭彩灯，重新见光后渐亮。',
+  '持续暗下来可熄彩灯。1.13 起，同频灯效会收起上两排，重见强光后可短暂熄灯复测。',
 ]
 export function description(v) {
   if (!v) return '仅适用于 E1'
@@ -119,6 +119,7 @@ export async function studio(status, simulated, wasm = null) {
     </select></div>
     <small data-sun-help></small>
     ${linked ? `<div class="sun-actions">${button('sun-apply', '保存到挂件', 'check', 'orange wide')}</div>` : ''}
+    ${button('tide-demo', '落潮 · 查看十灯回光对照', 'light', 'wide', 'data-sun-back="1" data-model="' + model + '"')}
     <details><summary>怎样看读数和排查故障</summary>
       <p>从电子纸面看，感光窗在左侧上方，位于前两颗侧灯之间。移开衣领或胶带后重新读取。显示的是传感器收到的近似照度，不能当照度计使用。</p>
       <p>不存光照历史。遮光也可能来自黑暗环境。熄灯仅影响彩灯，振动、状态灯、充电指示及诊断试灯仍由各自设置控制。调光失效时可切回手动。</p>
@@ -154,6 +155,7 @@ export async function studio(status, simulated, wasm = null) {
   }
 
   function paint(root) {
+    $('#sun-issue', root).value = String(issue)
     const line = row.frames
       .map((f, i) => (i ? 'L' : 'M') + i * 1.5 + ' ' + (106 - (100 * f.codes) / max).toFixed(2))
       .join('')

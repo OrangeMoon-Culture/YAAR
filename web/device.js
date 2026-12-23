@@ -145,6 +145,25 @@ export class Bench {
   rail(fault = 0, i = 0) {
     if (!this.x.rail(i, fault)) throw new Error('请先断开模拟挂件，并检查故障类型')
   }
+  pouch(profile, mlx, gain = 100, pct = 100, floor = 0) {
+    const args = [profile, mlx, gain, pct, floor]
+    if (!args.every((v) => Number.isInteger(v) && v >= 0 && v <= 150000000) || !this.x.pouch(...args))
+      throw Error('请检查试装版本、回光强度和采样时间，或重新打开试光台')
+  }
+  lightbox() {
+    const p = this.x.view_pouch()
+    if (!p) return null
+    const buf = new DataView(this.x.memory.buffer, p, 16)
+    return {
+      reflection: buf.getUint32(0, true),
+      exposure: buf.getUint32(4, true),
+      input: buf.getUint32(8, true),
+      shade: buf.getUint8(12),
+      transition: buf.getUint8(13),
+      phase: buf.getUint8(14),
+      seq: buf.getUint8(15),
+    }
+  }
   ambient(lux, fault = 0, leak = 0) {
     if (
       !Number.isFinite(lux) ||

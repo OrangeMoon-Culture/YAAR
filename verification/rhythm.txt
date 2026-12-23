@@ -5,4 +5,4 @@ PASS first encounter can borrow timing once while joining, without changing lead
 PASS tie breaking with identical low 16 bits and full-key draw
 PASS 4000 ms acquisition, cooldown through button changes, pause, link, supply and reserve policy
 PASS 1632000 PWM frames, 32640 scenarios, C2/D2, all brightness/colour codes, both supplies, symmetric and bounded
-PASS 1920 rail trials, 765312 polls, 1920 cold starts, 5..50 ms cadence, bounded bright onsets and immediate pause
+PASS 3840 rail trials, 940608 polls, 3840 cold starts, 5..100 ms cadence, bounded bright onsets and immediate pause

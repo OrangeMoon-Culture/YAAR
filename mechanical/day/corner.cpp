@@ -204,8 +204,9 @@ struct Cloth {
     double guard, wall, floor, w;
     std::array<double, 5> rows;
     std::array<double, B> e{};
+    std::array<std::array<double, B>, 14> by_source{};
     double lost = 0, ends = 0;
-    void bounce(V start, V d, double v, Scramble &g) {
+    void bounce(V start, V d, double v, Scramble &g, int id) {
         V p = start;
         int j = 0;
         for (; j < B; j++) {
@@ -228,7 +229,9 @@ struct Cloth {
                     break;
             }
             p = q;
-            e[j] += v * atEye(p, left);
+            double gain = v * atEye(p, left);
+            e[j] += gain;
+            by_source[id][j] += gain;
             d = g.diffuse(left);
         }
         if (j == B)
@@ -236,20 +239,63 @@ struct Cloth {
         else
             lost += v;
     }
-    void estimate(const Exit &e0, int count, uint64_t seed) {
+    // Reference indicators: all driven at nominal 2 mA for comparison.
+    // Average through an axisymmetric 2.40-mm bore then a parallel 0.75-mm PC plate.
+    // The volume below the shifted acrylic is approximated as clear to the guard.
+    void indicators(int count, uint64_t seed) {
+        const double y = rows[4] + 7;
+        const double k = std::log(.5) / std::log(std::cos(50 * pi / 180));
+        const double c0 = 2.65 / std::hypot(2.65, 1.20);
+        const double cone = 1 - std::pow(c0, 1 + k);
+        const double intensity[] = {.045, .065, .180, .020};
+        const double x[] = {9.50 - w, 13. - w, -13., -9.50};
+        Scramble g{seed + 217};
+        double f = .5;
+        for (int i = 0; i < count; i++) {
+            // Integrate only the cone visible from an on-axis emission point.
+            double c = std::pow(1 - (i + .5) * cone / count, 1 / (k + 1));
+            double r = std::sqrt(1 - c * c);
+            V d{r * std::cos(2 * pi * f), r * std::sin(2 * pi * f), -c};
+            f += .6180339887498948482;
+            if (f >= 1)
+                f -= 1;
+            auto slab = spec(1, nPC, c);
+            double h = (-1.85 - guard - .75) / c + .75 / (nPC * slab.c);
+            double weight = cone * 2 * pi / (1 + k) * (1 - slab.R) * (1 - slab.R);
+            verify(c >= c0 && h > 0);
+            for (int a = 0; a < 4; a++) {
+                V p{x[a] + h * d.x, y + h * d.y, guard};
+                verify(p.x < top);
+                bounce(p, d, weight * intensity[a], g, 10 + a);
+            }
+        }
+    }
+    void estimate(const Exit &e0, int count, uint64_t seed, bool separate) {
         Scramble random{seed};
         for (auto &s : e0.rays) {
-            for (double y : rows)
+            for (int i = 0; i < 5; i++)
                 for (int side : {1, -1}) {
-                    V start{side == 1 ? s.p.x : -w - s.p.x, y + s.p.y, guard};
+                    V start{side == 1 ? s.p.x : -w - s.p.x, rows[i] + s.p.y, guard};
                     V d{s.d.x * side, s.d.y, s.d.z};
-                    bounce(start, d, s.weight, random);
+                    bounce(start, d, s.weight, random, side == 1 ? 4 - i : 5 + i);
                 }
         }
         verify(std::abs(ends + lost - e0.front * 10) < count * 1e-5);
         for (double a : e)
             std::cout << a * e0.lumens / count << " ";
         std::cout << ends / count << " ";
+        if (separate) {
+            for (int k = 0; k < B; k++) {
+                double sum = 0;
+                for (unsigned i = 0; i < 10; i++)
+                    sum += by_source[i][k];
+                verify(std::abs(sum - e[k]) < 1e-8 * (sum + 1));
+            }
+            indicators(count, seed);
+            for (int i = 0; i < 14; i++)
+                for (double q : by_source[i])
+                    std::cout << q * (i < 10 ? e0.lumens : 1.) / count << " ";
+        }
     }
 };
 void tests() {
@@ -272,7 +318,9 @@ void tests() {
     verify(std::abs(avg / 65536 - 2. / 3.) < .004);
 }
 } // namespace
-int main() {
+int main(int argc, char **argv) {
+    bool split = argc == 2 && std::string(argv[1]) == "--by-source";
+    verify(argc == 1 || split);
     tests();
     int count, number;
     std::cout << std::setprecision(12);
@@ -301,7 +349,7 @@ int main() {
             c.guard = e.guard;
             c.floor = e.guard - above;
             c.wall = top + gap;
-            c.estimate(e, count, seed);
+            c.estimate(e, count, seed, split);
             std::cout << "\n";
         }
     }

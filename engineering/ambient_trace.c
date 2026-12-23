@@ -66,7 +66,12 @@ static void run(unsigned model, unsigned scene, unsigned mode, unsigned br, unsi
             saturated += w->saturated;
             unstable += w->unstable;
         }
+        unsigned prev_starts = m.starts;
         lamp_poll(&m, &d);
+        if (scene == STEADY && mode == Y_COVER && prev_starts != m.starts) {
+            assert(m.starts <= 2 && phase == (m.starts == 1 ? 0u : 3u));
+            assert(!w->folded && w->cap && !w->dirty && !w->unstable && !w->saturated);
+        }
         unsigned sum = 0;
         for (unsigned i = 0; i < 30; i++)
             sum += m.regs[0x14 + i];

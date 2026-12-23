@@ -353,6 +353,7 @@ export function lab(d) {
         </div>
       </div>
       ${button('sun-demo','逐光 · 模拟从展台到暗厅','light','wide')}
+      ${button('tide-demo','落潮 · 十灯回光对照','light','wide')}
       ${tuning ? choices + rhythmPanel(l) : ''}
       <div class="sim-nodes">${codes.map((_, i) => nodeCard(l, i)).join('')}</div>
       ${

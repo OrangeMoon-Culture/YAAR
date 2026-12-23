@@ -3,5 +3,9 @@ PASS 17 window levels from 0 to 60000 simulated lx, gain boundary, fade, all-lit
 PASS cover duration, transient shadow, reopening hysteresis, startup in dark, photo lock, haptic and indicator isolation
 PASS 21 single I2C cuts, NACK, frozen and saturated output, wrong ID, config and PSM, lit unplug, retry and recovery
 PASS 266 timing scenarios including 32-bit wrap, delayed transfers, first conversion wait, stall, OTA and low battery
+PASS four monotone retreats, two clean pairs, 32 I2C interruptions, stale, repeated contamination, cue, battery and stuck-high PG
+PASS single glint, fixed self-return, re-arm, battery and USB thresholds
+PASS one prompt check for mixed doorway exposures, repeat mismatch, dim samples, frozen ADC and saturation clamped
 PASS 8394 byte-level interrupted settings writes, old-or-new mode, no repeated writes, receipt, hand lock, agenda and corrupt-mode rejection
-PASS 142365 combined driver, render, status and lamp checks
+PASS 201585 combined driver, render, status and lamp checks
+PASS 640000 near-limit radar frames, 212992 foreground views, 612000 cover frames with unchanged other rows, symmetry and USB ceiling

@@ -1,0 +1,43 @@
+PASS 82224 reported laps (+1152 paired historical runs for manual/adaptive equivalence).
+Release 1.12 comparator git 9f984e9231377879e0e3bbc3e225d08a47939bca, rebuilt from source with this harness.
+Timing starts near UINT32_MAX. Open 740 lx, then a designated stimulus, then open 740 lx.
+External stimuli at the photodiode; reference photometry, 29 kHz PWM and exposure are models.
+No I2C duration, ADC tolerances, garbling, calibration, internal scatter, RF traffic or hardware.
+Counts and maxima are over sampled cases. No probabilities, guarantees or battery-life estimates.
+
+Grid: 424 optical rows x 8 colours x 3 effects. Readings and timing are controller outputs.
+  100 mlx: 10176/10176 folded (latest 3398 ms); 10176 recovered 255 by 3727 ms. Max at cap 12: 140 mlx.
+  550 mlx: 10176/10176 folded (latest 3398 ms); 10176 recovered 255 by 3727 ms. Max at cap 12: 141 mlx.
+ 2000 mlx: 0/10176 folded (latest -1 ms); 10176 recovered 255 by 3018 ms. Max at cap 12: 141 mlx.
+
+Peaks: four boards/fronts x eight colours x three effects x shifts 0/93/375 ms.
+Gain scales the ten edge emitters only. Counterfactual masks in 1.12 affect optical feedback only.
+Mask 0 original, 1 blank top two rows at <=36, 2 quarter there. The new code always uses mask 0.
+mlx gain% | 1.12 folds: 0  1  2 | 1.13 folds | back to full old/new | cap 12 peak mlx old/new
+ 100  100 | 288 288 288 | 288 | 288/288 |  169/ 22
+ 100  300 | 288 288 288 | 288 | 288/288 |  509/ 55
+ 100  650 | 243 288 288 | 288 | 243/288 | 1101/120
+ 550  100 | 288 288 288 | 288 | 288/288 |  171/ 22
+ 550  300 | 264 288 288 | 288 | 264/288 |  509/ 55
+ 550  650 |  84 288 288 | 288 |  84/288 | 1101/123
+2000  100 |   0   0   0 |   0 |   0/288 |  171/ 22
+2000  300 |   0   0   0 |   0 |   0/288 |  509/ 58
+2000  650 |   0   0   0 |   0 |   0/288 |  875/123
+
+PASS 1152 paired manual and adaptive results identical, including frame counts and power-on time.
+Doorway: mixed-pair descent retry disabled / enabled. Extra mid-scene starts in 1512 laps per row.
+   8000 mlx: 552/6.
+  30000 mlx: 552/0.
+ 120000 mlx: 480/0.
+ 230000 mlx: 452/0.
+The remaining 8 lx restarts occur with 6.5x return. A second invalid pair still clamps immediately.
+65 s dwell, 1/6.5/16x, 2160 runs: no more than three starts including the initial start.
+Brightness 1..255 (8 choices), reduced motion toggle, 19/40/65 ms ticks, 70/130% integration.
+  100 mlx: max starts 4 -> 2, shortest off 65 -> 8105 ms. 2304 laps each.
+ 2000 mlx: max starts 4 -> 2, shortest off 65 -> 411 ms. 2304 laps each.
+
+LIMIT: 0.1 lx + fixed 0.9 lx while emitting: zero folds. At fixed 12 lx some pulses allow a clean dip.
+  100 mlx, extra mlx=folds out of 288: 0=288 100=288 350=288 600=288 850=288 900=0 1000=0 12000=32
+  550 mlx, extra mlx=folds out of 288: 0=288 100=288 350=288 600=0 850=0 900=0 1000=0 12000=32
+Timing -1 means no event. 'Full' is cap 255, distinct from instant brightness in a fading pattern.
+feedback.csv groups raw records by shared parameters. feedback-samples.csv keeps a witness for each maximum.

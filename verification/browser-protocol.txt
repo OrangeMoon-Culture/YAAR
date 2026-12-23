@@ -1,5 +1,5 @@
-Node v24.11.1 / WASM 8cacca2bbd1ed4ea641fd275deb5c904f420f8b9a3fcbb511f29baf693dc9985
-Firmware 1.12.0
+Node v24.11.1 / WASM a2e6d0d94e05eade56a5aec27ff0998d380a2a1914d538b16f89e2b6cf4562cf
+Firmware 1.13.0
 ok 1 - charged BAT reading must cover unplugging bias before every high-load start
 ok 2 - wire primitives and ownership QR match the factory encoding
 ok 3 - AK50 · handshake, applied on close, durable configuration, 20-byte transport
@@ -80,7 +80,9 @@ ok 77 - six board profiles, signed tags, status holes and both printable faces m
 ok 78 - daylight reports distinguish window light, clipped output, self-light and stale readings
 ok 79 - E1 automatic light at ATT MTU 23, preview isolation, mode restore, optional absence on earlier boards
 ok 80 - 18-second studio, six-model isolation, reflected light, disconnection, stale data and saturation
-# tests 80
-# pass 80
+ok 81 - FE1 optical bench bounds, isolation and reset
+ok 82 - FE1 paired optics: 288 native reference traces and 276768 browser frames
+# tests 82
+# pass 82
 # fail 0
 # skipped 0

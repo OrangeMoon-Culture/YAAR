@@ -6,11 +6,15 @@ PASS 240 solid cover cases through 850 mlx of additional leakage folded and reop
   Light after bag entry 1535..2073 ms.
 EXPECTED LIMIT: 160 cases at 900 / 1000 / 2000 / 12000 mlx failed to fold, lit for all 15 s.
   0.1 lx external stimulus. Target <=0.35 lx incremental at the window needs prototype verification.
+All 400 solid cover laps: one initial start, one after re-entry into 740 lx, each from a clean pair.
+  One extra fill from 0 V: stored 265.7 uJ nominal / 372.9 uJ high-C high-V case.
+  At assumed 55% transfer, high case 677.9 uJ (~3.05 uA averaged over a minute at 3.7 V).
+  Excludes startup losses, residual charge and converter dynamics. Separate from lamp estimate below.
 Samples are taken at the simulated end of integration, thus no exact phase or flicker guarantee.
 Nominal pack-side estimates in mA, solid cyan at user code 142, no leakage, median over phase offsets.
   manual: lamp 19.5895, window 0.0006 / 0.0010. Sensor on 3V3 alone 0.50 uA.
   adaptive: lamp 10.8080, window 0.0583 / 0.1566. Sensor on 3V3 alone 18.18 uA.
-  cover: lamp 11.1243, window 0.0564 / 0.1517. Sensor on 3V3 alone 17.51 uA.
+  cover: lamp 11.0089, window 0.0564 / 0.1517. Sensor on 3V3 alone 17.51 uA.
 Adaptive has no clean exposure after the last dark-room dim in a solid effect, so it stays dim.
-Cover has a clean interval and returns to full selected output after the bag opens.
+Cover returns to the selected ceiling after a fold or a deliberate clean interval in a sustained rise.
 No whole-device runtime prediction. Compare each variant to a controlled physical lap.

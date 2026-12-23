@@ -17,18 +17,18 @@ $py = (Resolve-Path .work/venv/Scripts/python.exe).Path
 ```
 
 - `-Dev` 首次为选中的型号各生成一枚 P-256 开发签名私钥，保存在受忽略的 `.work/signing-dev`。后续升级必须保留原私钥。`-Keys` 可改用 ASCII 路径下由维护者保管的 `AK50-revC.pem`、`EF47-revC.pem`、`AK50D-revD.pem`、`EF47D-revD.pem`、`AK50E-revE.pem` 与 `EF47E-revE.pem`。正式签名体系还需受控生成、备份、授权和泄露恢复流程。请勿公开私钥、设备归属码和含密钥的烧录文件。
-- 在相同的工具链和密钥下可加 `-Incremental`。默认 `-Board All`，可选 `C2`、`D2`、`E1` 或单独指定 `AK50`、`EF47`、`AK50D`、`EF47D`、`AK50E`、`EF47E`。为兼容旧调用，`Both` 仍只编译两款 C2。`-FirmwareVersion 1.12.0` 同时控制状态版本、应用版本与 MCUboot 版本。升级必须比设备当前版本新。默认版本来自 [release.txt](release.txt)，对外提供的版本号对应唯一源码修订。
+- 在相同的工具链和密钥下可加 `-Incremental`。默认 `-Board All`，可选 `C2`、`D2`、`E1` 或单独指定 `AK50`、`EF47`、`AK50D`、`EF47D`、`AK50E`、`EF47E`。为兼容旧调用，`Both` 仍只编译两款 C2。`-FirmwareVersion 1.13.0` 同时控制状态版本、应用版本与 MCUboot 版本。升级必须比设备当前版本新。默认版本来自 [release.txt](release.txt)，对外提供的版本号对应唯一源码修订。
 - 临时 ASCII 构建目录位置记录在 `.work/stageroot`。Zephyr 依赖为物理副本，依赖更新后使用 `-RefreshDependencies`。其中 `.work/venv`、`.work/tools` 和开发签名目录是指向仓库缓存的联接。清理时先确认联接目标，勿跟随联接删除源目录。
 - Linux 可使用 `python tools/fetch_sdk.py`、GNU Arm Embedded 14.3.rel1 的 arm-none-eabi 工具链目录环境变量 `GNUARMEMB_TOOLCHAIN_PATH`、系统 dtc、同一 Python 环境及 `python tools/build_firmware.py --dev`。未在 Linux 交叉编译整套镜像。Linux 主机 C 测试在 Ubuntu WSL 运行。
 - 已有 west 工程可指向 `ZEPHYR_BASE`，所需模块和目录以清单为准。使用缓存时支持 `--offline`、`--verify-only`。Windows 脚本默认从 `.work/z` 读源码。它不需要写用户全局 Python 或系统 PATH。
 
 ## 分配一块板
 
-每套未配发的包在 `.work/images/1.12.0/板型/`。`factory.hex` 包含 MCUboot、已签名应用和一对 nRESET 配置字，尚无设备归属码。`update.bin` 仅用于升级已配发设备。`public.der` 是引导验签公钥。`manifest.json` 含型号、硬件修订号和文件摘要。受签名保护的 0xA0 自定义字段为 `AK50REVC`、`EF47REVC`、`AK50REVD`、`EF47REVD`、`AK50REVE` 或 `EF47REVE`。Rev D 只允许配 D2，D1 从未配发固件。Rev E 只允许配 E1。六款与 Rev B 的版本互斥。不要跨硬件沿用同一把签名私钥。应从可信渠道获取整套文件。用同目录公钥验签只能保证内部一致性。
+每套未配发的包在 `.work/images/1.13.0/板型/`。`factory.hex` 包含 MCUboot、已签名应用和一对 nRESET 配置字，尚无设备归属码。`update.bin` 仅用于升级已配发设备。`public.der` 是引导验签公钥。`manifest.json` 含型号、硬件修订号和文件摘要。受签名保护的 0xA0 自定义字段为 `AK50REVC`、`EF47REVC`、`AK50REVD`、`EF47REVD`、`AK50REVE` 或 `EF47REVE`。Rev D 只允许配 D2，D1 从未配发固件。Rev E 只允许配 E1。六款与 Rev B 的版本互斥。不要跨硬件沿用同一把签名私钥。应从可信渠道获取整套文件。用同目录公钥验签只能保证内部一致性。
 
 ```powershell
-& $py tools/provision.py .work/images/1.12.0/AK50 --verify
-& $py tools/provision.py .work/images/1.12.0/AK50
+& $py tools/provision.py .work/images/1.13.0/AK50 --verify
+& $py tools/provision.py .work/images/1.13.0/AK50
 ```
 
 **C2、D2 和 E1 的上电复位。** 依据 [Nordic UICR](https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/uicr.html?section=register.PSELRESET-0) 和 [Zephyr nRF UICR](https://docs.zephyrproject.org/latest/build/dts/api/bindings/arm/nordic%2Cnrf-uicr.html)，PSELRESET[0]、[1] 都必须指向 P0.18。工厂 HEX 只在 0x10001200、0x10001204 各放一个 32 位的 0x00000012。禁止改写其他 UICR 配置。片上引导和应用同时要求 gpio-as-nreset。烧录工装要支持 UICR，多地址段不能直接摊平成单一 BIN。给空白模块编程后断电重启，读回这两个字并示波检查 TP5。第一次编程必须使用稳定夹具供电，编程前不能假定管脚复位已经启用。若发现已有其他配置，不得自动擦除。OTA 只更新应用，不能补写 UICR。
@@ -58,6 +58,7 @@ $py = (Resolve-Path .work/venv/Scripts/python.exe).Path
 - [电子纸](app/src/display.c)在 C2 上驱动完整 V2 模块，在 D2、E1 上驱动 GDEY0154D67 裸屏。D2 与 E1 的[振动驱动](core/haptics.c)和[专用总线](app/src/haptic_bus.c)随每次振动断电。时序、朝向、引脚和电气限制见 [D2 说明](../docs/09-D2振动与裸屏.md)。三个版本的逻辑点阵每行从左到右，先高位，1 表示白色。写卡、显示是两次独立操作。首次使用可立即完整刷新，两次刷新至少相隔 180 秒，重启发现设置或卡片也先等待。离线低于 3.75 V 或 1.4.1 起接线低于 3.90 V 暂缓。1.4.0 起[回执](core/screen.c)必须与当前页及其存档版本匹配，才会按日维护。未观察到 BUSY 高低过程不报成功。绘制结束后深睡、挂起 SPI、释放输出并断电。面板断电保持图像。马达和全刷不与灯环同时启动。
 - [升级](core/image.c)先核对地址、头、板型、版本、被信任密钥标识，再发起 MCUboot 测试启动。MCUboot 在启动时执行签名验证。下载和应用时要求纯电池至少 3.75 V，接 USB 至少 3.65 V，且已解除供电限制。启动通过 12 秒观察窗、允许大负载且无关键故障再确认。看门狗在交换期间由 MCUboot 喂入。回滚只覆盖试运行窗口内未确认的固件，不能救回损坏的引导区或不兼容的持久数据迁移。
 
+- [落潮](../docs/20-落潮与回光.md)从 1.13.0 起生效。E1 遮光模式在同频灯效中对称降亮，重见强光时可以短暂熄灯复测。六款都修正了非同频灯效的取整上限与心跳暗拍的升压保持时间。设置和报文沿用 1.12.0。
 - [逐光](../docs/19-逐光与遮光.md)从 1.12.0 起支持。E1 用 [VEML7700-TR 双曝光](core/daylight.c)，设备树声明 U15，项目驱动独占。`CONFIG_VEML7700=n` 阻止 Zephyr 通过设备树再装入一份驱动。C2、D2 不探测 0x10。三种版次统一使用 `firmware/release.txt` 中的版本号。
 - [展会留位](../docs/17-展会留位.md)从 1.11.0 起支持。选用只记主动并切到雷达后，短按左键邀请，左键再按一次或右键短按撤回，长按右键两秒配置。非默认规则在旧版下读成锁定暂停。见[存储故障注入](../verification/journal.txt)和[历史读取测试](../verification/rollback.txt)。
 - [同频灯光](../docs/16-同频灯光.md)从 1.10.0 起在进入动态效果时短暂提高接收占空比，按最新节拍平滑校正。最多转达四次，断开时旧参考会过期。保持 160 ms 最短广播间隔。白灯先算峰值预算，最低亮度在对称灯位间分配通道码。主机回归见[节拍、电流码与启动次数](../verification/rhythm.txt)。
@@ -68,14 +69,11 @@ $py = (Resolve-Path .work/venv/Scripts/python.exe).Path
 
 ## 复核
 
-主机测试需 GCC。Windows 通过 WSL 执行下列步骤。Rev C 自 1.2.0 支持，Rev D 自 1.5.0 支持。Rev E 自 1.12.0 支持。C2、D2 以本机留存的 1.11.0 开发签名包为基线。E1 首次支持，用相同源码和专用开发密钥构建实验编号 0.0.1 作为交换基线。不得发布或向实际设备配发模拟基线。缺少旧包时可在独立测试目录用下方注释命令模拟，不应覆盖留存包。两个版本必须使用相同板型的同一枚签名密钥。
+主机测试需 GCC。Windows 通过 WSL 执行下列步骤。Rev C 自 1.2.0 支持，Rev D 自 1.5.0 支持。Rev E 自 1.12.0 支持。六款都以本机留存的 1.12.0 开发签名包为升级基线。若需重建，在独立检出 [1.12 版本](https://github.com/OrangeMoon-Culture/YAAR/tree/9f984e9)中构建，再把旧包所在目录作为第一个参数传给 `tests/boot.sh`。保留原来的密钥和包。两个版本必须使用相同板型的同一枚签名密钥。
 
 ```powershell
 wsl -d Ubuntu -- bash tests/native.sh
-# ./tools/build_windows.ps1 -Dev -Board C2 -FirmwareVersion 1.11.0
-# ./tools/build_windows.ps1 -Dev -Board D2 -FirmwareVersion 1.11.0
-./tools/build_windows.ps1 -Dev -Board E1 -FirmwareVersion 0.0.1
-./tools/build_windows.ps1 -Dev -FirmwareVersion 1.12.0
+./tools/build_windows.ps1 -Dev -FirmwareVersion 1.13.0
 & $py tools/check_boards.py
 & $py -m unittest tests.test_factory
 wsl -d Ubuntu -- bash tests/boot.sh

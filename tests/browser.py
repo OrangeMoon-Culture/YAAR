@@ -659,7 +659,37 @@ def daylight(v):
     assert not v.l('[data-action="sun-apply"]').count()
     assert v.texts('[data-sun-value]')=="0%"
     v.snapshot("sun-standalone")
+    v.dlg("tide-demo")
+    assert v.texts("[data-tide-stage]") == "暗厅"
+    assert v.texts("[data-tide-count]") == "6 / 10" and "0.016 lx" in v.texts("[data-tide-return]")
+    assert not v.l('[data-action="sun-apply"]').count()
+    assert v.l("[data-tide-led]").count() == 10
+    v.snapshot("tide-room")
+    v.dlg("tide-stop", '[data-n="2"]')
+    assert v.texts("[data-tide-active]") == "0%" and v.texts("[data-tide-count]") == "0 / 10"
+    v.dlg("tide-zoom")
+    assert "10%" in v.texts("[data-tide-scale]")
+    v.snapshot("tide-dip")
+    v.dlg("tide-stop",'[data-n="3"]')
+    assert v.texts("[data-tide-active]")=="100%" and v.texts("[data-tide-base]")!="100%"
+    v.l('[name="tide-time"]').press("Home")
+    assert v.texts("[data-tide-read]")=="待采样"
+    v.l('[name="tide-time"]').press("End")
+    assert v.texts("[data-tide-count]")=="10 / 10"
+    v.dlg("tide-stop",'[data-n="1"]')
+    for name, value in [(0,3),(1,2),(2,2),(3,2)]:
+        v.l(f'[name="tide-{name}"]').select_option(str(value))
+        v.idle()
+    assert "厚卡" in v.texts("[data-tide-name]") and "后熄灯" in v.texts("[data-tide-report]")
+    assert v.texts("[data-tide-count]")=="0 / 10"
+    v.l('[name="tide-1"]').select_option('3')
+    v.idle()
+    assert "没有熄灯" in v.texts("[data-tide-report]") and v.texts("[data-tide-count]")=="6 / 10"
+    v.check_width(320)
+    v.snapshot("tide-leak")
+    v.page.set_viewport_size({"width":1360,"height":925})
     v.close()
+    passed("FE1 two live WASM traces, dark return, failed fold, 320 px layout, keyboard and 10x low-output detail")
     v.tab("desk")
     for label, model in (("逐光五号","AK50E"),("逐光六号","EF47E")):
         v.act("disconnect")
@@ -674,6 +704,16 @@ def daylight(v):
         assert v.texts("[data-sun-mode]")=="手动"
         assert v.texts("[data-sun-value]")=="0%"
         v.dlg("sun-step",'[data-point="340"]')
+        v.l("#sun-issue").select_option("3")
+        v.idle()
+        v.dlg("tide-demo")
+        assert model in v.texts("[data-tide-name]")
+        v.dlg("sun-back")
+        assert v.l("#sun-issue").input_value()=="3" and v.l('[name="sun-time"]').input_value()=="340"
+        assert v.l('[data-action="sun-mode"][data-n="2"]').get_attribute('aria-pressed')=='true'
+        assert v.texts("[data-sun-mode]")=="手动"
+        v.l("#sun-issue").select_option("0")
+        v.idle()
         assert v.texts("[data-sun-value]")=="100%"
         v.dlg("sun-apply")
         assert v.texts("[data-sun-mode]")=="遮光熄灯"

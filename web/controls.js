@@ -246,6 +246,7 @@ export function diagnose(d) {
           : ''
     }
     ${s.daylight ? button('daylight', '逐光 · 感光窗与试光', 'light', 'wide') : ''}
+    ${s.daylight ? button('tide-demo', '落潮 · 十灯回光对照', 'light', 'wide', 'data-model="' + (s.model === 'EF47E' ? 'EF47E' : 'AK50E') + '"') : ''}
     ${s.faults & 16384 ? hint('感光窗异常。请检查侧窗与感光器连接。自动模式会停止彩灯，手动模式仍可使用。', 'alert') : ''}
     ${s.faults & 8192 ? hint('振动已停用。请先检查电池、振动马达和驱动器，排除故障后再重启。', 'alert') : ''}
     <div class="actions">${button('refresh-device', '重新读取', 'sync')}${s.bound && s.health ? button('energy', '留电到散场', 'battery') : ''}</div>

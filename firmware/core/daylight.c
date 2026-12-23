@@ -2,9 +2,11 @@
  * tables 1, 4, 5 and 8. See AN 84323 for tolerance and auto-memorization.
  * No busy waiting, automatic storage or changes to radio, cues or haptics. */
 #include "link.h"
+#include "demand.h"
 #include <string.h>
 
 enum { CONF = 0, PSM = 3, ALS = 4, ID = 7, SLEEP = 1, LOW_GAIN = 0x1000, SHORT = 0x300 };
+enum { RETREAT_MS = 420, REARM_MS = 12000 };
 enum { STANDARD_MS = 150, SHORT_MS = 45, PAIR_LIMIT = 550, ANTI_FLAP = 1350 };
 static uint32_t clock_ms(const struct y_window_io *io) { return io->now(io->bus.ctx); }
 static bool read16(const struct y_window_io *io, uint8_t reg, uint16_t *v) {
@@ -31,6 +33,8 @@ static bool park(const struct y_window_io *io) {
 static void forget(struct y_device *d) {
     struct y_window *w = &d->day;
     w->fresh = false;
+    w->brighter = w->refractory = w->crossing = false;
+    w->observed = w->sinking = d->s->daylight_shade = 0;
     w->next = w->lower = w->streak = 0;
     w->wide = w->detail = w->first = 0;
     w->cap = w->target = d->s->daylight_cap = 0;
@@ -137,24 +141,86 @@ static bool held(struct y_window *w, uint32_t now, bool yes) {
         w->streak++;
     return w->streak >= 3 && now - w->since >= ANTI_FLAP;
 }
-static void decide(struct y_window *w, uint32_t now, bool photo) {
+/* A cover-mode concert effect otherwise stays in a low band indefinitely
+ * after leaving a dim auditorium. Only a sustained rise can
+ * request a break. No deliberate dip over photos, reminders, tests, contacts or cues.
+ * A new cold start must be affordable even before we choose to fade down. */
+static bool decorative(const struct ep *s) {
+    return s->daylight_limit && s->cfg.mode == EP_SYNC && !(s->cfg.options & EP_QUIET) &&
+           !s->connected && !s->locating && !s->armed && !s->confirmed && !s->targeting &&
+           !s->message_visible && !s->reminding && !s->cue_row && !s->peek_band && !s->tone;
+}
+static bool retestable(const struct ep *s) {
+    return decorative(s) && !s->conserve && y_may_start(s, Y_LOAD_RING);
+}
+static bool retreat(struct y_device *d, uint32_t count, uint32_t now) {
+    struct y_window *w = &d->day;
+    bool candidate = w->brighter;
+    w->brighter = false;
+    if (w->mode != Y_COVER || !w->dirty || w->folded || !w->cap || w->cap != w->target ||
+        !retestable(d->s))
+        return false;
+    /* Lock out repeated dips from a constant self-reflection. To re-arm,
+     * first see half the old stimulus, or a new rise to at least 1.5x.
+     * The cool-down is latched across 32-bit time wrap. */
+    if (w->refractory && now - w->asked >= REARM_MS)
+        w->refractory = false;
+    if (count * 2u <= w->observed)
+        w->observed = 0;
+    if (w->refractory || count * 2u < w->observed * 3u || count < 100 ||
+        (w->cap >= 88 && w->cap >= d->s->cfg.brightness) || level(count * 4 / 5, true) <= w->cap)
+        return false;
+    if (!candidate) {
+        w->brighter = true;
+        return false;
+    }
+    w->next = w->lower = w->streak = w->target = 0;
+    w->sinking = w->cap;
+    w->fade = w->asked = now;
+    w->refractory = true;
+    w->observed = count;
+    return true;
+}
+static uint8_t shade(uint8_t cap) {
+    if (cap >= 88)
+        return 0;
+    if (cap <= 12)
+        return 255;
+    unsigned keep = cap <= 36 ? (cap - 12u) * 64 / 24 : 64 + (cap - 36u) * 191 / 52;
+    return (uint8_t)(255 - keep);
+}
+static void decide(struct y_device *d, uint32_t now, bool photo) {
+    struct y_window *w = &d->day;
     uint32_t a = w->wide * 8u;
     uint32_t b = w->detail * (w->wide < 100 ? 1u : 32u);
     uint32_t small = a < b ? a : b, large = a < b ? b : a;
     uint32_t count = w->wide < 100 ? b : small;
     /* Allow a modest ratio error and one coarse LSB. Flickering sources
      * and motion may fail this test too. Neither permits a positive step. */
+    bool qualified = !w->saturated && !w->unstable;
+    w->crossing = false;
     w->saturated = w->wide >= 65000u || w->detail >= 65000u;
     w->unstable = !w->saturated && ((large * 5u > small * 8u + (w->wide < 100 ? 40u : 160u)) ||
                                     (w->wide && w->wide == w->detail));
     if (w->saturated || w->unstable) {
+        w->brighter = false;
         w->next = w->lower = w->streak = 0;
         if (w->target > w->cap)
             w->target = w->cap;
-        if (!photo && w->target > 24)
-            w->target = 24;
+        /* One pair can straddle a doorway. If BOTH exposures still imply a
+         * comfortably lit space, allow a single prompt retry at or below the
+         * lower band (at most 160). No rise or recovery on mismatched data.
+         * Repeated disagreement, a frozen ADC, saturation, dim samples or
+         * other modes use the old ceiling immediately. */
+        w->crossing = qualified && w->unstable && w->dirty && w->mode == Y_COVER &&
+                      w->wide != w->detail && w->cap > 24 && small >= 80 && retestable(d->s);
+        unsigned clamp = w->crossing ? (small >= 1637 ? 160 : small >= 328 ? 88 : 36) : 24;
+        if (!photo && w->target > clamp)
+            w->target = (uint8_t)clamp;
         return;
     }
+    if (retreat(d, count, now))
+        return;
     if (w->mode == Y_COVER) {
         if (w->folded) {
             if (!held(w, now, !w->dirty && count >= 100))
@@ -165,6 +231,7 @@ static void decide(struct y_window *w, uint32_t now, bool photo) {
             w->next = level(count, true);
         } else if (held(w, now, !photo && count <= 14)) {
             w->folded = true;
+            w->observed = 0;
             w->cap = w->target = w->streak = w->lower = w->next = 0;
             return;
         } else if (count <= 14 && !w->cap) {
@@ -173,8 +240,8 @@ static void decide(struct y_window *w, uint32_t now, bool photo) {
         }
     }
     uint8_t low = level(count, false), high = level(count, true);
-    /* No intentional dark sampling frames. A contaminated pair can lower
-     * the target but never authorize a higher ceiling. */
+    /* A contaminated pair can lower the target, never authorize a rise.
+     * Even after an intentional retreat, two clean pairs are mandatory. */
     if (!w->dirty && high > w->target && !photo) {
         if (w->next) {
             w->target = high < w->next ? high : w->next;
@@ -195,7 +262,14 @@ static void decide(struct y_window *w, uint32_t now, bool photo) {
 static void fade(struct y_device *d, uint32_t now) {
     struct y_window *w = &d->day;
     uint32_t elapsed = now - w->fade;
-    if (w->target == w->cap)
+    if (w->sinking) {
+        uint32_t t = now - w->asked;
+        w->fade = now;
+        if (t >= RETREAT_MS)
+            w->cap = w->sinking = 0;
+        else
+            w->cap = (uint8_t)((w->sinking * (RETREAT_MS - t) + RETREAT_MS - 1) / RETREAT_MS);
+    } else if (w->target == w->cap)
         w->fade = now;
     else if (elapsed >= 20) {
         /* Cap catch-up on a delayed loop. The user's own limit is applied
@@ -209,6 +283,7 @@ static void fade(struct y_device *d, uint32_t now) {
             w->cap = w->cap <= w->target + step ? w->target : (uint8_t)(w->cap - step);
     }
     d->s->daylight_cap = w->cap;
+    d->s->daylight_shade = w->mode == Y_COVER && w->cap ? shade(w->cap) : 0;
 }
 void y_window_poll(struct y_device *d, const struct y_window_io *io, bool lit) {
     if (!y_daylight(d->model))
@@ -243,6 +318,22 @@ void y_window_poll(struct y_device *d, const struct y_window_io *io, bool lit) {
         forget(d);
         w->phase = Y_REST;
         w->gap = 0;
+    }
+    if (w->sinking) {
+        /* No exposure straddles the fade. A new foreground action can
+         * interrupt it at the present cap, never above the last authorization. */
+        if (!retestable(d->s)) {
+            w->sinking = 0;
+            w->target = w->cap;
+        }
+        fade(d, now);
+        return;
+    }
+    if (w->crossing && w->phase == Y_REST && w->cap > w->target) {
+        /* Both integrations must see the new ceiling. Sampling during
+         * the downward ramp would measure our own change as another fault. */
+        fade(d, now);
+        return;
     }
     if (w->phase != Y_REST)
         w->contaminated |= lit;
@@ -280,10 +371,10 @@ void y_window_poll(struct y_device *d, const struct y_window_io *io, bool lit) {
                 w->stamp = now;
                 w->seq++;
                 bool photo = d->s->message_visible && d->s->msg.cmd == EP_PHOTO;
-                decide(w, now, photo && w->cap);
+                decide(d, now, photo && w->cap);
                 w->phase = Y_REST;
                 w->fired = now;
-                w->gap = w->next ? 20 : w->folded ? 475 : 375;
+                w->gap = w->sinking ? 0 : (w->next || w->crossing) ? 20 : w->folded ? 475 : 375;
                 d->faults &= (uint16_t)~YF_WINDOW;
             }
         }
@@ -294,6 +385,8 @@ uint32_t y_window_wait(const struct y_device *d, uint32_t now, uint32_t other) {
     const struct y_window *w = &d->day;
     if (!w->running)
         return other;
+    if (w->sinking || (w->crossing && w->phase == Y_REST && w->cap > w->target))
+        return other < 20 ? other : 20;
     uint32_t dt = now - w->fired, wait = dt >= w->gap ? 1 : w->gap - dt;
     if (w->cap != w->target && wait > 20)
         wait = 20;

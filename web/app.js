@@ -31,6 +31,7 @@ import { readPlan, planView } from './energy.js'
 import { paper, blankPaper, drawCard, paperGuide, importArt, pack } from './paper.js'
 import { drawInsert, drawLegend, printModels, printSheet, printEdition } from './insert.js'
 import * as Daylight from './daylight.js'
+import * as Tide from './tide.js'
 import { Lab, lab, paintLab } from './lab.js'
 import { ticket, review, localDate, loadReview } from './review.js'
 
@@ -64,6 +65,7 @@ const makeState = () => ({
 const d = makeState()
 let closeMeeting,
   sunPanel,
+  tidePanel,
   busy = false,
   toastTimer,
   confirmFn,
@@ -111,6 +113,7 @@ function hide() {
   dialog.replaceChildren()
   confirmFn = null
   sunPanel = null
+  tidePanel = null
   importRow = null
 }
 function modal(label, body, large = false) {
@@ -825,6 +828,23 @@ async function act(action, ds) {
       }
       return
     }
+    case 'tide-demo':
+      tidePanel = await Tide.studio(ds.model)
+      modal(
+        '落潮 · 十灯回光对照',
+        (ds.sunBack && sunPanel ? button('sun-back', '返回逐光预览', null, 'small wide') : '') +
+          tidePanel.html
+      )
+      return tidePanel.paint(dialog)
+    case 'sun-back':
+      if (!sunPanel) return hide()
+      tidePanel = null
+      modal('逐光 · 从展台到暗厅', sunPanel.html)
+      return sunPanel.paint(dialog)
+    case 'tide-zoom':
+      return tidePanel.zoom(dialog)
+    case 'tide-stop':
+      return tidePanel.jump(dialog, +ds.n)
     case 'daylight':
     case 'sun-demo': {
       const active = action === 'daylight' ? await session().info() : null
@@ -1413,6 +1433,10 @@ dialog.addEventListener('cancel', (ev) => {
 })
 document.addEventListener('change', (ev) => {
   const el = ev.target
+  if (el.hasAttribute('data-tide-field') && tidePanel) {
+    if (busy) return tidePanel.controls(dialog)
+    return run(() => tidePanel.update(dialog, +el.dataset.tideField, +el.value))
+  }
   if (el.id === 'sun-issue') {
     if (busy) {
       el.value = String(sunPanel.issue)
@@ -1426,6 +1450,7 @@ document.addEventListener('change', (ev) => {
 })
 document.addEventListener('input', (ev) => {
   const el = ev.target
+  if (el.name === 'tide-time' && tidePanel) return tidePanel.seek(dialog, +el.value)
   if (el.name === 'sun-time') return sunPanel.seek(dialog, +el.value)
   if (el.closest('.reserve-demo')) return Collection.move(el.closest('.reserve-demo'), 'crowd-reset')
   if (el.name === 'reserve-rule') {

@@ -1,0 +1,32 @@
+E1 passive rails only. Driven EN, shared ground, no active IC model, LEDs, board leakage or oscilloscope calibration.
+PASS AK50E and EF47E: pins, part values, U9 boost, U4 sink, feedback, EN, PG and test points.
+PASS 288 ngspice discharges x 7 times checked against RC and 50 mV knee. 100 pF feed-forward in SPICE only.
+Off-current sensitivities 0 / 3.5 / 25 / 100 uA. 3.5 uA from TPS61252 sheet as a scenario.
+Scope 0 means absent. 1 / 10 megohm DC loading. Ideal C held fixed through each transient.
+Initial voltages take component tolerances, line/load and 20 nA FB sensitivity. Signs per row.
+   65 ms   0.0 uA: 4.662..5.107 V (99.3..99.8% of starting V).
+   65 ms   3.5 uA: 4.636..5.099 V (98.7..99.6% of starting V).
+   65 ms  25.0 uA: 4.483..5.050 V (95.5..98.7% of starting V).
+   65 ms 100.0 uA: 3.947..4.879 V (84.1..95.3% of starting V).
+  411 ms   0.0 uA: 4.485..5.045 V (95.5..98.6% of starting V).
+  411 ms   3.5 uA: 4.330..4.995 V (92.2..97.6% of starting V).
+  411 ms  25.0 uA: 3.376..4.687 V (71.9..91.6% of starting V).
+  411 ms 100.0 uA: 0.050..3.612 V (1.1..70.6% of starting V).
+  631 ms   0.0 uA: 4.376..5.006 V (93.2..97.8% of starting V).
+  631 ms   3.5 uA: 4.140..4.930 V (88.2..96.3% of starting V).
+  631 ms  25.0 uA: 2.694..4.458 V (57.4..87.1% of starting V).
+  631 ms 100.0 uA: 0.000..2.814 V (0.0..55.0% of starting V).
+ 1000 ms   0.0 uA: 4.199..4.942 V (89.4..96.6% of starting V).
+ 1000 ms   3.5 uA: 3.834..4.821 V (81.6..94.2% of starting V).
+ 1000 ms  25.0 uA: 1.588..4.079 V (33.8..79.7% of starting V).
+ 1000 ms 100.0 uA: 0.000..1.489 V (0.0..29.1% of starting V).
+ Largest simulated TP14 loading error at 411 ms, 10 Mohm: 22.1 mV lower.
+ Largest simulated TP14 loading error at 411 ms, 1 Mohm: 217.0 mV lower.
+PASS 16 PG networks vs exponential. R45/R46 +/-1%, driven EN, +/-1.5 uA and 12 to 600 pF.
+ Passive time to 0.855 V low <= 47.50 us; to 1.995 V high <= 67.44 us.
+ 2.85 V input-threshold scenario; PG low drive, enable latency and reset depend on real devices.
+PG can be low with a charged output. It does not establish a cold start. The 411 ms restart is prebiased.
+9.059 uF at 5.119 V: 18.33 uJ to 5.5 V. Energy sensitivity, not an overshoot estimate.
+EVT OPEN: correlate R45.1 (EN), TP14 (VLED), TP16 (PG), TP7 (SYS), OUTx and input current.
+Measure overshoot, inrush, ground bounce, actual PG timing, LP5030 reset and any flash before target data.
+No powered validation, boost stability, cell safety or production sign-off.

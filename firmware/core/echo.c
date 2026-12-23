@@ -70,7 +70,7 @@ static void advance_phase(struct ep *s,uint32_t dt){
   if(take>limit)take=limit;
   if(take< -limit)take= -limit;
   /* Preserve the 200 ms dark gap in the non-reduced heart. Slowing in it
-   * would exceed the 250 ms boost hold and create a second cold start. */
+   * would spend the boost hold margin reserved for loop jitter. */
   if(take<0&&s->cfg.effect==EP_HEART&&!(s->cfg.options&EP_REDUCE_FLASH)&&
       s->phase>=160&&s->phase<450)take=0;
   s->phase_debt=(int16_t)(s->phase_debt-take);

@@ -100,10 +100,21 @@ def run(check):
                 assert r["final_cap"] == 255
                 box.append(r)
             else:
-                assert not r["folded_ms"] and r["bag_lit_ms"] == 15000 and r["starts"] == 1
+                assert not r["folded_ms"] and r["bag_lit_ms"] == 15000 and r["starts"] == 2
+                assert r["final_cap"] == 255
                 wrong.append(r)
         rows.append(",".join([str(r[k]) for k in FIELDS] + [f"{v:.5f}" for v in estimate(r)]))
     assert len(box) == 240 and len(wrong) == 160
+    # Stored energy only. The pack draw including inrush, soft-start and
+    # controller overhead must be integrated on real boards. Separate from led.
+    cap = (REPORT / "capacitance.txt").read_text(encoding="ascii")
+    c = [
+        list(map(float, t.split()[3:])) for t in cap.splitlines() if t.lstrip().startswith("VLED ")
+    ]
+    assert c == [[22.100, 9.059, 28.459]] * 2
+    assert "4.695 / 4.904 / 5.119" in (REPORT / "electrical.txt").read_text(encoding="ascii")
+    nominal = 0.5 * c[0][0] * 4.904**2
+    high = 0.5 * c[0][2] * 5.119**2
     notes = [
         "PASS 1200 deterministic 60 s laps. AK50E = EF47E for identical optical stimuli and register mock.",
         "Four 15 s phases: window 740 / 2 / 0.1 / 740 nominal lx. Boundaries shifted by 0 to 548 ms.",
@@ -113,6 +124,10 @@ def run(check):
         f"  Light after bag entry {min(r['bag_lit_ms'] for r in box)}..{max(r['bag_lit_ms'] for r in box)} ms.",
         "EXPECTED LIMIT: 160 cases at 900 / 1000 / 2000 / 12000 mlx failed to fold, lit for all 15 s.",
         "  0.1 lx external stimulus. Target <=0.35 lx incremental at the window needs prototype verification.",
+        "All 400 solid cover laps: one initial start, one after re-entry into 740 lx, each from a clean pair.",
+        f"  One extra fill from 0 V: stored {nominal:.1f} uJ nominal / {high:.1f} uJ high-C high-V case.",
+        f"  At assumed 55% transfer, high case {high/0.55:.1f} uJ (~{high/0.55/3.7/60:.2f} uA averaged over a minute at 3.7 V).",
+        "  Excludes startup losses, residual charge and converter dynamics. Separate from lamp estimate below.",
         "Samples are taken at the simulated end of integration, thus no exact phase or flicker guarantee.",
         "Nominal pack-side estimates in mA, solid cyan at user code 142, no leakage, median over phase offsets.",
     ]
@@ -132,7 +147,7 @@ def run(check):
         )
     notes += [
         "Adaptive has no clean exposure after the last dark-room dim in a solid effect, so it stays dim.",
-        "Cover has a clean interval and returns to full selected output after the bag opens.",
+        "Cover returns to the selected ceiling after a fold or a deliberate clean interval in a sustained rise.",
         "No whole-device runtime prediction. Compare each variant to a controlled physical lap.",
     ]
     for name, out in [("ambient.csv", rows), ("ambient.txt", notes)]:

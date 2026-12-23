@@ -11,10 +11,12 @@
 enum y_day_mode { Y_MANUAL, Y_ADAPT, Y_COVER };
 enum y_window_phase { Y_UNCHECKED, Y_REST, Y_WIDE, Y_DETAIL, Y_RETRY };
 struct y_window {
-    uint32_t fired, stamp, fade, since, began;
+    uint32_t fired, stamp, fade, since, began, asked, observed;
     uint16_t wide, detail, first, gap;
     uint8_t mode, phase, cap, target, errors, seq, next, lower, streak;
+    uint8_t sinking;
     bool fresh, folded, dirty, contaminated, saturated, unstable, running;
+    bool brighter, refractory, crossing;
 };
 struct y_device;
 struct y_window_io {

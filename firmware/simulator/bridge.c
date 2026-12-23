@@ -8,6 +8,7 @@
 #include "controls.h"
 #include "mock_ring.h"
 #include "mock_window.h"
+#include "pouch.h"
 #include "lamp_policy.h"
 #include <tinycrypt/hmac.h>
 #include <string.h>
@@ -42,18 +43,36 @@ EXPORT(source) int sim_source(unsigned high){
 static bool thermal[N];
 static struct lamp_model lamps[N];
 static uint8_t nor[EP_STORAGE_SIZE],io[512],reply[YAAR_TX];
+static bool window;
 static struct mock_window light;
+static struct pouch sample_box;
 static void refresh_lamp(unsigned i){
  if(!i&&y_daylight(control.model)){
   struct y_window_io port=window_bus(&light);
   light.now=nodes[0].now;
   light.emitting=lamps[i].ring.active||lamps[i].ring.uncertain;
-  y_window_poll(&control,&port,light.emitting);
+  if(sample_box.enabled){
+   pouch_poll(&sample_box,&control,&light,lamps[i].regs+0x14);
+   struct ep_output view;
+   ep_render(&nodes[0],&view);
+   sample_box.indicator=window?(light.now%500<250?EP_BLUE:EP_DARK):view.indicator;
+  }else y_window_poll(&control,&port,light.emitting);
  }
  lamp_poll(lamps+i,i?NULL:&control);
 }
+EXPORT(pouch) int sim_pouch(unsigned profile,unsigned ambient,unsigned gain,unsigned pct,unsigned floor){
+ if(!pouch_stage(&sample_box,&control,&light,profile,ambient,gain,pct,floor))return 0;
+ light.leak=light.fault=0;
+ return 1;
+}
+EXPORT(view_pouch) uint8_t *sim_view_pouch(void){
+ if(!sample_box.enabled)return NULL;
+ pouch_status(&sample_box,&control,lamps[0].regs+0x14,io);
+ return io;
+}
 EXPORT(ambient) int sim_ambient(uint32_t input,unsigned fault,uint32_t leak){
  if(!y_daylight(control.model)||input>150000000u||fault>6||leak>10000000u)return 0;
+ if(sample_box.enabled)return 0;
  light.input=input;light.leak=leak;light.fault=fault;
  return 1;
 }
@@ -69,7 +88,6 @@ static uint32_t flash_rev,window_at,last_tx[N];
 static struct buffered_beat {
  uint8_t p[EP_LEN];uint32_t at;bool valid;
 } beat[N];
-static bool window;
 static int rssi[N][N];
 static const uint8_t test_key[16]={1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16};
 /* Synthetic I2C register maps. The firmware polls these through the identical
@@ -160,6 +178,7 @@ EXPORT(revision) unsigned revision(void){return flash_rev;}
 EXPORT(boot) int sim_boot(unsigned model,unsigned resume,uint32_t epoch,uint32_t generation){
  if(!y_valid_model(model))return -1;
  light=(struct mock_window){.conf=1,.input=300000};
+ sample_box=(struct pouch){0};
  if(!resume){memset(nor,255,sizeof nor);memset(&meter,0,sizeof meter);}
  meter.base_ms=meter.soc_at=0;meter.epoch=epoch;meter.fault=0;
  meter.start=74*256;meter.rate=-15;be(8,0x11);

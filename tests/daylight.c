@@ -277,6 +277,184 @@ static void timing(void) {
            "wait, stall, OTA and low battery\n",
            n);
 }
+static void expect_dip(unsigned level) {
+    begin(level, Y_COVER);
+    run(2200);
+    assert(lamp.starts == 1 && lamp.ring.active);
+    m.input = 740000;
+    for (unsigned i = 0; i < 300 && !d.day.sinking; i++)
+        step(10);
+    assert(d.day.dirty && d.day.sinking && d.day.cap == d.day.sinking && d.day.observed);
+    assert(!d.day.target && d.day.refractory && (m.conf & 1));
+}
+static unsigned pixel_sum(void) {
+    unsigned n = 0;
+    for (unsigned i = 0; i < 30; i++)
+        n += lamp.regs[0x14 + i];
+    return n;
+}
+static void retreat(void) {
+    const unsigned start[] = {2000, 8000, 40000, 160000};
+    const unsigned caps[] = {12, 36, 88, 160};
+    unsigned cuts = 0;
+    for (unsigned i = 0; i < 4; i++) {
+        expect_dip(start[i]);
+        uint32_t at = m.now;
+        unsigned ops = m.ops;
+        assert(d.day.sinking == caps[i]);
+        unsigned last = d.day.cap, prev = pixel_sum();
+        while (d.day.sinking) {
+            assert(y_window_wait(&d, m.now, 50) == 20 && y_window_wait(&d, m.now, 3) == 3);
+            step(10);
+            assert(d.day.cap <= last && pixel_sum() <= prev && !d.day.target && m.ops == ops);
+            last = d.day.cap;
+            prev = pixel_sum();
+            assert(m.now - at <= 420);
+        }
+        assert(m.now - at == 420 && !lamp.ring.active && !last && !prev && !d.day.folded);
+        assert(y_window_wait(&d, m.now, 50) == 1);
+        uint8_t seq = d.day.seq;
+        for (unsigned n = 0; n < 55 && !d.day.target; n++) {
+            step(10);
+            assert(!d.day.sinking && d.day.observed);
+            if ((uint8_t)(d.day.seq - seq) < 2) {
+                assert(!d.day.cap && !d.day.target && lamp.starts == 1);
+            }
+        }
+        assert((uint8_t)(d.day.seq - seq) == 2 && !d.day.dirty && d.day.target == 255);
+        assert(m.ops - ops == 32);
+        cuts = m.ops - ops;
+        run(4000);
+        assert(d.day.cap == 255 && lamp.starts == 2 && !s.daylight_shade);
+    }
+    for (unsigned i = 1; i <= cuts; i++) {
+        expect_dip(2000);
+        m.fail = m.ops + i;
+        run(1000);
+        assert(lamp.starts == 1 && d.day.phase == Y_RETRY && !d.day.sinking && !d.day.observed &&
+               !d.day.refractory && !s.daylight_shade && (d.faults & YF_WINDOW));
+        run(4500);
+        assert(lamp.starts == 2 && d.day.cap == 255 && !(d.faults & YF_WINDOW));
+    }
+    for (unsigned i = 1; i <= 3; i++) {
+        expect_dip(2000);
+        m.fault = i;
+        run(3000);
+        assert(lamp.starts == 1 && !d.day.cap && !d.day.sinking);
+        m.fault = 0;
+        run(8000);
+        assert(lamp.starts == 2 && d.day.cap == 255);
+    }
+    expect_dip(8000);
+    force_light = true;
+    run(25000);
+    assert(!d.day.cap && !d.day.sinking && lamp.starts == 1);
+    force_light = false;
+    run(3000);
+    assert(d.day.cap == 255 && lamp.starts == 2);
+    expect_dip(40000);
+    step(Y_DAY_STALE + 1);
+    assert(!d.day.sinking && !d.day.cap && !d.day.refractory && !lamp.ring.active);
+    expect_dip(40000);
+    run(170);
+    uint8_t held = d.day.cap;
+    ep_cue(&s, 2, false, false, false);
+    step(10);
+    assert(s.cue_row && d.day.cap == held && d.day.target == held && !d.day.sinking);
+    expect_dip(2000);
+    s.conserve = 1;
+    run(300);
+    assert(!d.day.sinking && d.day.cap == d.day.target && lamp.starts == 1);
+    expect_dip(2000);
+    s.low = true;
+    step(10);
+    assert(!lamp.ring.active && !d.day.sinking && !d.day.running && !s.daylight_shade);
+    expect_dip(2000);
+    run(450);
+    lamp.fault = 2;
+    run(1000);
+    assert(!lamp.ring.active && lamp.starts == 1 && d.faults & YF_LED_RAIL);
+    printf("PASS four monotone retreats, two clean pairs, %u I2C interruptions, stale, repeated "
+           "contamination, cue, battery and stuck-high PG\n",
+           cuts);
+}
+static void glints(void) {
+    begin(2000, Y_COVER);
+    run(3200);
+    assert(d.day.cap == 12 && s.daylight_shade == 255);
+    m.leak = 19000;
+    run(85000);
+    assert(d.day.cap == 12 && lamp.starts == 2 && !d.day.refractory && d.day.observed);
+    m.leak = 23000;
+    run(5000);
+    assert(lamp.starts == 2 && d.day.cap == 12);
+    m.leak = 2000;
+    run(2000);
+    assert(!d.day.observed);
+    m.leak = 0;
+    m.input = 740000;
+    run(5000);
+    assert(lamp.starts == 3 && d.day.cap == 255);
+    begin(2000, Y_COVER);
+    run(3000);
+    s.battery = 3649;
+    m.input = 740000;
+    run(18000);
+    assert(d.day.cap == 12 && !d.day.sinking && lamp.starts == 1);
+    s.battery = 3799;
+    s.usb = true;
+    run(4500);
+    assert(d.day.cap == 12 && !d.day.sinking && lamp.starts == 1);
+    s.battery = 3900;
+    run(4500);
+    assert(d.day.cap == 255 && lamp.starts == 2);
+    begin(2000, Y_COVER);
+    run(3000);
+    m.input = 740000;
+    for (unsigned i = 0; i < 160 && !d.day.brighter; i++)
+        step(10);
+    assert(d.day.brighter);
+    m.input = 2000;
+    run(5000);
+    assert(lamp.starts == 1 && !d.day.brighter && d.day.cap == 12);
+    puts("PASS single glint, fixed self-return, re-arm, battery and USB thresholds");
+}
+static void doorway(void) {
+    const unsigned levels[] = {2000, 8000, 30000, 120000};
+    const uint8_t caps[] = {24, 36, 88, 160};
+    for (unsigned j = 0; j < 4; j++) {
+        for (unsigned mode = Y_ADAPT; mode <= Y_COVER; mode++) {
+            begin(740000, mode);
+            run(3500);
+            assert(d.day.cap == 255 && d.day.dirty && lamp.starts == 1);
+            for (unsigned retry = 0; retry < 2; retry++) {
+                m.input = 740000;
+                for (unsigned i = 0; i < 150 && d.day.phase != Y_DETAIL; i++)
+                    step(5);
+                assert(d.day.phase == Y_DETAIL && d.day.first > 1000);
+                m.input = levels[j];
+                uint8_t seq = d.day.seq;
+                for (unsigned i = 0; i < 10 && d.day.seq == seq; i++)
+                    step(5);
+                assert(d.day.seq != seq && d.day.unstable && !d.day.saturated);
+                bool once = mode == Y_COVER && !retry && j;
+                assert(d.day.crossing == once && d.day.target == (once ? caps[j] : 24));
+                assert(d.day.gap == (once ? 20 : 375));
+            }
+            run(250);
+            assert(d.day.cap <= 24);
+        }
+    }
+    for (unsigned glitch = 2; glitch <= 3; glitch++) {
+        begin(740000, Y_COVER);
+        run(3000);
+        m.fault = glitch;
+        run(1600);
+        assert(!d.day.crossing && !d.day.sinking && d.day.cap == 24 && lamp.starts == 1);
+    }
+    puts("PASS one prompt check for mixed doorway exposures, repeat mismatch, dim samples, frozen "
+         "ADC and saturation clamped");
+}
 static void memory(void) {
     unsigned n = 0;
     for (unsigned model = 5; model <= 6; model++) {
@@ -330,6 +508,9 @@ int main(void) {
     bag();
     faults();
     timing();
+    retreat();
+    glints();
+    doorway();
     memory();
     printf("PASS %u combined driver, render, status and lamp checks\n", checks);
     return 0;

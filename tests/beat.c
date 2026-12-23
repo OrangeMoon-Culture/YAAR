@@ -350,7 +350,7 @@ static void rail(void) {
     for (unsigned revision = 0; revision < 2; revision++)
         for (unsigned usb = 0; usb < 2; usb++)
             for (unsigned warp = 0; warp < 3; warp++)
-                for (unsigned interval = 5; interval <= 50; interval += 5)
+                for (unsigned interval = 5; interval <= 100; interval += 5)
                     for (unsigned offset = 0; offset < 2000; offset += 127) {
                         start(1, wrap);
                         struct lamp_model m;
@@ -387,7 +387,7 @@ static void rail(void) {
                         assert(!m.enabled);
                         ++trials;
                     }
-    printf("PASS %u rail trials, %u polls, %u cold starts, 5..50 ms cadence, bounded bright onsets "
+    printf("PASS %u rail trials, %u polls, %u cold starts, 5..100 ms cadence, bounded bright onsets "
            "and immediate pause\n",
            trials, frames, starts);
 }

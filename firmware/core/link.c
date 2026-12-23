@@ -48,7 +48,7 @@ void y_init(struct y_device *d,struct ep *s,struct ep_nvm *n,struct y_port port,
 static void daylight_reset(struct y_device *d,uint8_t mode){
  d->day=(struct y_window){.mode=mode};
  d->s->daylight_limit=mode!=Y_MANUAL;
- d->s->daylight_cap=0;
+ d->s->daylight_cap=d->s->daylight_shade=0;
 }
 int y_restore(struct y_device *d){
  if(!d->ready)return -1;

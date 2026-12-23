@@ -1,0 +1,15 @@
+E1 / FE1 optical transfer to the ALS. Sensitivity analysis only. Each column is in micro-lux at full reference output.
+D1..D10: each diode R/G/B at 2 mA/ch, scale by 1:10:1 and actual LP5030 register codes. Charging / blue / green / amber: 2 mA each.
+Indicator references at 100 deg full angle, 45 / 65 / 180 / 20 mcd. Pinhole radius 1.2, emitter z=-1.85, through 0.75 mm plate. No inner leakage.
+PASS both placement lists and all channel nets. PASS 384 grid sums against all-on model.
+672 extra search points (rho=.85) at 16384 rays select top five per model and front, each repeated at 524288 with two scattering seeds.
+Maxima below are over samples. Status values include the coarser base grid. Noise on distant emitters can dominate their small contribution.
+  AK50E Daily: peak 13.88903 lx at 5 / 8 mm, D4+D5 92.49%, maximum same-point seed change 0.83%.
+    Status maxima in m-lx 15.018 / 23.928 / 116.242 / 13.106.
+  AK50E Vault: peak 8.14465 lx at 6 / 13 mm, D4+D5 82.75%, maximum same-point seed change 1.46%.
+    Status maxima in m-lx 14.612 / 22.962 / 119.328 / 13.505.
+  EF47E Daily: peak 13.06085 lx at 5 / 9 mm, D4+D5 96.33%, maximum same-point seed change 1.69%.
+    Status maxima in m-lx 10.434 / 18.034 / 66.190 / 7.659.
+  EF47E Vault: peak 7.33365 lx at 6 / 13 mm, D4+D5 91.73%, maximum same-point seed change 0.65%.
+    Status maxima in m-lx 10.480 / 16.283 / 69.376 / 8.312.
+Position averages, not a characterization of spectrum, bins, bleed, cloth or actual status currents. No safety judgement.

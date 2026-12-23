@@ -76,7 +76,7 @@ static struct y_ring mock(struct probe *p){
  return (struct y_ring){.io={{p,reg_read,reg_write},select_rail,good,measure,wait_ms}};
 }
 static enum y_lamp_result stream(struct y_ring *r,uint32_t t,const uint8_t *rgb){
- return y_ring_render(r,t,rgb,true);
+ return y_ring_render(r,t,rgb,Y_GAP);
 }
 static void boot(void){
  struct probe p;

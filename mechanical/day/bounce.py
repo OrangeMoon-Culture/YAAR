@@ -82,7 +82,7 @@ def build():
     )
 
 
-def shot(profile, N, scenes, seed=20261223, **kw):
+def shot(profile, N, scenes, seed=20261223, separate=False, **kw):
     g = replace(GUIDE, tip=PROFILES[profile])
     _, line = case("pocket", g, samples=N, **kw)
     request = [str(N) + " " + str(len(scenes)) + " " + line.split(" ", 1)[1]]
@@ -90,7 +90,11 @@ def shot(profile, N, scenes, seed=20261223, **kw):
         w, h = BOARDS[model]
         request.append(" ".join(map(str, (w, front, edge, seed, *led_rows(h)))))
     result = subprocess.run(
-        [str(TMP)], input="\n".join(request) + "\n", text=True, capture_output=True, check=True
+        [str(TMP)] + (["--by-source"] if separate else []),
+        input="\n".join(request) + "\n",
+        text=True,
+        capture_output=True,
+        check=True,
     )
     data = [list(map(float, r.split())) for r in result.stdout.splitlines()]
     verify(len(data) == 1 + len(scenes), "scene count")
@@ -99,7 +103,11 @@ def shot(profile, N, scenes, seed=20261223, **kw):
     opt = dict(profile=profile, samples=N, enter=coupled, out=total, cone=cone, rim=blocked)
     rows = []
     for (model, front, edge), parts in zip(scenes, data[1:]):
-        verify(len(parts) == 9 and all(x >= 0 and math.isfinite(x) for x in parts), "bounce kernel")
+        verify(
+            len(parts) == (121 if separate else 9)
+            and all(x >= 0 and math.isfinite(x) for x in parts),
+            "bounce kernel",
+        )
         for a in RHO:
             full = sum(v * a ** (i + 1) for i, v in enumerate(parts[:8]))
             row = dict(
@@ -116,8 +124,14 @@ def shot(profile, N, scenes, seed=20261223, **kw):
                 lx_full=full,
                 lx_at_12=full * 12 / 255,
                 duty_to_target=min(1.0, TARGET / full) if full > 0 else 1.0,
-                survive8=parts[-1] / (10 * total),
+                survive8=parts[8] / (10 * total),
             )
+            if separate:
+                powers = [
+                    sum(parts[9 + 8 * i + b] * a ** (b + 1) for b in range(8)) for i in range(14)
+                ]
+                verify(math.isclose(sum(powers[:10]), full, abs_tol=1e-8), "sum of lamps")
+                row["sources"] = powers
             rows.append(row)
     return opt, rows
 

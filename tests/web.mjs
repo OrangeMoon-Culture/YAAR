@@ -1729,3 +1729,69 @@ test('18-second studio, six-model isolation, reflected light, disconnection, sta
     }
   }
 })
+import { passage } from '../web/tide.js'
+test('FE1 optical bench bounds, isolation and reset',async()=>{
+ for (const id of MODELS.slice(1)){
+   const b=await Bench.create(id,null,binary)
+   assert.equal(b.lightbox(),null)
+   const before=b.nv.slice()
+   if(!id.endsWith('E')){
+     assert.throws(()=>b.pouch(1,550))
+     continue
+   }
+   for(const bad of [[3,0],[1,-1],[1,NaN],[0,150000001],[2,5,1601],[1,7,100,131],
+                  [0,1,0,69],[1,1,0,100,10000001],[1,1,0,100,2**32+1],[2,110.5]]){
+       assert.throws(()=>b.pouch(...bad))
+   }
+   assert.equal(b.lightbox(),null)
+   b.pouch(2,550,650)
+   b.advance(25)
+   assert.equal(b.lightbox().input,550)
+   assert.throws(()=>b.ambient(150))
+   assert.deepEqual(b.nv,before)
+   b.boot(false)
+   assert.equal(b.lightbox(),null)
+ }
+ for (const bad of [[4,0],[0,-1],[3,3,3],[0,0,0,3],[1,1,2,1,0],[1,0,NaN],[-1,0]]) {
+   await assert.rejects(passage(binary,...bad))
+ }
+})
+test('FE1 paired optics: 288 native reference traces and 276768 browser frames',async()=>{
+ const csv=readFileSync(new URL('../verification/E1/optical-reference.csv',import.meta.url),'utf8').trimEnd().split(/\r?\n/).slice(1)
+ assert.equal(csv.length,288)
+ const distinct=new Set()
+ for(const line of csv){
+   const [board,scene,gain,clock,mode,expected]=line.split(',').map(Number)
+   const trace=await passage(binary,board,scene,gain,clock,mode)
+   assert.equal(trace.frames.length,961)
+   const data=new Uint8Array(52*961)
+   for(let i=0;i<trace.frames.length;i++){
+     const f=trace.frames[i]
+     assert.ok(f.sum<=3060&&(!f.folded||!f.sum))
+     const pos=i*52
+     data.set([f.cap,+f.folded,+f.lit,+f.unstable,f.starts,+f.railActive],pos)
+     const v=new DataView(data.buffer,pos)
+     v.setUint32(6,f.reflection,true)
+     v.setUint32(10,f.exposure,true)
+     v.setUint32(14,f.input,true)
+     data.set([f.shade,f.transition,f.phase,f.seq],pos+18)
+     data.set(f.pixels,pos+22)
+   }
+   assert.equal(crc32(data),expected,line)
+   const at=trace.frames[480]
+   if(mode===2){
+      const covered=scene===1||scene===2
+      assert.equal(trace.fold>=0,covered)
+      assert.ok(trace.bright>0&&trace.bright<=4000)
+      assert.ok(trace.frames.at(-1).starts===2)
+      assert.equal(at.sum,covered?0:86)
+      assert.equal(at.pixels.reduce((n,v,i)=>n+(i<6||i>=24?v:0),0),0)
+      if(!covered)assert.ok(trace.rise-trace.blank>=400)
+   }else{
+      assert.equal(trace.bright,-1)
+      assert.equal(trace.fold,-1)
+   }
+   distinct.add(line.split(',').slice(0,5).join(','))
+ }
+ assert.equal(distinct.size,288)
+})

@@ -1,0 +1,3 @@
+PASS 6291456 PWM tick comparisons over 256 physical channel codes.
+PASS 30 PWM registers against 10 independent optical paths, four status lamps and maximum validated sum.
+PASS 7930 segmented exposure invariants, timing edges, startup lag and most recent completed result.
