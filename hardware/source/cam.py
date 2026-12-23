@@ -10,6 +10,7 @@ from pathlib import Path
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from shapely import box, Point, LineString, Polygon, STRtree, union_all, get_parts
+from family import REV
 from assembly import ReadBoard, loc, ch, children, attr, require
 
 
@@ -173,7 +174,7 @@ def outline(g, w, h):
 
 def holes(path, plated):
     lines = path.read_text("utf8").splitlines()
-    need = "Plated,1,6,PTH" if plated else "NonPlated,1,6,NPTH"
+    need = f'Plated,1,{len(COPPER)},PTH' if plated else f'NonPlated,1,{len(COPPER)},NPTH'
     for text in ("M48", "G90", "METRIC", "; #@! TF.FileFunction," + need):
         require(text in lines, (path, text))
     require(lines[-1] == "M30", "drill truncated")
@@ -263,10 +264,10 @@ def flash_check(b, g, index, via):
         need[(*xy, "C", 0.50, 0.50, net, "", "")] += 1
     for p in b.lands.values():
         if not p.dr and (
-            (index == 0 and p.side != "F") or (index == 5 and p.side != "B") or index not in (0, 5)
+            (index == 0 and p.side != "F") or (index == BOTTOM and p.side != "B") or index not in (0, BOTTOM)
         ):
             continue
-        ref, pin = (p.ref, p.pin) if index in (0, 5) else ("J1", "")
+        ref, pin = (p.ref, p.pin) if index in (0, BOTTOM) else ("J1", "")
         need[(p.x, p.y, p.shape[0].upper(), p.w, p.h, p.net, ref, pin)] += 1
     got = Counter()
     for a in g.items:
@@ -328,7 +329,7 @@ def connectivity(b, plots, drilled, unplated, outline_shape):
             else:
                 edges[root(k)] = root(tag[xy])
         for p in b.lands.values():
-            if not p.dr and idx == (0 if p.side == "F" else 5):
+            if not p.dr and idx == (0 if p.side == "F" else BOTTOM):
                 terminals[p.name()] = island((p.x, p.y))
             elif p.dr and idx == 0:
                 terminals[p.name()] = tag[(p.x, p.y)]
@@ -351,7 +352,7 @@ def connectivity(b, plots, drilled, unplated, outline_shape):
     faults = {n: s for n, s in logical.items() if len(s) > 1}
     shorts = [s for s in electrical.values() if len(s) > 1]
     require(not faults and not shorts, ("copper islands", list(faults)[:8], shorts[:3]))
-    require(len(logical) == len(electrical) == 126, ("unanchored copper net", len(electrical)))
+    require(len(logical) == len(electrical) == LIVE+NC, ("unanchored copper net", len(electrical)))
     require(len(edges) == raw_count, ("floating copper island", raw_count - len(edges)))
     require(min_web >= 0.14999, ("etch gap between disjoint copper areas", min_web))
     return len(logical), raw_count, min_web
@@ -408,7 +409,7 @@ def ipc(b, path):
         if net.startswith("unconnected-"):
             require(net == f"unconnected-({ref}-{p.function}-Pad{pin})", ("IPC NC", name, net))
             net = "NC"
-        expect = "A00" if p.dr else "A01" if p.side == "F" else "A06"
+        expect = "A00" if p.dr else "A01" if p.side == "F" else f"A{len(COPPER):02d}"
         require(
             net == p.net and side == expect and code == ("317" if p.dr else "327"),
             (name, net, side),
@@ -433,10 +434,13 @@ def ipc(b, path):
     return len(seen) + len(vias) + len(npth)
 
 
-COPPER = ("F", "In1", "In2", "In3", "In4", "B")
+COPPER = ("F", "In1", "In2", "In3", "In4", "B") if REV=="C2" else (
+    "F","In1","In2","In3","In4","In5","In6","B")
+BOTTOM=len(COPPER)-1
+LIVE,NC=(96,31) if REV=="C2" else (107,36)
 FUNCTIONS = {
     **{
-        f"{p}_Cu": f"Copper,L{i}," + ("Top" if i == 1 else "Bot" if i == 6 else "Inr")
+        f"{p}_Cu": f"Copper,L{i}," + ("Top" if i == 1 else "Bot" if i == len(COPPER) else "Inr")
         for i, p in enumerate(COPPER, 1)
     },
     **{
@@ -455,23 +459,23 @@ def load_plots(b, d):
     # Size in .gbrjob encloses the 50 um profile stroke. The profile centreline
     # defines finished size, independently tested with outline().
     require(
-        spec["ProjectId"]["Name"] == b.model and spec["ProjectId"]["Revision"] == b.rev == "C1",
+        spec["ProjectId"]["Name"] == b.model and spec["ProjectId"]["Revision"] == b.rev == REV,
         "job revision",
     )
     require(
-        spec["LayerNumber"] == 6 and spec["BoardThickness"] == 1.20 and spec["Finish"] == "ENIG",
+        spec["LayerNumber"] == len(COPPER) and spec["BoardThickness"] == 1.20 and spec["Finish"] == "ENIG",
         "board specification",
     )
     require(spec["Size"] == {"X": b.w + 0.05, "Y": b.h + 0.05}, "job size")
     stack = job["MaterialStackup"]
     require(
         [(p["Name"], p["Thickness"]) for p in stack if p["Type"] == "Copper"]
-        == list(zip([s + ".Cu" for s in COPPER], [0.035, 0.018, 0.018, 0.018, 0.018, 0.035])),
+        == list(zip([s + ".Cu" for s in COPPER], [0.035]+[0.018]*(len(COPPER)-2)+[0.035])),
         "stackup",
     )
     require(
         [(p["Material"], p["Thickness"]) for p in stack if p["Type"] == "Dielectric"]
-        == [("FR4", h) for h in [0.1, 0.22, 0.398, 0.22, 0.1]],
+        == [("FR4", h) for h in ([0.1, 0.22, 0.398, 0.22, 0.1] if REV=="C2" else [.077,.20,.077,.294,.077,.20,.077])],
         "dielectrics",
     )
     files = job["FilesAttributes"]
@@ -549,7 +553,7 @@ def audit(b, d, fill_path, faults=False):
     ip = d / (b.model + ".d356")
     count = ipc(b, ip)
     messages = [
-        f"PASS 13 X2 files, 6L FR4 1.20 ENIG, {b.w:g} x {b.h:g} R3 profile centreline",
+        f"PASS {len(FUNCTIONS)} X2 files, {len(COPPER)}L FR4 1.20 ENIG, {b.w:g} x {b.h:g} R3 profile centreline",
         f"PASS {len(p)-4} via drills (8 filled/capped) + 4 PTH slots + {len(n)} NPTH, all centres and sizes",
         f"PASS {count} IPC-D-356 records: side, net names, centres and pad sizes at 0.00254 mm resolution",
     ]
@@ -562,7 +566,7 @@ def audit(b, d, fill_path, faults=False):
     plots = [g[k + "_Cu"] for k in COPPER]
     nets, islands, web = connectivity(b, plots, p, n, edge)
     messages.append(
-        f"PASS {len(b.lands)} pads: {islands} pieces after drilling -> {nets} electrical groups (95 nets + 31 independent NC); no short, open or detached island"
+        f"PASS {len(b.lands)} pads: {islands} pieces after drilling -> {nets} electrical groups ({LIVE} nets + {NC} independent NC); no short, open or detached island"
     )
     messages.append(
         f"PASS disjoint copper gap {web:.6f} mm minimum; outline gap >=0.30 mm, NPTH gap >=0.20 mm"

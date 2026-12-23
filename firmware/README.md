@@ -24,12 +24,14 @@ $py = (Resolve-Path .work/venv/Scripts/python.exe).Path
 
 ## 分配一块板
 
-每套未配发的包在 `.work/images/1.4.0/板型/`。`factory.hex` 包含 MCUboot 和已签名应用，尚无设备归属码。`update.bin` 仅用于升级已配发设备。`public.der` 是引导验签公钥。`manifest.json` 含型号、硬件修订号和文件摘要。受签名保护的 0xA0 自定义字段为 `AK50REVC` 或 `EF47REVC`，与 Rev B 的版本互斥。不要跨硬件沿用同一把签名私钥。应从可信渠道获取整套文件。用同目录公钥验签只能保证内部一致性。
+每套未配发的包在 `.work/images/1.4.0/板型/`。`factory.hex` 包含 MCUboot、已签名应用和一对 nRESET 配置字，尚无设备归属码。`update.bin` 仅用于升级已配发设备。`public.der` 是引导验签公钥。`manifest.json` 含型号、硬件修订号和文件摘要。受签名保护的 0xA0 自定义字段为 `AK50REVC` 或 `EF47REVC`，与 Rev B 的版本互斥。不要跨硬件沿用同一把签名私钥。应从可信渠道获取整套文件。用同目录公钥验签只能保证内部一致性。
 
 ```powershell
 & $py tools/provision.py .work/images/1.4.0/AK50 --verify
 & $py tools/provision.py .work/images/1.4.0/AK50
 ```
+
+**C2、D1 的上电复位。** 依据 [Nordic UICR](https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/uicr.html?section=register.PSELRESET-0) 和 [Zephyr nRF UICR](https://docs.zephyrproject.org/latest/build/dts/api/bindings/arm/nordic%2Cnrf-uicr.html)，PSELRESET[0]、[1] 都必须指向 P0.18。工厂 HEX 只在 0x10001200、0x10001204 各放一个 32 位的 0x00000012。禁止改写其他 UICR 配置。片上引导和应用同时要求 gpio-as-nreset。烧录工装要支持 UICR，多地址段不能直接摊平成单一 BIN。给空白模块编程后断电重启，读回这两个字并示波检查 TP5。第一次编程必须使用稳定夹具供电，编程前不能假定管脚复位已经启用。若发现已有其他配置，不得自动擦除。OTA 只更新应用，不能补写 UICR。
 
 第二条命令在 `.work/units/唯一编号/` 创建私密的 `unit.hex`、`owner.json` 与 `owner.png`。每板执行一次。归属二维码不含网址。两份凭据文件只交给该板持有人，保存在有访问控制的磁盘，勿把二维码贴在可被拍摄的位置。写入需使用正确接线的 SWD 和本机专用的 `unit.hex`。工具不自动擦除、不自动烧板。全片擦除会丢失记录和原归属，请先备份。USB-C 没有数据通路。首次上电和 SWD 的硬件前提见[电路说明](../docs/02-电路依据与验证边界.md)。
 

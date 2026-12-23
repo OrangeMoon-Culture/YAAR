@@ -12,7 +12,7 @@ import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import spsolve
 import sexpdata
-from parts import BOARDS, ROOT, component_map
+from family import BOARDS, REV, report as result_path, component_map
 from verify import project, attr, ch, children, loc, require, ORIGIN
 from board import ROUTING
 from topology import grid, PLANES
@@ -79,8 +79,8 @@ class Network:
                     else:
                         add((x, y, z), SHEET, BARREL)
             else:
-                add((x, y, 0), (x, y, 1), BARREL * 0.65)
-                add((x, y, 1), (x, y, 2), BARREL * 0.35)
+                add((x, y, 0), (x, y, 1), BARREL * (0.75 if REV == "D1" else 0.65))
+                add((x, y, 1), (x, y, 2), BARREL * (0.25 if REV == "D1" else 0.35))
         pts = list(self.parent)
         for p in component_map(model).values():
             for pad in p.absolute():
@@ -217,23 +217,54 @@ def report(board, table, log):
     log.append(
         f"  USB 366 mA worst single-pad round trip {1000*usb:.2f} mV, U2 IN {usb_pin:.3f} V incl. 0.290 Ohm F1 and 4 mV planes"
     )
-    sys = sweep("SYS", "U2.10 U2.11", {"L1.1": 0.61, "U8.1": 0.15, "U3.1": 0.08}, "system", 0.030)
-    core = sweep("+3V3", "U3.5", {"U1.19": 0.03, "U7.1": 0.06, "U5.5": 0.01}, "logic", 0.012)
-    motor = sweep("VMOT", "U8.5", {"J4.1": 0.15}, "ERM", 0.015)
-    motor += sweep("MOTOR_N", "J4.2", {"Q1.3": 0.15}, "ERM", 0.015)
-    epd = sweep("EPD_V", "U7.6", {"J3.1": 0.06}, "panel", 0.012)
+    compact = REV == "D1"
+    actuator = "LRA" if compact else "ERM"
+    sys = sweep(
+        "SYS",
+        "U2.10 U2.11",
+        {"L1.1": 0.61, "U3.1": 0.23} if compact else {"L1.1": 0.61, "U8.1": 0.15, "U3.1": 0.08},
+        "system",
+        0.030,
+    )
+    sweep("SYS", "U2.10 U2.11", {"U5.5": 0.001}, "detector", 0.002)
+    core = sweep("+3V3", "U3.5", {"U1.19": 0.03, "U7.1": 0.06, "Q3.2": 0.01}, "logic", 0.012)
+    if compact:
+        sweep("+3V3", "U3.5", {"U8.10": 0.10, "U1.19": 0.04}, "cue", 0.012)
+        motor = sweep("HPLUS", "U8.7", {"J4.1": 0.10}, "LRA", 0.010)
+        motor += sweep("HMINUS", "J4.2", {"U8.9": 0.10}, "LRA", 0.010)
+        epd = sweep("EPD_V", "U7.6", {"J3.16": 0.020, "L2.1": 0.24}, "panel", 0.035)
+        gate = sweep("EPD_SW", "L2.2", {"Q5.3": 0.5}, "EPD pulse", 0.015)
+        sense = sweep("RESE", "Q5.2", {"R48.1": 1.2, "J3.3": 0}, "EPD pulse", 0.015)
+        pos = sweep("VGH", "D23.1", {"C37.1": 0.5}, "positive boost", 0.05)
+        fly = sweep("EPD_SW", "C33.1", {"Q5.3": 1.2}, "transfer", 0.025)
+        fly += sweep("PUMP", "D21.1", {"C33.2": 1.2}, "transfer", 0.025)
+        fly += max(
+            sweep("VGL", ref, {"D21.2": 1.2}, "transfer " + ref, 0.070)
+            for ref in ("C35.1", "C42.1")
+        )
+        log.append(
+            f"  Raw EPD switch and VGH copper at 500 mA {gate*1000:.2f} / {pos*1000:.2f} mV. At 1.2 A, sense {sense*1000:.2f} mV and flying-cap path {fly*1000:.2f} mV excl. ground."
+        )
+        channel = 0.0025
+        order = (3, 4, 1)
+    else:
+        motor = sweep("VMOT", "U8.5", {"J4.1": 0.15}, "ERM", 0.015)
+        motor += sweep("MOTOR_N", "J4.2", {"Q1.3": 0.15}, "ERM", 0.015)
+        epd = sweep("EPD_V", "U7.6", {"J3.1": 0.06}, "panel", 0.012)
+        channel = 0.0055
+        order = (1, 4, 3)
     sw = sweep("SW", "L1.2", {"U9.7": 1.9}, "inductor pulse", 0.04)
     log.append(
-        f"  SYS / core stub drops {sys*1e3:.2f} / {core*1e3:.2f} mV, ERM pair {motor*1e3:.2f} mV, paper {epd*1e3:.2f} mV"
+        f"  SYS / core stub drops {sys*1e3:.2f} / {core*1e3:.2f} mV, {actuator} pair {motor*1e3:.2f} mV, paper {epd*1e3:.2f} mV"
     )
     log.append(f"  Switch node resistive drop at 1.9 A {sw*1e3:.2f} mV, ignores inductance")
-    rail = sweep("VLED", "U9.2", {f"D{i}.2": 0.0165 for i in range(1, 11)}, "RGB white", 0.090)
+    rail = sweep("VLED", "U9.2", {f"D{i}.2": 3 * channel for i in range(1, 11)}, "RGB white", 0.090)
     colour = max(
-        sweep(f"L{i}" + letter, f"D{i+1}.{pin}", {f"U4.{i*3+j+1}": 0.0055}, "RGB sinks", 0.005)
+        sweep(f"L{i}" + letter, f"D{i+1}.{pin}", {f"U4.{i*3+j+1}": channel}, "RGB sinks", 0.005)
         for i in range(10)
-        for j, (letter, pin) in enumerate(zip("RGB", (1, 4, 3)))
+        for j, (letter, pin) in enumerate(zip("RGB", order))
     )
-    headroom = 4.53 - 4 - 0.35 - rail - colour - 0.004
+    headroom = 4.53 - (3.5 if compact else 4) - 0.35 - rail - colour - 0.004
     require(headroom > 0.07, "RGB headroom")
     log.append(
         f"  RGB positive {rail*1e3:.2f} mV, cathode {colour*1e3:.2f} mV, sink margin {headroom*1000:.2f} mV"
@@ -253,7 +284,7 @@ def main():
     log.append(
         f"PASS {len(table)-1} voltage taps. Require bench verification with actual harness and PTC temperature."
     )
-    out = ROOT / "verification"
+    out = result_path("conduction.csv").parent
     with (out / "conduction.csv").open("w", encoding="utf8", newline="") as f:
         csv.writer(f, lineterminator="\n").writerows(table)
     (out / "conduction.txt").write_text("\n".join(log) + "\n", encoding="utf8", newline="\n")

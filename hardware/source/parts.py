@@ -75,7 +75,7 @@ def sot(n,dck=False):
     # Use the package drawing, not one shared SOT-23 centre span.
     x,p,w,h={
         (3,False):(1.2,.95,.8,.8), # AOS SOT23
-        (5,False):(1.30,.95,1.1,.6), # TI DBV0005A
+        (5,False):(1.295,.95,.99,.69), # SG Micro SGM2210 package drawing p13
         (6,False):(1.35,.95,1.1,.6), # TI DDC0006A
         (6,True):(1.10,.65,.9,.4),   # TI DCK0006A
     }[n,dck]
@@ -86,7 +86,7 @@ def sot(n,dck=False):
         pads.append(Pad(4,x,p,w,h))
         if n==6:pads.append(Pad(5,x,0,w,h))
         pads.append(Pad(n,x,-p,w,h))
-    body=(1.4,2.2,1.1) if dck else {3:(1.80,3.10,1.25),5:(1.75,3.05,1.45),6:(1.75,3.05,1.1)}[n]
+    body=(1.4,2.2,1.1) if dck else {3:(1.80,3.10,1.25),5:(1.70,3.02,1.25),6:(1.75,3.05,1.1)}[n]
     return body,pads
 def qfn(big):
     # TI RJV0046A and RGT0016 exposed-pad land patterns.
@@ -203,9 +203,9 @@ def design(model):
         v='AO3401A' if p else 'AO3400A'
         return add('Q'+str(n),v,'AOS '+v,'SOT23',sot(3),x,y,[gate,src,drain],['G','S','D'],rot)
     def ldo(n,x,y,v,rot=0):
-        vout='3V3' if v=='+3V3' else '3V0'
-        mpn='TPS7A20'+('33' if v=='+3V3' else '30')+'PDBVR'
-        return add('U'+str(n),vout+' LDO','TI '+mpn,'SOT23-5',sot(5),x,y,['SYS','GND','SYS','',v],['IN','GND','EN','NC','OUT'],rot,note=mpn)
+        vout='SGM2210-'+('3.3' if v=='+3V3' else '3.0')
+        mpn=vout+'XN5G/TR'
+        return add('U'+str(n),vout,'SGMICRO '+mpn,'SOT23-5_SGM',sot(5),x,y,['SYS','GND','SYS','',v],['IN','GND','EN','NC','OUT'],rot,note=mpn)
     def tvs(n,x,y,net,rot=0):
         add('D'+str(n),'ESD 5V5','TI TPD1E10B06DPYR','DPY',((1,.6,.45),[Pad(1,-.35,0,.3,.5),Pad(2,.35,0,.3,.5)]),
             x,y,[net,'GND'],['IO','GND'],rot)
@@ -214,7 +214,14 @@ def design(model):
     add('U1','E73-2G4M08S1C','Ebyte E73-2G4M08S1C','E73_S1C',module(),M,9.3,note='Ceramic antenna north. Not S1CX.')
     C(1,'100n',M+.5,20.6,'+3V3')
     C(2,'10u',M+3.9,20.7,'+3V3',pkg='0805')
-    R(1,'10k',M+10.1,16,'RESET_N','+3V3')
+    R(1,'47k',M+10.1,16,'RESET_N','+3V3')
+    def supervisor(ref,tag,x,y,net):
+        add(ref,'TLV803EA'+tag,'TI TLV803EA'+tag+'DBZR','DBZ0003A',((1.4,3.04,1.12),
+            [Pad(1,-1.05,-.95,1.3,.6),Pad(2,-1.05,.95,1.3,.6),Pad(3,1.05,0,1.3,.6)]),
+            x,y,['GND',net,'+3V3'],['GND','RESET_N','VDD'],
+            note=('3.08' if tag=='30' else '2.64')+' V open drain, 200 ms. Use pin 1 GND, not R pinout.')
+    supervisor('U13','26',M+11.5,11.3,'RESET_N')
+    C(45,'100n',M+14.35,11.3,'+3V3',rot=90)
     for n,k in enumerate(['+3V3','SWDIO','GND','SWDCLK','RESET_N']):
         land(1+n,W-6,8+n*2,k,1.25)
     R(2,'1k5',M-5.5,20.6,'SDA','+3V3')
@@ -307,17 +314,23 @@ def design(model):
     group='Thermal'
     x=W-9;y=H-17.5
     add('U5','TPS3700','TI TPS3700DDCR','SOT23-6',sot(6),x,y,
-        ['T_OK','GND','HOT_IN','COLD_IN','+3V3','T_OK'],['OUTA','GND','INA+','INB-','VDD','OUTB'])
-    C(22,'100n',x+2.95,y,'+3V3',rot=90)
+        ['SAFE_NTC','GND','HOT_IN','COLD_IN','SYS','SAFE_NTC'],['OUTA','GND','INA+','INB-','VDD','OUTB'])
+    # Retain the discharge path if +3V3 collapses below U12's POR voltage.
+    C(22,'100n',x+2.95,y,'SYS',rot=90)
     mos(2,x-5,y-6.4,'T_OK','GND','CE_N')
     mos(3,x,y-6.4,'PG_N','+3V3','T_BIAS',p=True)
-    R(25,'10k',x+3.2,y-6.4,'T_BIAS','NTC2',rot=90)
-    R(26,'100k',x-2.3,y+3.1,'NTC2','HOT_IN')
-    R(27,'20k',x+.9,y+3.1,'HOT_IN','COLD_IN')
-    R(28,'28k',x+3.8,y+3.1,'COLD_IN','GND',rot=90)
-    R(29,'100k',x-2.3,y-3.45,'T_OK','T_BIAS')
+    R(25,'23k2',x+3.2,y-6.4,'T_BIAS','NTC2',rot=90)
+    R(26,'69k8',x-2.3,y+3.1,'NTC2','HOT_IN')
+    R(27,'49k9',x+.9,y+3.1,'HOT_IN','COLD_IN')
+    R(28,'49k9',x+3.8,y+3.1,'COLD_IN','GND',rot=90)
+    R(29,'100k',x-2.3,y-3.45,'SAFE_NTC','T_BIAS')
     R(30,'1M',x+1,y-3.45,'T_OK','GND')
+    # U12, both U5 outputs and R29 share one wired-AND charge permit node.
+    # R51 limits C23 discharge into any low output. Hold both FET gates low on loss of bias.
     C(23,'1u',x-5.6,y-3.45,'T_OK')
+    R(51,'1k8',x-5.6,y-1.90,'T_OK','SAFE_NTC')
+    supervisor('U12','30',W-2.6,H-20.2,'SAFE_NTC')
+    C(44,'100n',W-2.6,H-17.65,'+3V3',rot=180)
     land(10,x-.8,y+5.1,'T_OK');land(11,x+2,y+5.1,'NTC2');land(12,M-8.1,H-16.6,'TS')
     group='USB'
     add('J1','USB-C 5V','GCT USB4105-GF-A-120','USB4105',usb(),M,H-3.1,note='Power sink only; no USB data / PD')

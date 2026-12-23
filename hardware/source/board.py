@@ -5,8 +5,12 @@ from dataclasses import replace
 import math, argparse
 from check import outline
 
-LAYERS=('F.Cu','In1.Cu','In2.Cu','In3.Cu','In4.Cu','B.Cu')
-ROUTING=('F.Cu','In3.Cu','B.Cu')
+N=8 if REV=='D1' else 6
+LAYERS=('F.Cu',*(f'In{i}.Cu' for i in range(1,N-1)),'B.Cu')
+ROUTING=('F.Cu','In5.Cu' if REV=='D1' else 'In3.Cu','B.Cu')
+GAPS=(.077,.20,.077,.294,.077,.20,.077) if REV=='D1' else (.10,.22,.398,.22,.10)
+FOILS=(.035,*(.018 for _ in range(N-2)),.035)
+assert abs(sum(GAPS)+sum(FOILS)+.02-1.20)<1e-6
 ORIGIN=100.,40.
 VIA=.50
 DRILL=.25
@@ -17,7 +21,7 @@ def netname(c,p):
     return p.net or f'unconnected-({c.ref}-{p.pin}-Pad{p.number})'
 
 def stack():
-    layers=[f'({k} "{n}" signal)' for k,n in zip((0,4,6,8,10,2),LAYERS)]
+    layers=[f'({k} "{n}" signal)' for k,n in zip((0,*range(4,2*N,2),2),LAYERS)]
     for i,name in [(9,'F.Adhes'),(11,'B.Adhes'),(13,'F.Paste'),(15,'B.Paste'),(5,'F.SilkS'),(7,'B.SilkS'),
                    (1,'F.Mask'),(3,'B.Mask'),(17,'Dwgs.User'),(19,'Cmts.User'),(21,'Eco1.User'),(23,'Eco2.User'),
                    (25,'Edge.Cuts'),(27,'Margin'),(31,'F.CrtYd'),(29,'B.CrtYd'),(35,'F.Fab'),(33,'B.Fab')]:
@@ -26,9 +30,9 @@ def stack():
         '(layer "F.Paste" (type "Top Solder Paste"))',
         '(layer "F.Mask" (type "Top Solder Mask") (color "Black") (thickness 0.01))']
     for j,n in enumerate(LAYERS):
-        st.append(f'(layer "{n}" (type "copper") (thickness {0.035 if j in (0,5) else 0.018}))')
-        if j<5:
-            t=(.10,.22,.398,.22,.10)[j]
+        st.append(f'(layer "{n}" (type "copper") (thickness {FOILS[j]}))')
+        if j<N-1:
+            t=GAPS[j]
             st.append(f'(layer "dielectric {j+1}" (type "{"core" if j%2 else "prepreg"}") '
                       f'(thickness {t}) (material "FR4") (epsilon_r 4.3) (loss_tangent 0.019))')
     st+=['(layer "B.Mask" (type "Bottom Solder Mask") (color "Black") (thickness 0.01))',
@@ -68,7 +72,7 @@ def footprint(c,model='',nets=None):
     ls=[f'(footprint {spec} (layer "{side}.Cu")']
     if mounted:ls+=[f'(uuid "{key}") (at {a(c.x,c.y)} {c.rot})']
     attr='smd'
-    if c.pkg.startswith('TP_') or c.pkg=='ERM2':attr='exclude_from_pos_files'
+    if c.pkg.startswith('TP_') or c.pkg in ('ERM2','LRA2'):attr='exclude_from_pos_files'
     if c.pkg.startswith('MOUNT'):attr='board_only exclude_from_pos_files exclude_from_bom'
     if c.pkg=='USB4105':attr='through_hole'
     ls.append(f'(descr "YAAR local land pattern {c.pkg}")')
@@ -107,6 +111,10 @@ def footprint(c,model='',nets=None):
             # ST TN0018: 70-90% aperture area. A 20 um inset on each edge
             # gives 79.1%; mask expansion stays at 25 um to retain a 100 um web.
             paste='(solder_paste_margin -0.02)'
+        if c.pkg=='FH12_24' and int(p.number)<=24:
+            # EDC3-150229-1. Aperture .25 by 1.30, equal length, narrower width.
+            layers=f'"{side}.Cu" "{side}.Mask"'
+            ls.append(f'(pad "" smd rect (at {f(p.x,p.y)} {c.rot}) (size .25 1.30) (layers "{side}.Paste") {id("zif"+str(j))})')
         if p.drill:
             layers='"*.Cu" "*.Mask"'
             kind='thru_hole' if p.number else 'np_thru_hole'
@@ -170,6 +178,17 @@ def zones(model,nets):
     x,y=r.x+.24,r.y+.69
     key=[(x-.27,y-.24),(x+.27,y-.24),(x+.27,y+.24),(x-.27,y+.24)]
     yield keep('R27_ETCH',key,'"F.Cu"','allowed').replace('(pads not_allowed)','(pads allowed)')
+    if REV=='D1':
+        # Equal-potential GND cusps are exempt from electrical clearance checks,
+        # but a 50..120 um etch slot is still a fabrication risk. Remove fill
+        # only at the four cusps identified from the plotted X2 geometry.
+        slots={
+            "EF47D": [("RGB","F",30.40,66.50),("GATE","F",34.30,112.39)],
+            "AK50D": [("RGB","F",21.75,51.35),("PACK","In5",27.40,34.30)],
+        }
+        for label,layer,x,y in slots[model]:
+            trim=[(x-.20,y-.16),(x+.20,y-.16),(x+.20,y+.16),(x-.20,y+.16)]
+            yield keep(f'D1_{label}_ETCH',trim,f'"{layer}.Cu"','allowed').replace('(pads not_allowed)','(pads allowed)')
     yield keep('ANTENNA',[(m-13,0),(m+13,0),(m+13,3.6),(m-13,3.6)],layers)
     for i,(x,y) in enumerate(mounts(model)):
         yield keep(f'FIX{i+1}',[(x+2.3*math.cos(t*math.pi/16),y+2.3*math.sin(t*math.pi/16)) for t in range(32)],layers)
@@ -190,9 +209,13 @@ def graphics(model,parts):
     def line(x1,y1,x2,y2,width=.15,side='F'):
         return (f'(gr_line (start {a(x1,y1)}) (end {a(x2,y2)}) (stroke (width {width})(type solid)) '
                 f'(layer "{side}.SilkS") (uuid "{uid(model,"mark",x1,y1,x2,y2,side)}"))')
+    if REV=='D1':
+        from slim_drawing import silk
+        yield from silk(model,parts,w,h,txt,line)
+        return
     yield txt(m,2.0,'RF   /   NO METAL',.9,'B')
     yield txt(m,10.6,'Y A A R',2.25,'B')
-    yield txt(m,14.1,f'{model}   /   C1',1.0,'B')
+    yield txt(m,14.1,f'{model}   /   C2',1.0,'B')
     yield txt(m,17,'OPEN ENCOUNTER BADGE',.84,'B')
     yield txt(m,h-15,'OPTICAL SIDE',.95,'B')
     yield txt(5.6,25.05,'RIGHT')
@@ -206,7 +229,7 @@ def graphics(model,parts):
     yield txt(w-9,h-40.3,'+   ERM   -')
     yield txt(m,h-1.8,'5 V IN',.9,'B')
     yield txt(m,h-33,'YAAR',1.45)
-    yield txt(m,h-30.5,f'{model}     C1')
+    yield txt(m,h-30.5,f'{model}     C2')
     yield line(m-4.6,h-29.3,m+4.6,h-29.3,.18)
     yield txt(m,h-27.9,'1S   /   4.20 V')
     yield txt(m,26,'U1   E73-S1C')
@@ -226,13 +249,17 @@ def graphics(model,parts):
     yield line(c.x-.69,c.y+2.64,c.x+.69,c.y+2.64,.2)
     # Corners of large ICs have space for a small screen-printed index.
     for ref,dx,dy in [('U9',-1.85,-1.27),('U10',-1.55,-1.22),('U11',-1.42,-1.98),('U4',-2.87,-3.15),('U2',-1.85,-1.6),('U1',-8.25,-5),('U6',-1.42,-1.28),
-                      ('U3',-1.75,-1.72),('U5',-1.85,-1.72),('U8',-1.75,-1.72),('U7',-1.58,-1.31),
+                      ('U12',-1.3,-1.77),('U13',-1.3,-1.77),('U3',-1.75,-1.72),('U5',-1.85,-1.72),('U8',-1.75,-1.72),('U7',-1.58,-1.31),
                       *[(q,-1.25,-1.86) for q in ('Q1','Q2','Q3','Q4')]]:
         c=parts[ref]
         yield line(c.x+dx-.13,c.y+dy,c.x+dx+.13,c.y+dy,.27)
 
 def needs_fill(model,x,y):
     w,h=BOARDS[model]
+    if REV=='D1':
+        return ((abs(x-7.1)<.45 and abs(y-49.3)<.8) or
+                (abs(x-w/2)<1.4 and abs(y-h/2-1.2)<1.9) or
+                (abs(x-w/2+1.5)<.84 and abs(y-(h-16.7))<.84))
     return ((abs(x-8)<.45 and abs(y-.43*h)<.8) or
             (abs(x-w/2)<1.4 and abs(y-.43*h)<1.9) or
             (abs(x-w/2+1.5)<.84 and abs(y-(h-16.7))<.84))
@@ -261,7 +288,7 @@ def board(model,skip=False):
     nets={n:j for j,n in enumerate(sorted(set(netname(c,p) for c in cs.values() for p in c.pads if p.number)),1)}
     ls=['(kicad_pcb (version 20241229) (generator "pcbnew") (generator_version "9.0")',
         '(general (thickness 1.2) (legacy_teardrops no))(paper "A4")',
-        f'(title_block(title "YAAR   /   {model}")(rev "C1")(comment 1 "Engineering prototype"))',
+        f'(title_block(title "YAAR   /   {model}")(rev "{REV}")(comment 1 "Engineering prototype"))',
         stack(),'(net 0 "")']
     ls.extend(f'(net {i} {q(n)})' for n,i in nets.items())
     ls.extend(footprint(c,model,nets) for c in cs.values())

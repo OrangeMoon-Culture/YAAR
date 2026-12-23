@@ -1,0 +1,86 @@
+YAAR D1 - prescribed GDR packet. External components, no SSD1681 feedback.
+* Standard M1 plus explicit parasitics approximate the power stage. Not vendor models.
+* Start with charged reservoirs and the drain relaxed to VCI. PW is an experimental variable.
+.param vin=3.30 ghigh=3.30 rp=.25 ci=7u induct=47u dcr=.27
+.param peak=20.0 prior=20.0 neg=19.0 poscap=.65u edgecap=75n fly=2.4u load=55u
+.param ton=2.4u period=13u drive=55 trise=15n tstep=1n
+.param vt=1 kf=14 ro=.096 rsense=2.2 ls=1.5n lp=3n path=6n
+.param di=2e-8 dn=1.13 dr=.1 cj=85p
+Vdd src 0 {vin}
+Vdraw src i0 0
+Rfeed i0 net {rp}
+Cinput net 0 {ci} IC={vin}
+Ilogic net 0 1m
+Rcoil net coil {dcr}
+L2 coil sw {induct} IC=0
+* Q5 3=D, 1=G, 2=S. 94 pF + 11 pF gate, 12 pF + 11 pF drain near 15 V.
+Vdrv drv 0 DC 0 PULSE(0 {ghigh} 1u {trise} {trise} {ton} {period})
+Rgate drv gdr {drive}
+R47 gdr 0 1meg
+Rg gdr gate 7
+Ld sw drain {ls} IC=0
+M5 drain gate source source Q5 W=1u L=1u
+.model Q5 NMOS(level=1 vto={vt} kp={kf} rd={ro} is=1p)
+Cgs gate source 94p
+Cgd gate drain 11p IC={-vin}
+Cds drain source 12p IC={vin}
+Dbody source drain body
+.model body D(is=1p N=1.1 Rs=.08)
+Lsrc source rese {ls} IC=0
+R48 rese 0 {rsense}
+* Clamp and local reservoir at the Schottky, then the panel reservoir across a trace.
+Lpos sw apos {lp} IC=0
+D23 apos npos sch
+.model sch D(Is={di} N={dn} Rs={dr} Cjo={cj} M=.38 Vj=.5)
+R43 npos p0 .030
+C43 p0 0 {edgecap} IC={peak}
+Lpp npos p1 {path} IC=0
+R37 p1 pos .05
+C37 pos 0 {poscap} IC={peak}
+R50 npos 0 2.2meg
+Rpos pos 0 {20/load}
+* Flying capacitor, return clamp, negative output
+Lfly sw f1 {lp} IC=0
+R33 f1 f2 .035
+C33 f2 pump {fly} IC={prior}
+D22 pump 0 sch
+D21 nneg pump sch
+R42 nneg n0 .030
+C42 n0 0 {edgecap} IC={-neg}
+Lnn nneg n1 {path} IC=0
+R35 n1 low .05
+C35 low 0 {poscap} IC={-neg}
+R49 nneg 0 2.2meg
+Rneg low 0 {20/load}
+* Probe actual device terminal pairs including sense resistor heating during this packet
+Bds vds 0 V=V(drain,source)
+Bgs vgs 0 V=V(gate,source)
+Bres pr 0 V=V(rese)*V(rese)/{rsense}
+Bfl vf 0 V=V(f2,pump)
+Brr1 rrev1 0 V=V(pump,nneg)
+Brr2 rrev2 0 V=-V(pump)
+Brr3 rrev3 0 V=V(npos,apos)
+.option method=gear maxord=2 reltol=3e-5
+.tran {tstep} {4*period} 0 {tstep} uic
+.meas tran dsmax MAX V(vds) FROM=500n
+.meas tran dsmin MIN V(vds) FROM=500n
+.meas tran gsmax MAX V(vgs) FROM=500n
+.meas tran gsmin MIN V(vgs) FROM=500n
+.meas tran isense MAX V(rese) FROM=500n
+.meas tran imin MIN V(rese) FROM=500n
+.meas tran ppulse MAX V(pr) FROM=500n
+.meas tran pres AVG V(pr) FROM=1u
+.meas tran ipk MAX I(L2) FROM=500n
+.meas tran ilrms RMS I(L2) FROM=500n
+.meas tran vci MIN V(net) FROM=500n
+.meas tran imax MAX I(Vdraw) FROM=500n
+.meas tran iavg AVG I(Vdraw) FROM=500n
+.meas tran fmax MAX V(vf) FROM=500n
+.meas tran rev1 MAX V(rrev1) FROM=500n
+.meas tran rev2 MAX V(rrev2) FROM=500n
+.meas tran rev3 MAX V(rrev3) FROM=500n
+.meas tran vmax MAX V(pos) FROM=500n
+.meas tran vmin MIN V(low) FROM=500n
+.meas tran posend AVG V(pos) FROM={3.90*period}
+.meas tran negend AVG V(low) FROM={3.90*period}
+.end

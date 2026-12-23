@@ -2,14 +2,14 @@
 
 [比较 FA2 减薄版与 FA1](fa2.md)。需要更深卡槽或更窄的终末地壳时，可先核对本页的 FA1。
 
-[AK50 评审包](prototype/AK50-FA1.zip) · [EF47 评审包](prototype/EF47-FA1.zip) · [中文装配卡](assembly.md) · [验证记录](../verification/enclosure.txt) · [C1 电子工程](../hardware/prototype/README.md)
+[AK50 评审包](prototype/AK50-FA1.zip) · [EF47 评审包](prototype/EF47-FA1.zip) · [中文装配卡](assembly.md) · [验证记录](../verification/enclosure.txt) · [C2 电子工程](../hardware/prototype/README.md)
 
 | 版本 | 适配亚克力名义尺寸 | 装配外包最大值 | 未攻牙尼龙实体积 | 屏幕相对基准 Y 的偏移 |
 |---|---|---|---|---|
 | AK50・明日方舟 | 50 × 100 mm | 62.32 × 117.80 × 32.46 mm | 58.03 cm³ | −0.65 mm |
 | EF47・终末地 | 47 × 120 mm | 59.32 × 137.80 × 32.46 mm | 62.72 cm³ | +5.00 mm |
 
-两包各含一份彩色总装 STEP、七个分件 STL、五张 DXF、物料清单、中文装配卡和 SHA-256 校验表。STEP 可在 CAD 中逐件隐藏。PCB 与器件按 C1 设计生成，未包含铜箔微结构、锡膏厚度和螺纹牙型。金属壳、按钮、线束和整屏按占位实体核对。打印请用底孔版 STL 并做后加工。电子装配、线序和首板检查还要对照 [C1 接线图](../docs/06-贴装复核与接线.md)。
+两包各含一份彩色总装 STEP、七个分件 STL、五张 DXF、物料清单、中文装配卡和 SHA-256 校验表。STEP 可在 CAD 中逐件隐藏。PCB 与器件按 C2 设计生成，未包含铜箔微结构、锡膏厚度和螺纹牙型。金属壳、按钮、线束和整屏按占位实体核对。打印请用底孔版 STL 并做后加工。电子装配、线序和首板检查还要对照 [C2 接线图](../docs/06-贴装复核与接线.md)。
 
 ![两款 FA1 正反面](../docs/preview/fa1.png)
 

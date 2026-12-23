@@ -1,27 +1,44 @@
 YAAR USB-only cold boot screen, battery absent / protection open
 * Equivalent available SYS current after path losses, no battery supplement.
 * Simulated start is the end of input qualification. No proprietary DPM model.
-.param budget=90m target=4.30 reservoir=40u logic=29u motor=13u fault=0 slew=1.15m uvlo=1.35
+.param budget=90m target=4.30 reservoir=40u logic=29u motor=13u fault=0 slew=.2m uvlo=2.5
+.param lim=.3 moten=1
 Vusb usb 0 DC 0 PWL(0 0 10u {target})
 Bsource usb sys I=min({budget},max(0,V(usb,sys)/.50))
 Csys sys 0 {reservoir}
 Rbase sys 0 1k
 * Two current-conserving series passes with independent reservoirs and
 * slew-limited targets. Raw LDO rate is an assumption, not a part guarantee.
+* 1.3 V = EN VIH at VIN >=2.5 V, 2.5 V = rated minimum VIN, neither specifies UVLO.
+* Hypothetical hysteretic enable. Count 0 to 7 ms entries from sample transitions.
 Vhigh hi 0 1
 Suv hi good sys 0 valid
 .model valid SW(Ron=1 Roff=1e10 Vt={uvlo-.025} Vh=.025)
 Rgood good 0 1k
+* Independent 1.75 V rising / 1.70 V falling supply observer. No claim
+* to model internal brownout threshold. Test for a second rise after a dip.
+Spor hi mon core 0 boundary
+.model boundary SW(Ron=1 Roff=1e10 Vt=1.725 Vh=.025)
+Rmon mon 0 1k
 Cramp ramp 0 1u
 Bslope 0 ramp I=V(good)*1u/{slew}*min(1,(1-V(ramp))/.01)-(1-V(good))*V(ramp)/10
 Bcore cset 0 V=max(0,min(3.2505*V(ramp),V(sys)-.145))
-Bpass sys core I=min(.300,max(0,V(cset,core)/.14))
+Bpass sys core I=min({lim},max(0,V(cset,core)/.14))
 Clogic core 0 {logic}
-Bmotor mset 0 V=max(0,min(2.955*V(ramp),V(sys)-.145))
-Bpm sys mot I=min(.300,max(0,V(mset,mot)/.25))
+Bmotor mset 0 V=max(0,min(2.955*V(ramp),V(sys)-.380))
+Bpm sys mot I={moten}*min({lim},max(0,V(mset,mot)/.25))
 Cmot mot 0 {motor}
 Ridle mot 0 100k
-* Processor boot with a 28 mA radio pulse. Current tails off below UVLO.
+* U13 stays asserted for at least 130 ms after the rising threshold.
+* 23 ms screen. Below 0.7 V assume high impedance, then use 600 ohms.
+* .3 V at .5 mA applies under the datasheet test condition, not all VDD.
+R1 core nrst 47k
+Rpin core nrst 11k
+Ctrace nrst 0 100p
+Sreset nrst 0 core 0 sink
+.model sink SW(Ron=600 Roff=1e12 Vt=.70 Vh=.001)
+Bhold excess 0 V=min(1,max(0,(V(core)-1.699)*1k))*V(nrst)
+* Hypothetical 8 mA background and 28 mA pulse EVEN in reset. Current falls below 1.6 V.
 Vcpu cpu 0 DC .008 PWL(0 .008 8m .008 8.001m .028 10m .028 10.001m .008)
 Bload core 0 I=V(cpu)*min(1,V(core)/1.6)
 * Negative control only: an erroneous 145 mA auxiliary load for 3 ms.
@@ -29,10 +46,25 @@ Vfault enable 0 DC 0 PULSE(0 {fault} 12m 5u 5u 3m 40m)
 Baux sys 0 I=V(enable)*min(1,V(sys)/1.5)
 .option method=gear reltol=1e-5
 .tran 1u 23m
+.meas tran held_reset MAX V(excess) FROM=0 TO=23m
+.meas tran boot_175 WHEN V(core)=1.75 RISE=1
 .meas tran boot_1 WHEN V(sys)=1 RISE=1
 .meas tran boot_3 WHEN V(core)=3.0 RISE=1
 .meas tran sys_floor MIN V(sys) FROM=7m TO=17m
 .meas tran rail_floor MIN V(core) FROM=7m TO=17m
 .meas tran restored MIN V(core) FROM=22m TO=23m
 .meas tran draw MIN I(Vusb) FROM=10u TO=22m
+.control
+run
+let n = length(time)-1
+let m = n-1
+let status = (v(good) gt 0.5) and (time lt .007)
+let supply = (v(mon) gt 0.5) and (time lt .007)
+let triggers = status[1,n] - status[0,m]
+let crosses = supply[1,n] - supply[0,m]
+let enable_counts = mean(triggers gt 0) * n
+let por_entries = mean(crosses gt 0) * n
+print enable_counts por_entries
+quit
+.endc
 .end

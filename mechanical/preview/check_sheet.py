@@ -94,7 +94,7 @@ def windows(bitmap, m):
             (m, r, xc, yc, err, w, h),
         )
         worst = max(worst, err)
-    return f"PASS {m} 14 clear windows vs KiCad C1 B side projected coordinates; largest centre error {worst:.3f} at {SCALE} px/mm"
+    return f"PASS {m} 14 clear windows vs KiCad C2 B side projected coordinates; largest centre error {worst:.3f} at {SCALE} px/mm"
 
 
 def rulers(bitmap):

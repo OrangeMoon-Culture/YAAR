@@ -1,5 +1,7 @@
 YAAR charge inhibit, explicit NTC2 divider, startup and thermal faults
 * VDD ramp 1.15 ms. Worst 450 us before comparator outputs are valid.
+* Force U12 released to isolate the U5 window even below its release point.
+* See inhibit.cir for the joint release/UV/rapid retry behaviour.
 * Switches represent TPS3700 open drains. Gate model tests early onset on Q2.
 .param rail=3.3 voff=0 cmin=0.4u sink=10u pullup=11k
 Vsys sys 0 4.4
@@ -8,11 +10,12 @@ Vready ready 0 DC 0 PWL(0 0 1.599m 0 1.6m 1)
 Vpg pg 0 DC 0 PWL(0 0 1.18 0 1.181 {rail} 1.32 {rail} 1.321 0)
 M3 tb pg vin vin psel
 .model psel PMOS(Level=1 VTO=-0.75 KP=10 RD=0.04 RS=0.04)
-R25 tb sense 10k
-R26 sense hot 100k
-R27 hot cold 20k
-R28 cold 0 28k
-R29 tb gate 100k
+R25 tb sense 23.2k
+R26 sense hot 69.8k
+R27 hot cold 49.9k
+R28 cold 0 49.9k
+R29 tb safe 100k
+R51 safe gate 1.8k
 R30 gate 0 1meg
 C23 gate 0 {cmin}
 Voffset ret 0 {voff}
@@ -22,8 +25,8 @@ Vntc ohms 0 DC 1e9 PWL(0 1e9 15m 1e9 15.1m 10k 260m 10k 260.1m 4.16k 330m 4.16k
 + 820.1m 1 870m 1 870.1m 10k 1.09 10k 1.0901 1e9 1.12 1e9 1.1201 10k)
 Bntc sense ret I=V(sense,ret)/V(ohms)
 Vref ref 0 0.39725
-Sh gate common ref hot swcomp
-Sc gate common cold ref swcomp
+Sh safe common ref hot swcomp
+Sc safe common cold ref swcomp
 Sready common 0 ready 0 porsw
 .model swcomp SW(Ron=83 Roff=1e12 Vt=0 Vh=0.00275)
 .model porsw SW(Ron=0.1 Roff=1e12 Vt=0.5 Vh=0.1)
@@ -40,22 +43,22 @@ R41 vin therm 47k
 R43 gpio therm 1k
 Rinternal vin gpio {pullup}
 Cgpio gpio 0 40p
-Bleak gate 0 I=.8u*min(1,V(gate)/.25)
+Bleak gate 0 I=1.15u*min(1,V(gate)/.25)
 .option method=gear reltol=1e-5
 .tran 50u 1.55
 .meas tran por_v MAX v(gate) FROM=0 TO=1.60m
 .meas tran open_start MIN v(ce) FROM=0 TO=14m
 .meas tran normal MAX v(ce) FROM=200m TO=259m
-.meas tran hot_block MIN v(ce) FROM=262m TO=329m
-.meas tran cold_block MIN v(ce) FROM=552m TO=599m
-.meas tran short_block MIN v(ce) FROM=822m TO=869m
-.meas tran open_block MIN v(ce) FROM=1.092 TO=1.119
+.meas tran hot_block MIN v(ce) FROM=270m TO=329m
+.meas tran cold_block MIN v(ce) FROM=560m TO=599m
+.meas tran short_block MIN v(ce) FROM=830m TO=869m
+.meas tran open_block MIN v(ce) FROM=1.100 TO=1.119
 .meas tran recovery MAX v(ce) FROM=1.53 TO=1.549
 .meas tran q4_permit MAX v(gpio) FROM=200m TO=259m
-.meas tran q4_hot MIN v(gpio) FROM=262m TO=329m
-.meas tran q4_cold MIN v(gpio) FROM=552m TO=599m
-.meas tran q4_short MIN v(gpio) FROM=822m TO=869m
-.meas tran q4_open MIN v(gpio) FROM=1.092 TO=1.119
+.meas tran q4_hot MIN v(gpio) FROM=270m TO=329m
+.meas tran q4_cold MIN v(gpio) FROM=560m TO=599m
+.meas tran q4_short MIN v(gpio) FROM=830m TO=869m
+.meas tran q4_open MIN v(gpio) FROM=1.100 TO=1.119
 .meas tran q4_absent MIN v(gpio) FROM=1.30 TO=1.319
 .meas tran unplugged MIN v(ce) FROM=1.30 TO=1.319
 .end

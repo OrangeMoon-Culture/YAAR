@@ -1,7 +1,7 @@
 """Solve actual copper zones, via barrels and routed stubs in the same DC network.
 
 Use beside copper.py (independent plane tests) and conduction.py (ideal planes).
-Here each return via connects to both inner ground layers. All scenarios are
+Here each return via connects to all dedicated inner ground layers. All scenarios are
 engineering screens. They do not include battery chemistry, plane inductance or AC.
 """
 import os
@@ -16,17 +16,24 @@ import numpy as np
 from scipy import ndimage, sparse
 import pyamg
 import sexpdata
-from parts import ROOT, BOARDS, component_map
+from family import REV, report, ROOT, BOARDS, component_map
 from verify import project, children, attr, loc, require
 from conduction import Network, RHO, FOIL, PLATING
+from board import LAYERS, ROUTING, GAPS, FOILS
 from topology import grid as quantize
 from copper import copper, grid as raster
 
 # Copper centre locations in the nominal stack. For the barrel screen expand
-# their end-to-end span to the entire 1.20 mm. Routing layers are 0,3,5.
-Z = (0, 0.1265, 0.3645, 0.7805, 1.0185, 1.145)
-PLANES = {"GND": (1, 4), "SYS": (2,), "+3V3": (3,)}
-ROUTE = {0: 0, 3: 1, 5: 2}
+# their end-to-end span to the entire 1.20 mm. Exclude optional ground fill
+# on the D1 signal layer from the credited return path.
+Z = [0.0]
+for i, gap in enumerate(GAPS):
+    Z.append(round(Z[-1] + gap + (FOILS[i] + FOILS[i + 1]) / 2, 7))
+PLANES = {"GND": (1, 4, 6) if REV == "D1" else (1, 4), "SYS": (2,), "+3V3": (3,)}
+ROUTE = {LAYERS.index(z): k for k, z in enumerate(ROUTING)}
+PANEL_RETURN = "J3.17" if REV == "D1" else "J3.2"
+MOTOR_RETURN = "U8.8" if REV == "D1" else "Q1.2"
+MOTOR_SUPPLY = "U8.10" if REV == "D1" else "U8.1"
 SCENARIOS = {
     "GND": [
         ("pack", "J2.4", {"U2.17": 0.7}),
@@ -38,8 +45,10 @@ SCENARIOS = {
                 "U2.8": 0.005,
                 "U1.21": 0.080,
                 "U4.47": 0.010,
-                "J3.2": 0.048,
+                PANEL_RETURN: 0.048,
                 "U5.2": 0,
+                "U12.1": 0,
+                "U13.1": 0,
                 "R28.2": 0,
                 "U3.2": 0,
             },
@@ -52,8 +61,10 @@ SCENARIOS = {
                 "U2.8": 0.005,
                 "U1.21": 0.080,
                 "U4.47": 0.010,
-                "J3.2": 0.048,
+                PANEL_RETURN: 0.048,
                 "U5.2": 0,
+                "U12.1": 0,
+                "U13.1": 0,
                 "R28.2": 0,
                 "U3.2": 0,
             },
@@ -66,18 +77,42 @@ SCENARIOS = {
             {"U9.9": 0.61, "U1.21": 0.040, "U4.47": 0.015, "U5.2": 0, "U2.8": 0, "R28.2": 0},
         ),
         ("white", "J2.4", {"U4.47": 0.175, "U9.9": 0.210, "U1.21": 0.040}),
-        ("paper", "J2.4", {"J3.2": 0.060, "U1.21": 0.030, "U5.2": 0.010}),
-        ("stack", "U2.17", {"U9.9": 0.610, "Q1.2": 0.150, "U1.21": 0.080}),
+        ("paper", "J2.4", {PANEL_RETURN: 0.060, "U1.21": 0.030, "U5.2": 0.010}),
+        ("stack", "U2.17", {"U9.9": 0.610, MOTOR_RETURN: 0.150, "U1.21": 0.080}),
     ],
     "SYS": [
+        ("detect", "U2.10", {"U5.5": 0.001, "U3.1": 0.100, "U4.40": 0.015}),
         ("cold", "U2.10", {"L1.1": 0.610, "U3.1": 0.040, "U4.40": 0.015}),
         ("white", "U2.10", {"L1.1": 0.375, "U4.40": 0.010, "U3.1": 0.040}),
-        ("stack", "U2.10", {"L1.1": 0.610, "U8.1": 0.150, "U3.1": 0.080}),
+        (
+            "stack",
+            "U2.10",
+            {"L1.1": 0.610, "U3.1": 0.230}
+            if REV == "D1"
+            else {"L1.1": 0.610, MOTOR_SUPPLY: 0.150, "U3.1": 0.080},
+        ),
     ],
     "+3V3": [
-        ("paper", "U3.5", {"U1.19": 0.030, "U7.1": 0.060, "U5.5": 0.010}),
+        ("interlock", "U3.5", {"U12.3": 0, "U13.3": 0, "Q3.2": 0.01, "U1.19": 0.03, "U7.1": 0.06}),
+        ("paper", "U3.5", {"U1.19": 0.030, "U7.1": 0.060, "Q3.2": 0.010}),
     ],
 }
+
+
+if REV == "D1":
+    SCENARIOS["GND"] += [
+        ("epd-pulse", "J2.4", {"R48.2": 0.24, "J3.17": 0.02, "U1.21": 0.03, "U5.2": 0.01}),
+        ("pump-return", "R48.2", {"C35.2": 1.2, "J3.17": 0}),
+        ("pump-local", "R48.2", {"C42.2": 1.2, "J3.17": 0}),
+        ("lra", "J2.4", {"U8.8": 0.10, "U1.21": 0.04}),
+    ]
+    SCENARIOS["SYS"] += [
+        ("epd-pulse", "U2.10", {"U3.1": 0.30}),
+        ("lra", "U2.10", {"U3.1": 0.14}),
+    ]
+    SCENARIOS["+3V3"].append(("lra", "U3.5", {"U8.10": 0.10, "U1.19": 0.04}))
+    SCENARIOS["+3V3"].append(("stack", "U3.5", {"U8.10": 0.15, "U1.19": 0.08}))
+    SCENARIOS["+3V3"].append(("epd-pulse", "U3.5", {"U1.19": 0.03, "U7.1": 0.26, "Q3.2": 0.01}))
 
 
 def bar_resistance(low, high, diameter):
@@ -107,7 +142,7 @@ class Mesh:
             previous = None
             for z in sorted(set(PLANES[net]) | set(ROUTE)):
                 if pad:
-                    if z not in PLANES[net] and z not in [0, 5]:
+                    if z not in PLANES[net] and z not in [0, len(LAYERS) - 1]:
                         continue
                     key = ("slot", x, y, z) if z else trace.root(pad)
                 elif z in ROUTE:
@@ -255,7 +290,9 @@ class Mesh:
 def summary(fine):
     lines = [
         "Mixed grid DC screen. 60 C, 30/15 um outer/inner, 18 um through plating.",
-        "Battery and USB via currents, shared return paths and both GND layers.",
+        "Battery and USB via currents, shared return paths and both GND layers."
+        if REV == "C2"
+        else "Three GND planes. White is the higher C2 stress envelope. Booster and haptic pulses are sizing cases.",
         "Source at a single pad. Excludes connectors except the stated NTC allowance, switch and LDO losses.",
     ]
     for board in BOARDS:
@@ -274,7 +311,7 @@ def summary(fine):
             line = abs(ground(case, "U5.2") - ground(case, "R28.2"))
             rail = (
                 abs(ground(case, "U3.2") - ground(case, "U5.2"))
-                + fine[board, "+3V3", "paper", "U5.5"]
+                + fine[board, "+3V3", "paper", "Q3.2"]
             )
             require(delta < 30 and line < 1 and rail < 10, (case, delta, line, rail))
             limit = (30 - max(abs(v) for v in shifts)) / 0.223
@@ -284,9 +321,25 @@ def summary(fine):
             lines.append(
                 f"    NTC offset incl. 80 mOhm lead <= {delta:.2f} mV. Lead ceiling {limit:.1f} mOhm at 223 mA."
             )
+            monitor = abs(ground(case, "U12.1") - ground(case, "U5.2"))
+            offset = monitor + abs(
+                fine[board, "+3V3", "interlock", "U12.3"] - fine[board, "+3V3", "interlock", "Q3.2"]
+            )
+            require(offset < 5, ("supervisor", offset))
+            power_at_cpu = abs(ground(case, "U13.1") - ground(case, "U1.21")) + abs(
+                fine[board, "+3V3", "interlock", "U13.3"] - fine[board, "+3V3", "interlock", "U1.19"]
+            )
+            require(power_at_cpu < 5, ("CPU reset threshold budget", power_at_cpu))
+            lines.append(f"    U13 vs U1 rail and ground delta <= {power_at_cpu:.3f} mV, 5 mV allowance.")
+            lines.append(
+                f"    U12 vs Q3 source incl U5 ground error <= {offset:.3f} mV under 100 mA test rail and this USB return."
+            )
             lines.append(
                 f"    Detector vs divider ground {line:.3f} mV. Rail+ground screen {rail:.3f} mV."
             )
+        detector = sys("detect", "U5.5")
+        require(detector < 10, ("SYS to U5", detector))
+        lines.append(f"  SYS to U5 with 116 mA distributed load {detector:.3f} mV.")
         pack = ground("pack", "U2.17")
         cold = sys("cold", "L1.1") + ground("cold", "U9.9")
         white = sys("white", "L1.1") + ground("white", "U9.9")
@@ -310,8 +363,30 @@ def summary(fine):
             "    The 30 mV allowance applies to charging. Measure supplement/recovery transients separately."
         )
         lines.append(
-            f"  U3.5 to U7.1 and J3.2 return: {fine[board,'+3V3','paper','U7.1']+ground('paper','J3.2'):.3f} mV before FET, EPD_V and cable."
+            f"  U3.5 to U7.1 and {PANEL_RETURN} return: {fine[board,'+3V3','paper','U7.1']+ground('paper',PANEL_RETURN):.3f} mV before FET, EPD_V and cable."
         )
+        if REV == "D1":
+            panel = fine[board, "+3V3", "epd-pulse", "U7.1"] + max(
+                ground("epd-pulse", i) for i in ["R48.2", "J3.17"]
+            )
+            lra = (
+                sys("lra", "U3.1")
+                + fine[board, "+3V3", "lra", MOTOR_SUPPLY]
+                + ground("lra", MOTOR_RETURN)
+            )
+            require(panel < 15 and lra < 10, ("D1 path", panel, lra))
+            lines.append(
+                f"  260 mA panel input path without U7 and the switched rail: {panel:.3f} mV."
+            )
+            fly = max(ground("pump-return", "C35.2"), ground("pump-local", "C42.2"))
+            rese = max(ground(t, "J3.17") for t in ("pump-local", "pump-return"))
+            require(fly < 25 and rese < 15, ("D1 pulse return", fly, rese))
+            lines.append(
+                f"  Separate 1.2 A local charge-transfer paths: return <= {fly:.3f} mV, R48 reference to VSS <= {rese:.3f} mV."
+            )
+            lines.append(
+                f"  U2 to U3 and U3 to U8 + J2 return for 100 mA haptics and 40 mA logic: {lra:.3f} mV."
+            )
     lines.append(
         "PASS two mesh resolutions, all contacts and cases, residual and power balance checks."
     )
@@ -346,7 +421,7 @@ def main():
                     fine[model, net, label, pin] = drop
     if args.net or args.one or args.coarse:
         return
-    out = ROOT / "verification"
+    out = report("pdn.txt").parent
     lines = summary(fine)
     print(*lines, sep="\n")
     (out / "pdn.txt").write_text("\n".join(lines) + "\n", encoding="utf8", newline="\n")

@@ -105,7 +105,7 @@ class Sheet:
         self.rect(x, 11, 3, 8, ACCENT)
         self.text(x + 6, 15, "YAAR", 17, INK, BOLD)
         self.text(x + 27, 15, b.model, 17, TEAL, BOLD)
-        self.text(x + 49, 15, title, 15, INK)
+        self.text(x + (55 if b.rev == "D1" else 49), 15, title, 15, INK)
         self.text(self.w - 12, 15, en, 9, TEAL, BOLD, "right")
         self.rule(x, 23, self.w - x, 23, INK, 0.45)
         self.rule(x, self.h - 18, self.w - x, self.h - 18, MUTED, 0.3)
@@ -132,6 +132,10 @@ class Sheet:
 
     def board(self, side, mid, cy, k=3, labels=True):
         b = self.b
+        slim = b.rev == "D1"
+        scale = "2.5:1" if slim and b.h > 120 else "3:1"
+        if labels and scale == "2.5:1":
+            k = 2.5
         w, h = b.w * k, b.h * k
         ox, oy = mid - w / 2, cy - h / 2
         tx = lambda x: ox + (x if side == "F" else b.w - x) * k
@@ -164,7 +168,7 @@ class Sheet:
         for ref, c in defs.items():
             x, y, rot, _ = b.pos[ref]
             x = tx(x)
-            y = ty(y + {"J2": -0.45, "J3": 0.45}.get(ref, 0))
+            y = ty(y + {"J2": -0.45, "J3": 0 if slim else 0.45}.get(ref, 0))
             ww, hh = c.body[:2]
             if rot % 180:
                 ww, hh = hh, ww
@@ -186,7 +190,7 @@ class Sheet:
                     if ref.startswith(("J", "SW"))
                     else INK
                 )
-                if ref in ("F1", "F2", "D13", "L1"):
+                if ref in ("F1", "F2", "D13", "L1", "L2", "D21", "D22", "D23"):
                     body = ACCENT
                 if side == "B":
                     body = {
@@ -194,11 +198,16 @@ class Sheet:
                         "D18": "#1856AD",
                         "D19": "#08754B",
                         "D20": "#A35B03",
-                    }.get(ref, INK)
+                    }.get(ref, body if slim else INK)
                 self.rect(x - ww / 2, y - hh / 2, ww, hh, body, "", min(ww, hh) * 0.09)
                 if ref == "U1":
                     self.rect(x - ww / 2, y - hh / 2, ww, 3.3 * k, PALE)
-                if ref in ("J1", "J2", "J3"):
+                if slim and (ref == "J3" or c.pkg == "APFA2507"):
+                    edge = x + ww * 0.50 * (1 if ref == "J3" or x > mid else -1)
+                    self.rule(
+                        edge, y - hh * 0.38, edge, y + hh * 0.38, ACCENT, 0.55 if labels else 0.22
+                    )
+                elif ref in ("J1", "J2", "J3"):
                     edge = y - hh / 2 if ref == "J2" else y + hh / 2
                     self.rule(
                         x - ww * 0.34, edge, x + ww * 0.34, edge, ACCENT, 0.48 if labels else 0.18
@@ -213,7 +222,11 @@ class Sheet:
                         0.65 if labels else 0.24,
                     )
             # Dot indicates electrical land 1; no artificial polarity on passives.
-            if ref.startswith(("U", "Q", "J")) or ref == "D13" or side == "B":
+            if (
+                ref.startswith(("U", "Q", "J"))
+                or ref in ("D13", "D21", "D22", "D23")
+                or (side == "B" and (not slim or ref.startswith("D")))
+            ):
                 self.disc(px, py, 0.21 * k, ACCENT, WHITE, 0.15 if labels else 0.08)
             if not labels:
                 continue
@@ -237,14 +250,20 @@ class Sheet:
                     15: (0, 4),
                     16: (0, 4),
                 }.get(n, (5.8, 0))
+                if slim and n <= 5:
+                    dx = -5.8
                 lx += dx
                 ly += dy
                 ink = TEAL
             elif ref == "J4":
                 ly -= 6
                 ink = VIOLET
-            elif side == "B":
-                if int(ref[1:]) <= 10:
+            elif side == "B" and ref.startswith("D"):
+                if c.pkg == "APFA2507":
+                    lx += 6.7 if x < mid else -6.7
+                    fontsize = 7.4
+                    self.disc(px, py, 0.19 * k, ACCENT, WHITE, 0.14)
+                elif int(ref[1:]) <= 10:
                     lx += 11 if x < mid else -11
                     fontsize = 9.0
                     self.disc(x, y, 2.7, WHITE)
@@ -264,6 +283,10 @@ class Sheet:
                 fontsize = 10.0
             elif ref in ("U6", "U7", "U9", "U10"):
                 fontsize = 6.6
+            if slim and k < 3 and not is_tp:
+                fontsize *= 0.89
+            if slim and ref == "D22":
+                ang = 90
             size = pdfmetrics.stringWidth(ref, face, fontsize) / mm
             if ink == WHITE and size + 0.25 > (hh if ang else ww):
                 # Extend dark background only across the component's own land span.
@@ -284,7 +307,7 @@ class Sheet:
             self.text(
                 mid,
                 oy + h + 6,
-                f"{b.w:g} x {b.h:g} mm    /    R3    /    3:1",
+                f"{b.w:g} x {b.h:g} mm    /    R3    /    {scale}",
                 9,
                 MUTED,
                 BOLD,
@@ -292,8 +315,11 @@ class Sheet:
             )
         return tx, ty
 
+    def scale_text(self):
+        return "2.5:1" if self.b.rev == "D1" and self.b.h > 120 else "3:1"
+
     def component_side(self):
-        self.start("元件面装配图", "F    /    COMPONENT SIDE     +     3:1")
+        self.start("元件面装配图", "F    /    COMPONENT SIDE     +     " + self.scale_text())
         b = self.b
         self.board("F", 91, 210)
         self.title(32, "01", "从电子元件面观察")
@@ -310,10 +336,10 @@ class Sheet:
                 ("U1", "陶瓷天线端朝上，底面有内排焊点"),
                 ("SW1 / 2", "从发光面看，左为 SW1，右为 SW2"),
                 ("L1", "短划标记向下，接 2 脚 SW"),
-                ("D13", "色环向下，1 脚接 VMOT"),
+                ("D21–23", "横放的色带向右，竖放的色带向下") if b.rev == "D1" else ("D13", "色环向下，1 脚接 VMOT"),
                 ("F1", "USB 侧，16 V，1206L075/16WR"),
                 ("F2", "电池侧，6 V，1206L075SLYR"),
-                ("J4", "左红右黑，黑线接 MOTOR_N"),
+                ("J4", "左 HPLUS，右 HMINUS，两线都不能接地") if b.rev == "D1" else ("J4", "左红右黑，黑线接 MOTOR_N"),
                 ("U11", "首脚接 VBACKUP，检查方向"),
             ]
         ):
@@ -361,11 +387,21 @@ class Sheet:
         self.paper.showPage()
 
     def optical_side(self):
-        self.start("发光面装配图", "B    /    OPTICAL SIDE     +     3:1")
+        self.start("发光面装配图", "B    /    OPTICAL SIDE     +     " + self.scale_text())
         b = self.b
         tx, ty = self.board("B", 91, 210)
         self.title(32, "01", "从透明片方向观察")
         self.para(44, ["USB-C 仍在下方。图已左右翻转，坐标表按本图", "左上角读取。装配 CSV 仍以元件面为准。"])
+        if b.rev == "D1":
+            from slim_drawing import optical
+
+            optical(self)
+        else:
+            self.c1_optics(tx)
+        self.light_table()
+
+    def c1_optics(self, tx):
+        b = self.b
         self.title(67, "02", "D1 至 D10 共阳灯")
         # Pin labels are derived from the real B-side land positions.
         x, y = 233, 99
@@ -394,7 +430,10 @@ class Sheet:
             )
         self.rule(x + 13, y + 16, x + 18, y + 11, WHITE, 0.75)
         self.para(124, ["缺角在右下，1 脚为红色阴极。2 脚共阳。", "橙点标出 1 脚位置。点亮前先核对料带方向，", "随后用低亮度逐颗测红、绿、蓝。"])
-        self.title(151, "03", "发光中心坐标")
+
+    def light_table(self):
+        b = self.b
+        self.title(151, "03", "灯体中心坐标" if b.rev == "D1" else "发光中心坐标")
         self.rect(180, 159, 105, 8, INK)
         xs = [181, 203, 245, 264, 283]
         for x, s, a in zip(
@@ -416,7 +455,13 @@ class Sheet:
             for x, v in zip(xs[2:], [b.w - x0, y0, x0]):
                 self.text(x, y, f"{v:.2f}", 9, INK, REG, "right")
         self.rule(180, 291, 285, 291, MUTED)
-        self.para(300, ["按图右上起，先向下，再从左下向上依次编号。", "设计导光窗时，使用 X (B) 和 Y。X (F) 供交叉核对。"])
+        self.para(
+            300,
+            [
+                "按图右下起，先向上，再从左上向下依次编号。" if b.rev == "D1" else "按图右上起，先向下，再从左下向上依次编号。",
+                "设计导光窗时，使用 X (B) 和 Y。X (F) 供交叉核对。",
+            ],
+        )
         self.title(322, "04", "底部四颗指示灯")
         cols = ["#B3322B", "#1856AD", "#08754B", "#A35B03"]
         for i, t in enumerate(["红", "蓝", "绿", "琥珀"]):
@@ -431,6 +476,11 @@ class Sheet:
     def gauge(self):
         self.start("外形与线束核对", "1:1    /    FIT CHECK", True)
         b = self.b
+        if b.rev == "D1":
+            from slim_drawing import gauge
+
+            gauge(self)
+            return
         self.text(12, 31, "A4 纵向纸张。打印时选择实际大小，关闭缩放。先测下方标尺，再将裸板与孔位对齐。", 9.5)
         for s, m, t in [("F", 57, "F   /   元件面"), ("B", 153, "B   /   发光面")]:
             self.text(m, 41, t, 10, TEAL, CN, "center")

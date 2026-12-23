@@ -1,5 +1,6 @@
 YAAR charger sharing and split temperature return, connected cable
 * Sensitivity experiment only. Deliberately force a light demand even outside
+* U12 forced released as upper bound on unwanted re-enable. Forced load outside
 * firmware's allowed temperature window. No emulation of TS or silicon delays.
 .param source=.090 cell=3.52 path=.59 rtn=.085 threshold=.040
 .param ntc=10k rail=3.24 ca=9u cb=14u cc=9u cd=.4u hold=.137 trip=.400 enabled=1
@@ -26,17 +27,18 @@ Ibase sys 0 15m
 Ilamp sys 0 DC 0 PWL(0 0 1m 0 1.05m .610 1.8m .610 1.85m 0
 + 3m 0 3.01m {hold} 34m {hold} 34.01m 0)
 * Always plugged, so PGOOD and the low-R bias PMOS are assumed on.
-R25 vdd sense 10k
-R26 sense hot 100k
-R27 hot cold 20k
-R28 cold 0 28k
-R29 vdd gate 100k
+R25 vdd sense 23.2k
+R26 sense hot 69.8k
+R27 hot cold 49.9k
+R28 cold 0 49.9k
+R29 vdd safe 100k
+R51 safe gate 1.8k
 R30 gate 0 1meg
 C23 gate 0 {cd} IC={2.90*enabled}
 Rntc sense ret {ntc}
 Vref ref 0 {trip}
-Sh gate 0 ref hot sa
-Sc gate 0 cold ref sb
+Sh safe 0 ref hot sa
+Sc safe 0 cold ref sb
 .model sa SW(Ron=83 Roff=1e12 Vt=0.00275 Vh=0.00275)
 .model sb SW(Ron=83 Roff=1e12 Vt=-0.00275 Vh=0.00275)
 Bdiff drop 0 V=V(bat,sys)

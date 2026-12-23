@@ -11,7 +11,7 @@ import spice
 from parts import component_map
 
 OUT = spice.ROOT / "verification"
-CASES = (("cold", "26.7k", 0, 0.404), ("normal", "10k", 1, 0.400), ("hot", "4.25k", 0, 0.396))
+CASES = (("cool_edge", "22k", 0, 0.404), ("cold", "26.7k", 0, 0.404), ("normal", "10k", 1, 0.400), ("hot", "4.25k", 0, 0.396))
 SOURCES = (0.060, 0.090, 0.277, 0.366)
 LOADS = (0.020, 0.137)
 
@@ -37,7 +37,7 @@ def configs():
         )
     for source, cd in product((0.060, 0.090), ("10n", "40n")):
         yield "small_C23", dict(
-            ntc="26.7k",
+            ntc="22k",
             cell=3.52,
             source=source,
             path=0.59,
@@ -61,10 +61,10 @@ def main():
     cir = (spice.MODEL / "supplement.cir").read_text("utf8").splitlines()
     for model in ("AK50", "EF47"):
         d = component_map(model)
-        for k in range(25, 31):
+        for k in [*range(25, 31), 51]:
             name = "R" + str(k)
             wire = next(row for row in cir if row.startswith(name + " ")).split()[-1]
-            spice.check(wire == d[name].value.split()[0].replace("M", "meg"), name)
+            spice.check(wire == spice.resistor_value(d[name].value.split()[0]), name)
         spice.check(d["C23"].value.startswith("1u "), "C23")
     cases = list(configs())
     with ThreadPoolExecutor(max_workers=5) as pool:
@@ -84,7 +84,7 @@ def main():
         f"ngspice | USB supplement model | {len(main)} cases + {len(negative)} low-C23 negative controls",
         "Already connected and settled. 55 mA base, 610 mA cold pulse, 20 or 137 mA steady light input.",
         "Positive pack current = discharge. The 60 mA source is a deliberate input-starvation stress.",
-        "C23 state preset to blocked for hot/cold, enabled for normal. No internal TS or time delay model.",
+        "C23 state preset to blocked for hot/cold, enabled for normal. U12 held released, no internal TS or time delay model.",
     ]
 
     def report(k, unit, group=main):
@@ -98,7 +98,9 @@ def main():
     lines.append("Cold/hot with forced load demand")
     report("gate_hi", "V", disabled)
     report("charge_max", "A", disabled)
-    lines.append("Undersized delay capacitor comparison")
+    lines.append("22 kOhm boundary case, actual C23")
+    report("gate_hi", "V", [q for q in disabled if q["condition"] == "cool_edge"])
+    lines.append("22 kOhm with undersized delay capacitor comparison")
     report("gate_hi", "V", negative)
     lines.append("Nominal temperature, cell 3.52 and 3.80 V, modelled steady interval")
     lines.append("  source_mA   light_mA    battery_mA_min   battery_mA_max")

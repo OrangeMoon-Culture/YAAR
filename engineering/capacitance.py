@@ -15,7 +15,7 @@ BIASES = {
     "VCAP": 2.0,
     "VMOT": 3.1,
     "+3V3": 3.4,
-    "EPD_V": 3.4,
+    "EPD_V": 3.5,
     "T_OK": 3.4,
     "BAT": 4.3,
     "SYS": 4.5,
@@ -26,28 +26,37 @@ BIASES = {
 # Typical Samsung DC Bias plots @25 C. Extrema rounded out to the next 0.1 pp.
 # Only the design points are recorded. There is no guaranteed lot minimum in those curves.
 CURVES = {
+    "CL31B475KBHNNNE": (
+        4.7, "4u7 50V X7R", "1206", {3.4: (-0.3, 1.7), 25: (-52.6, 1.7)}
+    ),
+    "CL21B105KBFNNNE": (
+        1, "1u 50V X7R", "0805", {3.4: (-0.4, 1.0), 25: (-39.4, 1.0)}
+    ),
     "CL10B104KB8NNNC": (
         0.1,
         "100n 50V X7R",
         "0603",
-        {1.5: (0, 0.9), 3.4: (0, 1.2), 4.3: (0, 1.2), 4.5: (0, 1.2), 5.3: (0, 1.2), 5.5: (-0.1, 1.2)},
+        {1.5: (0, 0.9), 3.4: (0, 1.2), 4.3: (0, 1.2), 4.5: (0, 1.2), 5.3: (0, 1.2), 5.5: (-0.1, 1.2), 25: (-27.2, 1.2)},
     ),
     "CL10B105KA8NNNC": (
         1,
         "1u 25V X7R",
         "0603",
-        {2.0: (-2.6, 0.2), 3.4: (-9.1, 0.2), 4.5: (-14.8, 0.2)},
+        {2.0: (-2.6, 0.2), 3.4: (-9.1, 0.2), 3.5: (-9.6, 0.2), 2.5: (-4.7, 0.2), 4.5: (-14.8, 0.2)},
     ),
     "CL21B106KOQNNNE": (10, "10u 16V X7R", "0805", {3.1: (-26.8, 0.1), 3.4: (-30.7, 0.1)}),
     "CL21B475KAFNNNE": (
         4.7,
         "4u7 25V X7R",
         "0805",
-        {3.4: (-14.2, 0.9), 4.5: (-24.1, 0.9), 5.5: (-32.7, 0.9)},
+        {3.4: (-14.2, 0.9), 3.5: (-15.1, 0.9), 4.5: (-24.1, 0.9), 5.5: (-32.7, 0.9)},
     ),
     "CL31B106KBHNNNE": (10, "10u 50V X7R", "1206", {4.5: (-11.6, 2.4)}),
     "CL31B226KPHNNNE": (22, "22u 10V X7R", "1206", {4.3: (-25.2, 1.8), 5.3: (-34.0, 1.8)}),
 }
+D_BIASES = {k: v for k, v in BIASES.items() if k != "VMOT"}
+D_BIASES.update(VREG_H=2.5, EPD_CORE=2.5)
+D_BIASES.update(dict.fromkeys("VGH VGL EPD_SW VSH1 VSH2 VSL VCOM".split(), 25))
 # Lower and upper envelopes used for transient tests, rounded outwards.
 # The C23 lower bound is shared with the independent charge-delay check.
 TRANSIENT = {
@@ -100,13 +109,19 @@ def recheck(folder):
 
 
 def read(board, basename):
-    with (ROOT / "hardware" / board / (basename + ".csv")).open(
+    folder = ROOT / "hardware"
+    if board.endswith("D"):
+        folder /= "D1"
+    with (folder / board / (basename + ".csv")).open(
         encoding="utf-8-sig", newline=""
     ) as f:
         return list(csv.DictReader(f))
 
 
 def scan(board):
+    raw = board.endswith("D")
+    excluded = EXCLUDED - {"C15"} if raw else EXCLUDED
+    biases = D_BIASES if raw else BIASES
     nets = defaultdict(dict)
     for pin in read(board, "pins"):
         if pin["Ref"].startswith("C"):
@@ -122,7 +137,7 @@ def scan(board):
         for ref in refs:
             name = row["Manufacturer and order code"]
             require(name == placed[ref]["MPN"], ref)
-            if ref in EXCLUDED:
+            if ref in excluded:
                 continue
             code = name.removeprefix("Samsung ")
             nominal, value, land, points = CURVES[code]
@@ -132,14 +147,17 @@ def scan(board):
                 ref,
             )
             rail = nets[ref]["1"]
-            require(nets[ref]["2"] == "GND" and ref not in values, ref)
-            voltage = BIASES[rail]
+            floating = raw and ref == "C33"
+            low_side = "PUMP" if floating else "GND"
+            require(nets[ref]["2"] == low_side and ref not in values, ref)
+            require(not floating or rail == "EPD_SW", "flying capacitor terminals")
+            voltage = biases[rail]
             lo, hi = points[voltage]
             # Initial 10%, X7R temperature 15%, additional aging and model allowances 10% each.
             low = nominal * 0.9 * 0.85 * 0.9 * 0.9 * (1 + lo / 100)
             high = nominal * 1.1 * 1.15 * (1 + hi / 100)
             num = int(ref[1:])
-            if num in TRANSIENT:
+            if num in TRANSIENT and not (raw and num in (13, 14)):
                 a, b = TRANSIENT[num]
                 require(a <= low <= high <= b, (board, ref, low, high))
             values[ref] = rail, nominal, low, high
@@ -147,7 +165,7 @@ def scan(board):
                 [
                     board,
                     ref,
-                    rail,
+                    "EPD_SW-to-PUMP" if floating else rail,
                     code,
                     voltage,
                     lo,
@@ -158,27 +176,45 @@ def scan(board):
                     source(code),
                 ]
             )
-    require(set(values) == set(nets) - EXCLUDED and len(values) == 25, board)
+    require(set(values) == set(nets) - excluded and len(values) == (40 if raw else 27), board)
     lines.append(f"{board}   uF                nominal     screen low    screen high")
-    for rail in sorted(BIASES):
+    for rail in sorted(biases):
         group = [v[1:] for v in values.values() if v[0] == rail]
         total, lower, upper = map(sum, zip(*group))
-        lines.append(f"  {rail:<12} {len(group):2} pcs   {total:10.3f} {lower:13.3f} {upper:14.3f}")
+        label = "SW-to-PUMP" if rail == "EPD_SW" else rail
+        lines.append(f"  {label:<12} {len(group):2} pcs   {total:10.3f} {lower:13.3f} {upper:14.3f}")
         if rail in ("VBUS", "SYS", "BAT", "+3V3"):
             maximum = {"VBUS": 10, "SYS": 47, "BAT": 47, "+3V3": 200}[rail]
             require(upper <= maximum, (rail, upper))
-    for num, rail, target in [
+    checks = [
         (16, "VBUS", 1),
         (17, "BAT", 4.7),
         (18, "SYS", 4.7),
-        (20, "SYS", 0.47),
-        (21, "+3V3", 0.47),
-        (13, "SYS", 0.47),
-        (14, "VMOT", 0.47),
+        (20, "SYS", 2.0),
+        (21, "+3V3", 1.5),
+        (44, "+3V3", 0.06),
+        (45, "+3V3", 0.06),
         (26, "VLED", 8),
         (27, "SYS", 4.7),
         (23, "T_OK", 0.4),
-    ]:
+    ]
+    if raw:
+        checks += [
+            (13, "VREG_H", .55), (14, "+3V3", .55), (15, "+3V3", 2.0),
+            (33, "EPD_SW", 1.2), (35, "VGL", .35), (37, "VGH", .35),
+            (42, "VGL", .045), (43, "VGH", .045)
+        ]
+        for refs, lo, hi in [
+            ([9,32,40], 5.2, 13.3), ([33], 1.2, 6.1), ([35], .35, 1.3),
+            ([37], .35, 1.3), ([42], .045, .13), ([43], .045, .13)
+        ]:
+            low = sum(values["C" + str(n)][2] for n in refs)
+            high = sum(values["C" + str(n)][3] for n in refs)
+            require(lo <= low <= high <= hi, (board, refs, low, high))
+            lines.append(f"  paper.py C{refs}   {low:.4f}..{high:.4f} in [{lo:g}, {hi:g}] uF")
+    else:
+        checks += [(13, "SYS", 2.0), (14, "VMOT", 1.5)]
+    for num, rail, target in checks:
         r, _, low, high = values["C" + str(num)]
         require(r == rail and low >= target, (num, rail, low, target))
         lines.append(f"  C{num} {rail:8}  {low:6.3f} .. {high:6.3f}   >= {target:g} uF")
@@ -193,6 +229,11 @@ def main():
     args = parser.parse_args()
     if args.recheck:
         recheck(args.recheck)
+    for group, subdir in [(("AK50","EF47"),""),(("AK50D","EF47D"),"D1")]:
+        publish(group, subdir)
+
+
+def publish(group, subdir):
     log = [
         "Typical DC-bias data, initial and temperature tolerance stack, two extra 10% downside margins.",
         "Direct rail sums exclude switched loads, IC internals and parasitics. No guaranteed minima.",
@@ -213,14 +254,15 @@ def main():
         ]
     ]
     saved = None
-    for board in ("AK50", "EF47"):
+    for board in group:
         values, lines, rows = scan(board)
         require(saved is None or saved == values, "different board budgets")
         saved = values
         log.extend(lines)
         records.extend(rows)
-    log.append("PASS 50 placements, 20 local lower screens, 8 rail upper screens, matched C budgets.")
-    folder = ROOT / "verification"
+    log.append(f"PASS {len(records)-1} placements, local and rail checks, matched budgets.")
+    folder = ROOT / "verification" / subdir
+    folder.mkdir(parents=True, exist_ok=True)
     (folder / "capacitance.txt").write_text("\n".join(log) + "\n", encoding="utf8", newline="\n")
     with (folder / "capacitance.csv").open("w", encoding="utf8", newline="") as f:
         csv.writer(f, lineterminator="\n").writerows(records)

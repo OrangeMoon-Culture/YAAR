@@ -8,15 +8,16 @@ import argparse, hashlib, io, json, os, subprocess, tempfile, zipfile
 from pathlib import Path
 from pypdf import PdfReader
 import assembly, cad, cam, verify
+from family import REV, report as report_path
 from verify import BOARDS, ROOT, WORK, project, require
 
 PACK = ROOT / "hardware" / "prototype"
 PDF = ROOT / "output" / "pdf"
-REPORT = ROOT / "verification" / "cam.txt"
+REPORT = report_path("cam.txt")
 TABLES = {"assembly.csv", "placement.csv", "BOM.csv", "pins.csv", "via_fill.csv"}
 DOC = "READ-FIRST.txt"
 MANIFEST = "sha256.json"
-REV = "C1"
+SLIM = REV == "D1"
 
 
 def normalized(path):
@@ -61,14 +62,37 @@ def fab_files(m):
 
 def notes(m):
     w, h = BOARDS[m]
-    return f"""YAAR  /  {m}  /  REV {REV}  /  Prototype for process review
+    if SLIM:
+        notice = (
+            "D1   /   SGM2210 + dual supervisors, APFA side LEDs, APHD1608 indicators, raw glass and differential LRA.\n"
+            "D1 专用。两列侧灯分别朝板外，灯号按装配图。禁用 C2 电子件、固件和开孔图替代。"
+        )
+        layers, label, places = 8, "八", 143
+        order = (
+            "In3 3V3 / In4 GND / In5 信号与地 / In6 GND / B。\n"
+            "介质厚度设计值 77 / 200 / 77 / 294 / 77 / 200 / 77 um。"
+        )
+        wiring = (
+            "- J3 for GDEY0154D67 bare display. FH12 bottom contact. Tail from right, pin 1 at USB end.\n"
+            "  Verify FPC length, width, stiffener, contact, curvature and solder joints before fitting.\n"
+            "  Disconnect power and verify discharge on all HV nodes before handling.\n"
+            "- J4 for C08-00A LRA. Both leads are driven. Neither may be grounded.\n"
+            "- Verify D1-D10 optical direction outwards. D21-D23 cathodes follow assembly drawing.\n"
+            "  Confirm L2 height, J3 toe solder volume and EP coverage on the first articles."
+        )
+    else:
+        notice = "C2   /   SGM2210 LDOs, dual supervisors and revised thermal guard.\n需按 C2 全包备料、生产。禁用旧版稳压器、温控电阻或钢网。"
+        layers, label, places = 6, "六", 125
+        order = "In3 信号与 3V3 / In4 GND / B。"
+        wiring = "- J3 requires the complete 3.3 V display module, not the bare panel."
+    copper = "/".join(["35", *(["18"] * (layers - 2)), "35"])
+    note = f"""YAAR  /  {m}  /  REV {REV}  /  Prototype for process review
 Engineering sample only. Not qualified for production or battery operation.
-ECO 1   /   D17-D20 Kingbright APHD1608 low-current domes, cathode to USB.
-状态灯按本包新焊盘、钢网和料表生产。勿混用旧版 APHHS1608 清单或光绘。
+{notice}
 
 成板 {w:g} x {h:g} mm，外形取 Edge_Cuts 中心线，四角 R3。天线端朝上，USB-C 口朝下。
-六层 FR4，成板 1.20 mm，外层 35 um，内层 18 um，沉金，黑油白字。
-F / In1 GND / In2 SYS / In3 信号与 3V3 / In4 GND / B。工厂回传实际叠层和阻焊能力。
+{label}层 FR4，成板 1.20 mm，外层 35 um，内层 18 um，沉金，黑油白字。
+F / In1 GND / In2 SYS / {order}工厂回传实际叠层和阻焊能力。
 0.15 mm 线宽线距。四个 2.10 mm 固定孔和两个 0.65 mm 定位孔不镀铜。
 J1 四个金属化长槽，G85。两份公制钻孔文件分开导入，禁止整体镜像或缩放。
 普通 0.50/0.25 mm 通孔双面盖油。八个散热焊盘内孔须树脂填实、磨平并电镀盖铜。
@@ -79,8 +103,8 @@ F、B 钢网按 0.10 mm 评审。不得全局缩孔、开窗或合并散热焊�
 外层压缩包另含电测网表、原理图、装配图、物料表和坐标表。请保留对应版本。
 
 Fabrication hold points
-- Finished {w:g} x {h:g} mm, R3 at profile centreline. 6-layer FR4, 1.20 mm finished.
-- ENIG, black mask, white legend. Cu 35/18/18/18/18/35 um. Return stack for approval.
+- Finished {w:g} x {h:g} mm, R3 at profile centreline. {layers}-layer FR4, 1.20 mm finished.
+- ENIG, black mask, white legend. Cu {copper} um. Return stack for approval.
 - Both drill files required, absolute metric. J1 has 4 plated G85 slots, 2 unplated pegs.
 - VIPPO mandatory at 8 listed vias only (U2 x2, U4 x4, U9 x2). Resin fill, planarize,
   plate over. Stop if via_fill.csv is absent or inconsistent. Tent remaining vias both sides.
@@ -90,16 +114,16 @@ Fabrication hold points
 - Confirm all exceptions with design owner before fabrication.
 
 Assembly references in the outer archive
-- assembly.csv gives body centres, land datum and first land in F projection for 120 placements.
+- assembly.csv gives body centres, land datum and first land in F projection for {places} placements.
   Verify feeder orientation and nozzle offset. J1 also needs all 4 plated shield joints soldered.
 - placement.csv includes test lands and J4. Do NOT feed it directly to the placement machine.
+- U12: TLV803EA30DBZR (330A, charge). U13: TLV803EA26DBZR (326A, CPU). Pin 1 ground. Never fit the R pinout. Do not substitute non-RCP LDOs.
 - J4 receives motor wires only. TP1..16 are test points. Keep F1 and F2 distinct.
 - J2 is for the custom protected 1S pack with two independent NTCs only.
   Check polarity and wiring unpowered. Use a limited supply and battery emulator for bring-up.
-- J3 requires the complete 3.3 V display module, not the bare panel.
-""".encode(
-        "utf8"
-    )
+{wiring}
+"""
+    return note.encode("utf8")
 
 
 def compress(files):
@@ -248,7 +272,10 @@ def examine(m, data, tables, d, mutations):
         [(297, 420), (297, 420), (210, 297)],
         [["元件面装配图", "TP16", "J4", "U11"], ["发光面装配图", "D20", "D10"], ["外形与线束核对", "50 mm", "NTC2"]],
     )
-    pdf_check(payload[sch], m, [(594, 420)], [["BQ24074", "E73-2G4M08S1C", "TPS61252", "RV-3032"]])
+    need = ["BQ24074", "E73-2G4M08S1C", "TPS61252", "RV-3032", "TLV803EA30", "TLV803EA26", "SGM2210-3.3"]
+    if SLIM:
+        need.extend(["DRV2605L", "GDEY0154D67", "RESE"])
+    pdf_check(payload[sch], m, [(841, 594) if SLIM else (594, 420)], [need])
     for n, content in artwork.items():
         (d / n).write_bytes(content)
     (d / (m + ".d356")).write_bytes(payload[m + ".d356"])
@@ -256,7 +283,7 @@ def examine(m, data, tables, d, mutations):
         f"{archive} SHA256 {sha(data)}",
         f"{fab} SHA256 {sha(payload[fab])}",
         f"PCB (LF) SHA256 {manifest['source_lf'][m+'.kicad_pcb']}",
-        "PASS source hashes, archive members, BOM / assembly / placement / pin lists, A2 schematic and A3/A4 maps",
+        f"PASS source hashes, archive members, BOM / assembly / placement / pin lists, A{1 if SLIM else 2} schematic and A3/A4 maps",
     ]
     reports.extend(cam.audit(assembly.ReadBoard(m), d, d / "via_fill.csv", mutations))
     return reports, {PDF / ass: payload[ass], PDF / sch: payload[sch]}
@@ -277,7 +304,7 @@ def main():
     _, pick, _ = assembly.run()
     publish = {}
     report = [
-        "YAAR C1 / audit of files read back from the actual nested prototypes",
+        f"YAAR {REV} / audit of files read back from the actual nested prototypes",
         "All dimensions mm. Numerical geometry checks, not a fab yield guarantee.",
     ]
     first = None

@@ -57,15 +57,20 @@ def measurement(spec):
     return model, config, v
 
 
+def resistor_value(code):
+    return re.sub(r"(\d+)k(\d+)$", r"\1.\2k", code).replace("M", "meg")
+
+
 def compare_model():
     parts = component_map("AK50")
     for model, values in {
         "guard": {
             21: "47k",
-            25: "10k",
-            26: "100k",
-            27: "20k",
-            28: "28k",
+            25: "23k2",
+            26: "69k8",
+            27: "49k9",
+            28: "49k9",
+            51: "1k8",
             29: "100k",
             30: "1M",
             41: "47k",
@@ -81,11 +86,18 @@ def compare_model():
             wire = re.search(r"(?m)^" + name + r" (.+)$", data)[1].split()[-1]
             if wire == "{rd}":
                 wire = re.search(r" rd=(\S+)", data)[1]
-            check(wire == nom.replace("5k1", "5.1k").replace("M", "meg"), name + " SPICE")
+            check(wire == resistor_value(nom), name + " SPICE")
     for name, v in [
         ("C15", "10n"),
         ("R16", "4k7"),
         ("C23", "1u"),
+        ("C44", "100n"),
+        ("C45", "100n"),
+        ("R1", "47k"),
+        ("U13", "TLV803EA26"),
+        ("U12", "TLV803EA30"),
+        ("U3", "SGM2210-3.3"),
+        ("U8", "SGM2210-3.0"),
         ("L1", "1uH"),
         ("C31", "100p"),
         ("R44", "20k"),
@@ -117,7 +129,7 @@ def main():
         jobs.append((len(jobs), m, cfg))
 
     for r, g, k, s, pu in product(
-        [3.24, 3.30, 3.36], [-0.030, 0.03], [0, 1], ["0", "10u"], ["11k", "16k"]
+        [3.0, 3.24, 3.30, 3.38], [-0.030, 0.03], [0, 1], ["0", "10u"], ["11k", "16k"]
     ):
         add("guard", rail=r, voff=g, cmin=cap(23, k), sink=s, pullup=pu)
     for rp, rd in product(["56k", "22k", "10k"], [5049, 5100, 5151]):
@@ -182,8 +194,9 @@ def main():
             per=f"{307.6923/ratio:.4f}n",
             initial=initial,
         )
-    for a, b, s, h, k, uv in product(
-        ["60m", "90m", "100m"], [3.9, 4.3], [".75m", "1.15m"], [0, "145m"], [0, 1], [1.17, 1.59]
+    for a, b, s, h, k, uv, current, erm in product(
+        ["60m", "90m", "100m"], [3.9, 4.3], ["0.10m", "0.35m", "1.15m"],
+        [0, "145m"], [0, 1], [1.30, 2.50], [.30,.90], [0,1]
     ):
         add(
             "startup",
@@ -192,10 +205,13 @@ def main():
             slew=s,
             fault=h,
             uvlo=uv,
-            reservoir="14u" if k == 0 else "40u",
-            logic="9u" if k == 0 else "29u",
-            motor=cap(14, k),
+            reservoir=(("14u","40u") if erm else ("13u","34u"))[k],
+            logic=(("9u","29u") if erm else ("13u","36u"))[k],
+            motor=cap(14, k) if erm else "1n",
+            lim=current,
+            moten=erm,
         )
+    brownouts = 0
     totals = {}
     stats = {}
     with ThreadPoolExecutor(max_workers=6) as pool:
@@ -254,13 +270,20 @@ def main():
                 check(2.7 < v["syslow"] and v["syshigh"] < 5.5, (m, c, v))
                 check(4.53 < v["low"] and v["high"] < 5.3 and v["ilmax"] < 1.9, (m, c, v))
             if m == "startup":
+                tag += "_C2" if c["moten"] else "_D1"
+                check(v["por_entries"] >= 1 and v["boot_175"] < .060, ("supply POR",m,c,v))
+                # Count raw power excursions. U13 keeps the real pin low across them.
+                if not c["fault"] and v["por_entries"] > 1:
+                    brownouts += 1
+                check(v["held_reset"] <= .300, ("U13 must hold CPU in reset",m,c,v))
+                check(v["enable_counts"] >= 1, ("enable edge",m,c,v))
                 check(0 < v["boot_1"] < 0.001 and v["boot_1"] < v["boot_3"] < 0.0065, (m, c, v))
                 check(
                     v["restored"] > 3.2 and -v["draw"] <= float(c["budget"][:-1]) / 1000 + 1e-5,
                     (m, c, v),
                 )
                 if c["fault"]:
-                    tag = "startup_overload_control"
+                    tag += "_overload_control"
                     check(v["sys_floor"] < 1.6 and v["rail_floor"] < 3.0, (m, c, v))
                 else:
                     check(v["sys_floor"] > 3.6 and v["rail_floor"] > 3.2, (m, c, v))
@@ -268,11 +291,14 @@ def main():
             for k, x in v.items():
                 stats.setdefault(tag + " " + k, []).append(x)
                 rows.append([tag, " ".join(f"{k}={x}" for k, x in c.items()), k, f"{x:.8g}"])
+    check(brownouts > 0, "expected weak-source raw supply recrossing not exercised")
     with (ROOT / "verification/spice.csv").open("w", encoding="utf8", newline="") as f:
         csv.writer(f, lineterminator="\n").writerows(
             [["case", "parameters", "metric_SI", "value_SI"], *rows]
         )
     log = ["ngspice -b | circuit-level sensitivity screens, not vendor transistor models"]
+    log.append(f"Repeated raw 1.75/1.70 V crossings before 7 ms: {brownouts} of {totals['startup_C2']+totals['startup_D1']} no-fault cases.")
+    log.append("POR entries are comparator transitions, not MCU resets. U13 hold model covers first 23 ms.")
     for tag, n in totals.items():
         log.append(f"PASS {tag} x {n}")
     for k, d in stats.items():

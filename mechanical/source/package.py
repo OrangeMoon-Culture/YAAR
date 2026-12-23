@@ -187,11 +187,11 @@ def cutlist(u):
     emit("Washer", 2, "polymer", (4.1, 4.1, 0.3), "bore 2.2; verify holding torque")
     emit("Pass", 1, "reference", (u.w, u.h, 5), "replace with measured pass")
     emit(
-        "C1",
+        "C2",
         1,
         "assembled PCB",
         (u.w, u.h, 1.20),
-        "see separate C1 fabrication package; includes SMT; ERM counted below",
+        "see separate C2 fabrication package; includes SMT; ERM counted below",
     )
     emit(
         "PackMax",
@@ -202,7 +202,7 @@ def cutlist(u):
     )
     emit("PackPad", 1, "removable adhesive", (42, 24, 0.25), "battery supplier approval required")
     emit(
-        "Motor", 1, "310-103", (10.4, 10.4, 3.24), "incl. adhesive; already referenced in C1 at J4"
+        "Motor", 1, "310-103", (10.4, 10.4, 3.24), "incl. adhesive; already referenced in C2 at J4"
     )
     emit(
         "EPD",
@@ -270,7 +270,7 @@ def pack_archive(u):
         files[name] = Path(name).read_bytes()
     manifest = {
         "name": title(u),
-        "pcb": "C1",
+        "pcb": "C2",
         "units": "mm",
         "status": "fit study; prototype only",
         "input_sha256": codehash(u),
@@ -296,7 +296,7 @@ def inspect_archive(u, buf):
         require(sum(e.file_size for e in z.infolist()) < 60 * 2**20, "oversize archive")
         manifest = json.loads(z.read("manifest.json"))
         require(
-            manifest["name"] == title(u) and manifest["units"] == "mm" and manifest["pcb"] == "C1",
+            manifest["name"] == title(u) and manifest["units"] == "mm" and manifest["pcb"] == "C2",
             "target",
         )
         require(manifest["input_sha256"] == codehash(u), "outdated design source")
@@ -372,7 +372,7 @@ def main():
         results = list(pool.map(job, [(m, opt.check, opt.scene, opt.design) for m in BOARDS]))
     # Nothing under prototype or verification is written until both checks succeed.
     header = [
-        f"YAAR / {opt.design} / C1     CAD interference and fabrication file review    mm",
+        f"YAAR / {opt.design} / C2     CAD interference and fabrication file review    mm",
         "Nominal geometry with simplified parts. Does not qualify retention, vibration, bending, wear, RF or cell safety.",
     ]
     report = "\n\n".join(["\n".join(header)] + ["\n".join(r[0]) for r in results]) + "\n"

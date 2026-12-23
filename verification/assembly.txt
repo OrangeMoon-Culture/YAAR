@@ -1,28 +1,30 @@
-YAAR C1 / saved board assembly checks / mm, F view, origin top left, +Y down
+YAAR C2 / saved board assembly checks / mm, F view, origin top left, +Y down
 100 um rectangular apertures. Fabrication registration tolerances are not included.
 
-AK50 SHA256 (LF) 7c3c6d5ef368c360be585ee235195b791c55bafc7efe1a06bb9656c2418c3990
+AK50 SHA256 (LF) 304f9305c2fe8640c156428e814f0b6b93cf29db762fc9c42cb2fd09913260d0
 PASS J1 slots/pegs/CC, J2 battery, J3 display, J4 motor and two side keys
 PASS 6 mm JST disengagement paths against other F lands
 PASS E73 S1C 43 assignments, 26 x 3.6 antenna clearance, max SPI clock/data or SW run below shield 0.000
 PASS PTC variants, ICs, switch parts, coil dot end, RGB, charger, status and flyback polarity
+PASS SGM2210 RCP, TLV803EA30 charge / TLV803EA26 MCU reset, C23 discharge path and 4 NTC divider values
 PASS MEMS pad escape, poured ground exclusion, no via or centre trace, 79.12% paste target
-PASS 120 machine placement candidates, 4 PTH stakes, J4 leads and test pads excluded
-PASS 445 apertures, minimum web: mask 0.100 stencil 0.150
+PASS 125 machine placement candidates, 4 PTH stakes, J4 leads and test pads excluded
+PASS 457 apertures, minimum web: mask 0.100 stencil 0.150
 PASS lowest area ratio 0.7333 at 100 um, min aspect 2.00. Reject 120 um unmodified (0.6111)
 PASS EP nominal paste ratios: U2 59.88%, U4 61.89%, U9 87.50%, U10 58.13%
-PASS 15 controlled assembly mutations rejected
+PASS 28 controlled assembly mutations rejected
 PASS Ebyte AD library: all 43 pads, worst centre offset 0.004999 mm
 
-EF47 SHA256 (LF) 4237c028c6e176531bd7d49240234fb590aa6ab8fbde684c8e6f79aeb2bd00c3
+EF47 SHA256 (LF) eec5a993d9e2702b627639d1f45ff4072b1bc87ab24e9a5186cf0ab435e6dec3
 PASS J1 slots/pegs/CC, J2 battery, J3 display, J4 motor and two side keys
 PASS 6 mm JST disengagement paths against other F lands
 PASS E73 S1C 43 assignments, 26 x 3.6 antenna clearance, max SPI clock/data or SW run below shield 0.000
 PASS PTC variants, ICs, switch parts, coil dot end, RGB, charger, status and flyback polarity
+PASS SGM2210 RCP, TLV803EA30 charge / TLV803EA26 MCU reset, C23 discharge path and 4 NTC divider values
 PASS MEMS pad escape, poured ground exclusion, no via or centre trace, 79.12% paste target
-PASS 120 machine placement candidates, 4 PTH stakes, J4 leads and test pads excluded
-PASS 445 apertures, minimum web: mask 0.100 stencil 0.150
+PASS 125 machine placement candidates, 4 PTH stakes, J4 leads and test pads excluded
+PASS 457 apertures, minimum web: mask 0.100 stencil 0.150
 PASS lowest area ratio 0.7333 at 100 um, min aspect 2.00. Reject 120 um unmodified (0.6111)
 PASS EP nominal paste ratios: U2 59.88%, U4 61.89%, U9 87.50%, U10 58.13%
-PASS 15 controlled assembly mutations rejected
+PASS 28 controlled assembly mutations rejected
 PASS Ebyte AD library: all 43 pads, worst centre offset 0.004999 mm

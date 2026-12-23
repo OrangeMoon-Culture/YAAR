@@ -73,7 +73,7 @@ def chart(output, dpi):
     fig.text(
         0.956,
         0.929,
-        "YAAR    /    C1     +     FA2",
+        "YAAR    /    C2     +     FA2",
         ha="right",
         fontsize=13,
         color="#215F60",

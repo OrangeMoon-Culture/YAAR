@@ -1,0 +1,29 @@
+YAAR U13 - external nRESET pull, recovery delay and supply dip
+* Translate a U13 input waveform into a delayed open drain with assumed Ron.
+* Starts from an empty rail, then a 50 ms sag after initial release.
+.param vin=3.3 dip_v=2.4 slew=1.5m fall=100u rt=47k pull=11k cpin=100p
+.param release=.202 assert=.40005 recovery=.652 present=1 ron=600
+Vcore vcc 0 DC 0 PWL(0 0 {slew} {vin} .400 {vin} {.400+fall} {dip_v} .450 {dip_v} {.450+slew} {vin})
+Vdrv hold 0 DC 1 PWL(0 1 {release} 1 {release+1u} 0 {assert} 0 {assert+1u} 1 {recovery} 1 {recovery+1u} 0)
+Bvalid active 0 V={present}*V(hold)*min(1,max(0,(V(vcc)-.699)*1k))
+SOD reset 0 active 0 driver
+.model driver SW(Ron={ron} Roff=1e12 Vt=.50 Vh=.01)
+R1 vcc reset {rt}
+Rpin vcc reset {pull}
+Cboard reset 0 {cpin}
+Bleak reset 0 I=1.35u*min(1,max(0,V(reset)/.30))
+* Check actual ratio when VDD >= 1.70 V. Do not extend the spec to a dead rail.
+Blow checklo 0 V=max(0,V(reset)-.30*V(vcc))*min(1,max(0,(V(vcc)-1.699)*1k))
+Bhigh checkhi 0 V=V(reset)-.70*V(vcc)
+Bpull drawn 0 V=V(vcc,reset)*(1/{rt}+1/{pull})
+.option method=gear reltol=2e-5
+.tran 20u .84 0 20u
+.meas tran boot_low MAX V(checklo) FROM=0 TO=.129
+.meas tran running MIN V(checkhi) FROM=.30 TO=.399
+.meas tran held MAX V(checklo) FROM=.411 TO=.579
+.meas tran restored MIN V(checkhi) FROM=.75 TO=.83
+.meas tran draw MAX V(drawn) FROM=0 TO=.84
+.meas tran offvol MAX V(reset) FROM=.01 TO=.12
+.meas tran ready WHEN V(reset)=1.60 RISE=1
+.meas tran atdip FIND V(reset) AT=.42
+.end

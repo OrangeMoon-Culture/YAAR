@@ -1,69 +1,101 @@
 ngspice -b | circuit-level sensitivity screens, not vendor transistor models
-PASS guard x 48
+Repeated raw 1.75/1.70 V crossings before 7 ms: 4 of 288 no-fault cases.
+POR entries are comparator transitions, not MCU resets. U13 hold model covers first 23 ms.
+PASS guard x 64
 PASS cc x 9
 PASS motor_comparison x 12
 PASS load x 72
 PASS warm_low_supply x 12
 PASS switching x 486
-PASS startup x 48
-PASS startup_overload_control x 48
-guard por_v                      0.0246157 .. 0.0820587
+PASS startup_D1 x 144
+PASS startup_C2 x 144
+PASS startup_D1_overload_control x 144
+PASS startup_C2_overload_control x 144
+guard por_v                      0.0222637 .. 0.0809813
 guard open_start                 3.93 .. 4.4
-guard normal                     5.59202e-05 .. 7.35524e-05
+guard normal                     5.63272e-05 .. 8.21841e-05
 guard hot_block                  3.93 .. 4.4
 guard cold_block                 3.93 .. 4.4
 guard short_block                3.93 .. 4.4
 guard open_block                 3.93 .. 4.4
-guard recovery                   5.57521e-05 .. 6.97943e-05
-guard q4_permit                  0.19083 .. 0.280475
-guard q4_hot                     3.24 .. 3.36
-guard q4_cold                    3.24 .. 3.36
-guard q4_short                   3.24 .. 3.36
-guard q4_open                    3.24 .. 3.36
-guard q4_absent                  3.24 .. 3.36
+guard recovery                   5.61451e-05 .. 7.7752e-05
+guard q4_permit                  0.176739 .. 0.282161
+guard q4_hot                     3 .. 3.38
+guard q4_cold                    3 .. 3.38
+guard q4_short                   3 .. 3.38
+guard q4_open                    3 .. 3.38
+guard q4_absent                  3 .. 3.38
 guard unplugged                  3.93 .. 4.4
 cc sampled                       0.413494 .. 1.6998
 cc idle                          5.42308e-06 .. 2.15841e-05
 cc released                      2.65799e-05 .. 8.62233e-05
-motor_comparison min_sys         3.33257 .. 3.33262
-motor_comparison min_mcu         3.17609 .. 3.17614
-motor_comparison motor_v         2.899 .. 2.90052
+motor_comparison min_sys         3.33265 .. 3.3327
+motor_comparison min_mcu         3.17617 .. 3.17622
+motor_comparison motor_v         2.89675 .. 2.89822
 motor_comparison peak_vds        3.26347 .. 3.26575
 motor_comparison peak_coil       0.14495 .. 0.145026
 motor_comparison peak_fet        0.144954 .. 2.47793
-motor_comparison min_bat         3.37558 .. 3.37563
-motor_comparison peak_pack       0.373954 .. 0.37403
-load min_sys                     3.08514 .. 3.91774
-load min_mcu                     2.92866 .. 3.23902
-load motor_v                     2.88527 .. 2.89985
-load peak_vds                    3.2301 .. 3.26723
-load peak_coil                   0.144992 .. 0.144992
-load peak_fet                    0.144996 .. 0.23911
-load min_bat                     3.12807 .. 3.96075
-load peak_pack                   0.373049 .. 0.373996
-warm_low_supply min_sys          3.13633 .. 3.13636
-warm_low_supply min_mcu          2.97985 .. 2.97988
-warm_low_supply motor_v          2.89985 .. 2.89985
-warm_low_supply peak_vds         3.2301 .. 3.26723
-warm_low_supply peak_coil        0.144992 .. 0.144992
-warm_low_supply peak_fet         0.144996 .. 0.23911
-warm_low_supply min_bat          3.17934 .. 3.17937
-warm_low_supply peak_pack        0.373955 .. 0.373996
+motor_comparison min_bat         3.37565 .. 3.37569
+motor_comparison peak_pack       0.373841 .. 0.373915
+load min_sys                     3.09785 .. 3.91774
+load min_mcu                     2.94137 .. 3.23902
+load motor_v                     2.66713 .. 2.89985
+load peak_vds                    3.07914 .. 3.26723
+load peak_coil                   0.137486 .. 0.144992
+load peak_fet                    0.137489 .. 0.23911
+load min_bat                     3.13952 .. 3.96075
+load peak_pack                   0.362196 .. 0.373996
+warm_low_supply min_sys          3.14297 .. 3.14299
+warm_low_supply min_mcu          2.9865 .. 2.98651
+warm_low_supply motor_v          2.71141 .. 2.71143
+warm_low_supply peak_vds         3.09178 .. 3.18934
+warm_low_supply peak_coil        0.1382 .. 0.140965
+warm_low_supply peak_fet         0.138204 .. 0.239107
+warm_low_supply min_bat          3.1849 .. 3.18491
+warm_low_supply peak_pack        0.364553 .. 0.364575
 switching low                    4.65928 .. 5.14596
 switching high                   4.6827 .. 5.17304
 switching ilmax                  0.275086 .. 0.746733
 switching syslow                 3.00531 .. 4.37787
 switching syshigh                3.05 .. 4.40004
 switching steady                 4.66904 .. 5.15765
-startup boot_1                   0.000140763 .. 0.000672323
-startup boot_3                   0.000884388 .. 0.00476842
-startup sys_floor                3.88404 .. 4.28384
-startup rail_floor               3.24284 .. 3.24414
-startup restored                 3.24565 .. 3.24694
-startup draw                     -0.1 .. -0.06
-startup_overload_control boot_1  0.000140763 .. 0.000672323
-startup_overload_control boot_3  0.000884388 .. 0.00476842
-startup_overload_control sys_floor 0.614335 .. 1.09389
-startup_overload_control rail_floor 0.674579 .. 2.42237
-startup_overload_control restored 3.24565 .. 3.24694
-startup_overload_control draw    -0.1 .. -0.06
+startup_D1 held_reset            0.204688 .. 0.204903
+startup_D1 boot_175              0.000497695 .. 0.00272785
+startup_D1 boot_1                0.000130713 .. 0.00057148
+startup_D1 boot_3                0.000850612 .. 0.00408837
+startup_D1 sys_floor             3.88389 .. 4.28369
+startup_D1 rail_floor            3.2428 .. 3.24621
+startup_D1 restored              3.2456 .. 3.24901
+startup_D1 draw                  -0.1 .. -0.06
+startup_D1 enable_counts         1 .. 23
+startup_D1 por_entries           1 .. 1
+startup_C2 held_reset            0.204688 .. 0.204904
+startup_C2 boot_175              0.000507058 .. 0.00339257
+startup_C2 boot_1                0.000140763 .. 0.000672323
+startup_C2 boot_3                0.000873192 .. 0.00473356
+startup_C2 sys_floor             3.88387 .. 4.28367
+startup_C2 rail_floor            3.24279 .. 3.24621
+startup_C2 restored              3.2456 .. 3.24901
+startup_C2 draw                  -0.1 .. -0.06
+startup_C2 enable_counts         1 .. 24
+startup_C2 por_entries           1 .. 2
+startup_D1_overload_control held_reset 0.204688 .. 0.204903
+startup_D1_overload_control boot_175 0.000497695 .. 0.00272785
+startup_D1_overload_control boot_1 0.000130713 .. 0.00057148
+startup_D1_overload_control boot_3 0.000850612 .. 0.00408837
+startup_D1_overload_control sys_floor 0.614335 .. 1.04296
+startup_D1_overload_control rail_floor 1.02451 .. 2.54521
+startup_D1_overload_control restored 3.2456 .. 3.24901
+startup_D1_overload_control draw -0.1 .. -0.06
+startup_D1_overload_control enable_counts 1 .. 23
+startup_D1_overload_control por_entries 1 .. 1
+startup_C2_overload_control held_reset 0.204688 .. 0.204904
+startup_C2_overload_control boot_175 0.000507058 .. 0.00339257
+startup_C2_overload_control boot_1 0.000140763 .. 0.000672323
+startup_C2_overload_control boot_3 0.000873192 .. 0.00473356
+startup_C2_overload_control sys_floor 0.614335 .. 1.09332
+startup_C2_overload_control rail_floor 0.579532 .. 2.39693
+startup_C2_overload_control restored 3.2456 .. 3.24901
+startup_C2_overload_control draw -0.1 .. -0.06
+startup_C2_overload_control enable_counts 1 .. 24
+startup_C2_overload_control por_entries 1 .. 2

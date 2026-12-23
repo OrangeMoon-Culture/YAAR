@@ -2,29 +2,39 @@ Mixed grid DC screen. 60 C, 30/15 um outer/inner, 18 um through plating.
 Battery and USB via currents, shared return paths and both GND layers.
 Source at a single pad. Excludes connectors except the stated NTC allowance, switch and LDO losses.
 AK50
-  left USB return: charge offsets at TS/TPS3700/ladder 0.776/0.762/0.766 mV
+  left USB return: charge offsets at TS/TPS3700/ladder 0.776/0.763/0.766 mV
     NTC offset incl. 80 mOhm lead <= 18.62 mV. Lead ceiling 131.0 mOhm at 223 mA.
-    Detector vs divider ground 0.003 mV. Rail+ground screen 0.722 mV.
-  right USB return: charge offsets at TS/TPS3700/ladder 0.784/0.795/0.800 mV
+    U13 vs U1 rail and ground delta <= 0.405 mV, 5 mV allowance.
+    U12 vs Q3 source incl U5 ground error <= 0.029 mV under 100 mA test rail and this USB return.
+    Detector vs divider ground 0.003 mV. Rail+ground screen 0.750 mV.
+  right USB return: charge offsets at TS/TPS3700/ladder 0.784/0.795/0.801 mV
     NTC offset incl. 80 mOhm lead <= 18.64 mV. Lead ceiling 130.9 mOhm at 223 mA.
-    Detector vs divider ground 0.006 mV. Rail+ground screen 0.764 mV.
+    U13 vs U1 rail and ground delta <= 0.405 mV, 5 mV allowance.
+    U12 vs Q3 source incl U5 ground error <= 0.033 mV under 100 mA test rail and this USB return.
+    Detector vs divider ground 0.006 mV. Rail+ground screen 0.792 mV.
+  SYS to U5 with 116 mA distributed load 0.576 mV.
   J2 return at 700 mA: 2.722 mV. Single USB return at 366 mA <= 2.018 mV.
-  U2.10 to L1.1 plus U9.9 to J2.4: 7.838 mV cold, 4.854 mV white
-    Equivalent screen 11.787 and 11.420 mOhm vs 15 mOhm path allowance.
+  U2.10 to L1.1 plus U9.9 to J2.4: 7.839 mV cold, 4.854 mV white
+    Equivalent screen 11.789 and 11.422 mOhm vs 15 mOhm path allowance.
     No-USB 665 mA discharge: pack negative could sit 55.27 mV below detector ground.
     The 30 mV allowance applies to charging. Measure supplement/recovery transients separately.
-  U3.5 to U7.1 and J3.2 return: 2.501 mV before FET, EPD_V and cable.
+  U3.5 to U7.1 and J3.2 return: 2.507 mV before FET, EPD_V and cable.
 EF47
-  left USB return: charge offsets at TS/TPS3700/ladder 0.776/0.761/0.765 mV
+  left USB return: charge offsets at TS/TPS3700/ladder 0.777/0.762/0.765 mV
     NTC offset incl. 80 mOhm lead <= 18.62 mV. Lead ceiling 131.0 mOhm at 223 mA.
-    Detector vs divider ground 0.004 mV. Rail+ground screen 0.598 mV.
-  right USB return: charge offsets at TS/TPS3700/ladder 0.785/0.793/0.799 mV
+    U13 vs U1 rail and ground delta <= 0.340 mV, 5 mV allowance.
+    U12 vs Q3 source incl U5 ground error <= 0.044 mV under 100 mA test rail and this USB return.
+    Detector vs divider ground 0.004 mV. Rail+ground screen 0.607 mV.
+  right USB return: charge offsets at TS/TPS3700/ladder 0.785/0.794/0.800 mV
     NTC offset incl. 80 mOhm lead <= 18.64 mV. Lead ceiling 130.9 mOhm at 223 mA.
-    Detector vs divider ground 0.006 mV. Rail+ground screen 0.639 mV.
+    U13 vs U1 rail and ground delta <= 0.340 mV, 5 mV allowance.
+    U12 vs Q3 source incl U5 ground error <= 0.048 mV under 100 mA test rail and this USB return.
+    Detector vs divider ground 0.006 mV. Rail+ground screen 0.649 mV.
+  SYS to U5 with 116 mA distributed load 0.573 mV.
   J2 return at 700 mA: 2.704 mV. Single USB return at 366 mA <= 1.991 mV.
-  U2.10 to L1.1 plus U9.9 to J2.4: 8.199 mV cold, 5.076 mV white
-    Equivalent screen 12.330 and 11.943 mOhm vs 15 mOhm path allowance.
+  U2.10 to L1.1 plus U9.9 to J2.4: 8.202 mV cold, 5.077 mV white
+    Equivalent screen 12.334 and 11.947 mOhm vs 15 mOhm path allowance.
     No-USB 665 mA discharge: pack negative could sit 55.27 mV below detector ground.
     The 30 mV allowance applies to charging. Measure supplement/recovery transients separately.
-  U3.5 to U7.1 and J3.2 return: 2.107 mV before FET, EPD_V and cable.
+  U3.5 to U7.1 and J3.2 return: 2.112 mV before FET, EPD_V and cable.
 PASS two mesh resolutions, all contacts and cases, residual and power balance checks.

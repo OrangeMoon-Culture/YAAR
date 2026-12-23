@@ -1,8 +1,8 @@
-YAAR / FA2 / C1     CAD interference and fabrication file review    mm
+YAAR / FA2 / C2     CAD interference and fabrication file review    mm
 Nominal geometry with simplified parts. Does not qualify retention, vibration, bending, wear, RF or cell safety.
 
 AK50-FA2
-PASS 176 non-cosmetic items incl. all 120 placed parts, 15400 pairs, 330 narrow-phase checks, zero positive volume interference
+PASS 181 non-cosmetic items incl. all 125 placed parts, 16290 pairs, 330 narrow-phase checks, zero positive volume interference
 SIZE maximum assembled extents 62.32 x 115.55 x 26.18 mm incl. controls / screw heads
 VOLUME nominal PA12 solids 41.24 cm^3 before tapping
 SUBTOTAL PA12 and PC only, 41.235 + 7.738 cm^3 at 0.99 and 1.20 g/cm^3 = 50.11 g (NOT assembled weight)
@@ -17,10 +17,10 @@ PASS antenna-side 26 x 8 secondary keep-out, optical window gauge 28.8, L1/PH ga
 PASS insert, spacer and backing load path, sample stack play 0.25, 14 optical apertures to diffuser
 PASS rejected 8 deliberately wrong assemblies: thick pass, oversize pack, shifted cap, unseated plunger, shifted display, oversize plug, compound through arm, blocked viewing area
 PASS folded 16 x 1.15 strap gauge; negative control caught a loose loop in the cover path
-PASS staged assembly, motor parked at (17.9,44) bottom 7.15; caught motor placed before carrier; J3/J2 body stroke 3.5; driver diameter 3.0; 10246 narrow-phase steps at <=0.25 pitch
+PASS staged assembly, motor parked at (17.9,44) bottom 7.15; caught motor placed before carrier; J3/J2 body stroke 3.5; driver diameter 3.0; 10551 narrow-phase steps at <=0.25 pitch
 PASS screen preposition 6.0 toward strap, lift 0.0, insert then seat; individual lead envelopes
-PASS 16 package entries, PCB, source and payload hashes verified; archive SHA256 fabb972be1ac39186ab71305ffececcc6f13b4f5a8a224078a83a6e3c982b47e
-PASS STEP reload 176 named objects, maximum bounding error 0.000000 mm, relative volume deviation 0.0000000
+PASS 16 package entries, PCB, source and payload hashes verified; archive SHA256 89885c7aad437a208fa6c5076b0b38b3d7f30ba56cf503c2a35a8f611d70024a
+PASS STEP reload 181 named objects, maximum bounding error 0.000000 mm, relative volume deviation 0.0000000
 PASS 5 metric DXFs re-read, closed contours and matching extents
 PASS print/Frame.stl one closed positive body; sampled minimum near-parallel wall 0.951 from 96901 accepted rays
 PASS print/Key2.stl one closed positive body; sampled minimum near-parallel wall 0.908 from 18449 accepted rays
@@ -31,7 +31,7 @@ PASS print/Carrier.stl one closed positive body; sampled minimum near-parallel w
 PASS print/Back.stl one closed positive body; sampled minimum near-parallel wall 0.900 from 87597 accepted rays
 
 EF47-FA2
-PASS 176 non-cosmetic items incl. all 120 placed parts, 15400 pairs, 307 narrow-phase checks, zero positive volume interference
+PASS 181 non-cosmetic items incl. all 125 placed parts, 16290 pairs, 312 narrow-phase checks, zero positive volume interference
 SIZE maximum assembled extents 61.50 x 135.55 x 26.18 mm incl. controls / screw heads
 VOLUME nominal PA12 solids 43.79 cm^3 before tapping
 SUBTOTAL PA12 and PC only, 43.793 + 8.520 cm^3 at 0.99 and 1.20 g/cm^3 = 53.58 g (NOT assembled weight)
@@ -46,10 +46,10 @@ PASS antenna-side 26 x 8 secondary keep-out, optical window gauge 28.8, L1/PH ga
 PASS insert, spacer and backing load path, sample stack play 0.25, 14 optical apertures to diffuser
 PASS rejected 8 deliberately wrong assemblies: thick pass, oversize pack, shifted cap, unseated plunger, shifted display, oversize plug, compound through arm, blocked viewing area
 PASS folded 16 x 1.15 strap gauge; negative control caught a loose loop in the cover path
-PASS staged assembly, motor parked at (17.9,69) bottom 7.15; caught motor placed before carrier; J3/J2 body stroke 3.5; driver diameter 3.0; 10196 narrow-phase steps at <=0.25 pitch
+PASS staged assembly, motor parked at (17.9,69) bottom 7.15; caught motor placed before carrier; J3/J2 body stroke 3.5; driver diameter 3.0; 10501 narrow-phase steps at <=0.25 pitch
 PASS screen preposition 6.0 toward strap, lift 1.5, insert then seat; individual lead envelopes; flat approach caught PH8/L1 interference
-PASS 16 package entries, PCB, source and payload hashes verified; archive SHA256 531d3a15641f99a38d0d4809629ab24f17f5e1cc3b2ffbef0566c0ae700a549e
-PASS STEP reload 176 named objects, maximum bounding error 0.000000 mm, relative volume deviation 0.0000000
+PASS 16 package entries, PCB, source and payload hashes verified; archive SHA256 dd5a9cef76156882f9b7e972d4673cc4c229d11ea72dda0b44602cd829c56764
+PASS STEP reload 181 named objects, maximum bounding error 0.000000 mm, relative volume deviation 0.0000000
 PASS 5 metric DXFs re-read, closed contours and matching extents
 PASS print/Frame.stl one closed positive body; sampled minimum near-parallel wall 0.951 from 105460 accepted rays
 PASS print/Key2.stl one closed positive body; sampled minimum near-parallel wall 0.908 from 18449 accepted rays

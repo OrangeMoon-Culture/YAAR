@@ -145,6 +145,9 @@ def pack(model, args, key):
     require(merged.minaddr() == 0 and merged.maxaddr() < 0x10000, "unexpected boot address")
     merged.puts(0x10000, blob)
     require(merged.maxaddr() < 0x71000, "factory image overlaps trailer")
+    # P0.18 is reached by module pad 26. Preconfigure nRESET in both
+    # UICR words so protection does not depend on the first software boot.
+    merged.puts(0x10001200, struct.pack("<II", 18, 18))
     sub = WORK / "images" / args.version / model
     sub.mkdir(parents=True, exist_ok=True)
     merged.write_hex_file(str(sub / "factory.hex"))
@@ -160,6 +163,7 @@ def pack(model, args, key):
         boot_bytes=len(raw),
         application_bytes=len(blob),
         update_sha256=digest(blob),
+        nreset="P0.18",
         factory_sha256=digest((sub / "factory.hex").read_bytes()),
         boot_sha256=digest(raw),
         public_sha256=digest(pub),

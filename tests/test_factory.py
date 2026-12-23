@@ -56,7 +56,8 @@ class TestFactory(unittest.TestCase):
                     self.assertEqual(record[:16].hex(), meta["owner"])
                     self.assertEqual(record[16:24], b"YAAR" + bytes((1, number, 0, 0)))
                     self.assertEqual(zlib.crc32(record[:24]), int.from_bytes(record[24:], "little"))
-                    self.assertEqual(device.segments()[-1], (OWNER_PAGE, OWNER_PAGE + 28))
+                    self.assertEqual(device.segments()[-2:], [(OWNER_PAGE, OWNER_PAGE + 28),(0x10001200,0x10001208)])
+                    self.assertEqual(device.gets(0x10001200,8), b"\x12\0\0\0"*2)
                     image = (BASE / model / "update.bin").read_bytes()
                     self.assertEqual(device.gets(0x10000, len(image)), image)
                     self.assertNotIn(record[:16], image)
@@ -64,12 +65,16 @@ class TestFactory(unittest.TestCase):
     def test_damaged_signature_and_bad_factory_address(self):
         with TemporaryDirectory() as root:
             folder = Path(root) / "build"
-            for test in ("signature", "address", "mixed", "wrong_board", "wrong_revision"):
+            for test in ("signature", "address", "mixed", "wrong_board", "wrong_revision", "flip_reset", "extra_uicr", "no_reset"):
                 shutil.copytree(BASE / "AK50", folder, dirs_exist_ok=True)
                 meta = json.loads((folder / "manifest.json").read_text())
-                if test == "address":
+                if test in ("address", "flip_reset", "extra_uicr", "no_reset"):
                     hexfile = IntelHex(str(folder / "factory.hex"))
-                    hexfile[0xFF000] = 1
+                    if test == "no_reset":
+                        del hexfile[0x10001200:0x10001208]
+                    else:
+                        loc = {"address": 0xFF000, "flip_reset": 0x10001204, "extra_uicr": 0x10001208}
+                        hexfile[loc[test]] = 1
                     hexfile.write_hex_file(str(folder / "factory.hex"))
                     meta["factory_sha256"] = hashlib.sha256(
                         (folder / "factory.hex").read_bytes()

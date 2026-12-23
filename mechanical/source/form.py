@@ -154,7 +154,7 @@ class Set:
         self.dy = 5.0 if model == "EF47" else -0.65
         self.mx = 18.15 if model == "EF47" else 19.45
         self.panel = [(x, y + self.dy) for x in (-14, 14) for y in (12.5, 55.5)]
-        require(self.b.rev == "C1" and len(self.seats) == 4, "rev C1 hardware required")
+        require(self.b.rev == "C2" and len(self.seats) == 4, "rev C2 hardware required")
 
     def add(self, name, section, material, shape, process="reference", alpha=1.0):
         require(name not in self.items and material in SWATCH, name)

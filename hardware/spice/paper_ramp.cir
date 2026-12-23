@@ -1,0 +1,33 @@
+YAAR D1 - open gate before controller activation. Local rise time is prescribed.
+* This does not model the load-switch silicon, the core regulator or the panel IC.
+.param vin=3.30 rp=.25 ci=10.4u induct=47u dcr=.27 ramp=1.25m
+.param poscap=1.1u fly=4.7u di=2e-8 dn=1.13 dr=.1 cj=85p
+Vram src 0 DC 0 PWL(0 0 {ramp} {vin})
+Vdraw src i0 0
+Rfeed i0 net {rp}
+Cinput net 0 {ci}
+Rlogic net 0 3300
+Rcoil net coil {dcr}
+L2 coil sw {induct}
+Csw sw 0 30p
+D23 sw pos sch
+.model sch D(Is={di} N={dn} Rs={dr} Cjo={cj} M=.38 Vj=.5)
+Cout pos 0 {poscap}
+R50 pos 0 2.2meg
+R33 sw f2 .04
+C33 f2 pump {fly}
+D22 pump 0 sch
+D21 low pump sch
+Cneg low 0 {poscap}
+R49 low 0 2.2meg
+Bfly vf 0 V=V(f2,pump)
+.option method=gear maxord=2 reltol=1e-4
+.tran 120n {ramp+500u} 0 120n
+.meas tran imax MAX I(Vdraw)
+.meas tran ipk MAX I(L2)
+.meas tran vmax MAX V(pos)
+.meas tran vci AVG V(net) FROM={ramp+450u}
+.meas tran ph AVG V(pos) FROM={ramp+450u}
+.meas tran cf AVG V(vf) FROM={ramp+450u}
+.meas tran nl AVG V(low) FROM={ramp+450u}
+.end

@@ -21,7 +21,7 @@ C12 sys 0 {hf}
 Ibase sys 0 15m
 Iring sys 0 DC 0 PWL(0 0 50u 0 60u 270m 250u 270m 300u 132m 5m 132m 5.01m 0)
 Ipaper core 0 DC 0 PULSE(0 60m 1.25m 50u 50u 2m 20m)
-* LDO screens at conservative 145 mV headroom, 1.5% low reference.
+* SGM2210-3.3 assumed 145 mV headroom at 82 mA, 1.5% low reference.
 Blog l0 0 V=min(3.2505,V(sys)-.145)
 * Unidirectional supply current into each LDO load, limited to its design rating.
 Bpass sys core I=min(.300,max(0,V(l0,core)/.14))
@@ -29,8 +29,9 @@ C21 core 0 {logicc}
 C2 core 0 {logicc}
 Crest core 0 {extra}
 Ilogic core 0 DC 2m PULSE(2m 22m 1.29m 2u 2u 920u 20m)
+* 3.0 V option has no dedicated dropout table. Sweep the conservative 380 mV scenario.
 * Behavioural reservoir couples motor load into SYS.
-Breg reg 0 V=min(2.955,V(sys)-.145)
+Breg reg 0 V=min(2.955,V(sys)-.380)
 Bmotor sys mot I=min(.300,max(0,V(reg,mot)/.25))
 Bcheck actual 0 V=V(mot,sw)
 C14 mot 0 {motc}

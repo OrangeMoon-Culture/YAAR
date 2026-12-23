@@ -3,7 +3,7 @@ from collections import defaultdict
 from itertools import combinations
 from math import hypot
 import re
-from parts import BOARDS, mounts, component_map
+from family import BOARDS, mounts, component_map
 
 def edges(p):
     return p.x-p.w/2,p.y-p.h/2,p.x+p.w/2,p.y+p.h/2

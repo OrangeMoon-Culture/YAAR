@@ -1,5 +1,5 @@
 event,min_C,typical_model_C,max_C
-hot_stop,35.85,38.902,42.054
-hot_restart,35.385,38.121,40.944
-cold_stop,3.563,7.026,10.311
-cold_restart,4.364,8.269,11.942
+hot_stop,32.628,38.635,42.234
+hot_restart,32.271,38.021,41.33
+cold_stop,3.628,9.977,12.754
+cold_restart,4.119,10.725,13.794

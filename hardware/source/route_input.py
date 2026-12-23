@@ -1,5 +1,5 @@
 """Manual high di/dt loops and machine-readable routing constraints."""
-from parts import BOARDS, ROOT, component_map, mounts
+from family import REV, BOARDS, ROOT, component_map, mounts
 from cad import write,project,num,xy
 from collections import Counter
 from topology import check as preflight
@@ -14,15 +14,16 @@ def create(model):
     routed=set()
     sig=[]
     fixed=[]
+    flip=False
+    def pt(a,b):return origin[0]+a, origin[1]+(-b if flip else b)
     def run(net,width,points,layer=0):
         for u,v in zip(points,points[1:]):
-            x,y=origin
-            a,b=x+u[0],y+u[1]
-            c,e=x+v[0],y+v[1]
+            a,b=pt(*u)
+            c,e=pt(*v)
             assert min(abs(c-a),abs(e-b),abs(abs(c-a)-abs(e-b)))<.00001,(net,u,v)
-            fixed.append(f'T {net} {layer} {num(width)} {xy(a,b)} {xy(c,e)}')
+            fixed.append(f'T {net} {2-layer if flip else layer} {num(width)} {xy(a,b)} {xy(c,e)}')
     def via(net,*points):
-        for a,b in points:fixed.append(f'V {net} {xy(origin[0]+a,origin[1]+b)}')
+        for a,b in points:fixed.append(f'V {net} {xy(*pt(a,b))}')
     def done(text):
         for ref in text.split():
             p,n=ref.split('.')
@@ -39,8 +40,12 @@ def create(model):
     done('U10.9 U10.4 U10.6 U10.2 U10.3 C29.1')
     # Wide unswitched path. Sense branches at the fuse rather than the charger.
     origin=0,h
-    run('BAT',.22,[(9.4,-29.4),(10.4,-29.4),(11.4,-28.4),(12.4,-28.4)])
-    run('BAT',.5,[(9.4,-29.4),(9.4,-27.7),(11.9,-25.2),(m-9.6,-25.2),
+    if REV=='D1':
+        run('BAT',.22,[(8.5,-29.4),(9.4,-29.4),(10.4,-28.4),(10.6,-28.4)])
+    else:
+        run('BAT',.22,[(9.4,-29.4),(10.4,-29.4),(11.4,-28.4),(12.4,-28.4)])
+    fuse=[(8.5,-29.4),(8.5,-27.2),(10.5,-25.2)] if REV=='D1' else [(9.4,-29.4),(9.4,-27.7),(11.9,-25.2)]
+    run('BAT',.5,fuse+[(m-9.6,-25.2),
                   (m-9.6,-16.5),(m-8.3,-15.2),(m-5.5,-15.2)])
     done('F2.2')
     origin=d['U11'].x,d['U11'].y
@@ -104,6 +109,7 @@ def create(model):
     run('CHG_N',.16,[(1.4,.8),(1.6,.8),(2.,1.2),(2.,2.8)])
     done('U2.5 R22.1 U2.7 R23.1 U2.9 R24.1')
     # LP5030. Place VCAP and current set-point at the IC. Kelvin return to GND.
+    flip=bool(d['U4'].side)
     origin=d['U4'].x,d['U4'].y
     for x in (-.8,.8):via('GND',(x,-1.2),(x,1.2))
     for x in (-1.8,1.4,1.8,1.0):
@@ -147,6 +153,7 @@ def create(model):
             via(pad.net,(end,b))
         else:run(pad.net,.15,[(x,y),(u,v)])
         done('U4.'+pad.number)
+    flip=False
     origin=d['U6'].x,d['U6'].y
     run('SDA',.15,[(-.8,.8),(-1.5,.8)])
     run('SCL',.15,[(-.8,-.8),(-1.2,-.8),(-1.9,-1.5)])
@@ -170,10 +177,20 @@ def create(model):
     done('C6.1 C7.1 U6.2 U6.3 U6.9 U6.10 U6.6 U6.7 U6.8')
     # I2C trunk is on B, with a continuous In4 reference. The two drops to U1 attach to this tree.
     origin=0,0
-    yt=d['U4'].y-7.5
-    run('LIGHT_EN',.16,[(11.8,yt+10.1),(14.6,yt+7.3),(14.6,yt+2.7),(17.3,yt),(m-1.3,yt)],1)
-    run('SCL',.15,[(7.6,28.5),(12.0,28.5),(17.3,33.8),(17.3,yt-1.1),(m-1.3,yt-1.1),(m-.2,yt)],2)
-    run('SDA',.15,[(8.,30.8),(11.5,30.8),(16.3,35.6),(16.3,yt+1.5),(m-.6,yt+1.5),(m+.9,yt)],2)
+    if REV=='D1':
+        from slim_routes import analog,flex
+        origin=m,0
+        analog(run,via,done,m)
+        flex(run,via,done)
+        origin=0,0
+        from slim_routes import controls,motor
+        motor(run,via,done)
+        controls(run,via,done,m,d['U4'].y+7.5)
+    else:
+        yt=d['U4'].y-7.5
+        run('LIGHT_EN',.16,[(11.8,yt+10.1),(14.6,yt+7.3),(14.6,yt+2.7),(17.3,yt),(m-1.3,yt)],1)
+        run('SCL',.15,[(7.6,28.5),(12.0,28.5),(17.3,33.8),(17.3,yt-1.1),(m-1.3,yt-1.1),(m-.2,yt)],2)
+        run('SDA',.15,[(8.,30.8),(11.5,30.8),(16.3,35.6),(16.3,yt+1.5),(m-.6,yt+1.5),(m+.9,yt)],2)
     # Cores in the adjacent layers are not used as nets to route between IC pins.
     preflight(model,fixed,routed)
     base.extend(fixed)
@@ -191,11 +208,11 @@ def create(model):
             if p.net and name not in routed:count[p.net]+=1
     priority=('GND SYS +3V3 MOTION SDA SCL LIGHT_EN LED_PG EPD_BUSY EPD_RST EPD_DC EPD_CS EPD_SCK EPD_MOSI '
               'CC_A CC_B USB_IN VBUS CE_N PG_N CHG_N ILIM USB_HIGH BAT TS NTC2 SWDIO SWDCLK RESET_N '
-              'KEY_L KEY_R HAPTIC VMOT MOTOR_N PACK+ EPD_V COLD_IN HOT_IN T_OK T_BIAS VBAT_SENSE '
+              'KEY_L KEY_R HAPTIC VMOT MOTOR_N PACK+ EPD_V COLD_IN HOT_IN SAFE_NTC T_OK T_BIAS VBAT_SENSE '
               'CC_A_ADC CC_B_ADC').split()
     priority.extend(sorted(set(count)-set(priority)))
     widths={'PACK+':.4,'BAT':.35,'VLED':.30,'VBUS':.32,'USB_IN':.34,'CC_A':.2,'CC_B':.2,
-            'VMOT':.32,'MOTOR_N':.32,'EPD_V':.25,'GND':.25,'SYS':.35,'+3V3':.25}
+            'HPLUS':.30,'HMINUS':.30,'VMOT':.32,'MOTOR_N':.32,'EPD_V':.25,'GND':.25,'SYS':.35,'+3V3':.25}
     for n in priority:
         if n in count:base.append(f'N {n} {num(widths.get(n,.15))} {int(n in ("GND","SYS","+3V3"))}')
     write(ROOT/'.work/route'/f'{model}.in','\n'.join(base))

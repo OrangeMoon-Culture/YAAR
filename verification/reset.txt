@@ -1,0 +1,8 @@
+U13 | 2.64 V TLV803EA26, 47k external. nRESET pin enabled is a programming requirement.
+Piecewise Ron 150/600 ohm scenarios. Pull 11k, 16k or absent. 1.35 uA leakage, 25/200 pF.
+0.5 or 5 ms rise. Supply dip after 400 ms. 1 us/2 ms fall. 50 us/5 ms assumed assertion lag.
+VIT- = 2.5872..2.6928 V. VIT+ <= 2.7332 V. 130..270 ms delay after each rising edge.
+U13 held nRESET <= 0.2130 V at first plateau, external + internal pull <= 372.23 uA.
+First 1.6 V crossing: 130.387..274.803 ms. Steady high headroom >= 0.791 V.
+Rapid dips may reach the MCU before RESET asserts. Internal BOR, flash integrity, rail slew, and reset pulse timing require hardware checks.
+PASS 96 timing/load screens, 6 missing U13 controls.

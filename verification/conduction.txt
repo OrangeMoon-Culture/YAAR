@@ -14,4 +14,4 @@ EF47 / 700 mA copper to U2 plus return stubs 35.25 mV
   SYS / core stub drops 4.55 / 0.56 mV, ERM pair 4.52 mV, paper 1.32 mV
   Switch node resistive drop at 1.9 A 7.27 mV, ignores inductance
   RGB positive 21.20 mV, cathode 3.00 mV, sink margin 151.80 mV
-PASS 122 voltage taps. Require bench verification with actual harness and PTC temperature.
+PASS 124 voltage taps. Require bench verification with actual harness and PTC temperature.

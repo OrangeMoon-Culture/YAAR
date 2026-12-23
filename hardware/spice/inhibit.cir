@@ -1,0 +1,55 @@
+YAAR - loss of +3V3 with USB/SYS present and CE already enabled
+* U5 powered upstream or, in the comparison, from the failed rail. U12
+* assertion/release timing generated from the actual crossings in inhibit.py.
+* PGOOD continuously asserted. No reliance on BQ TS, internal CE debounce or MCU.
+.param rail=3.3 low=2.95 voff=0 ntc=10k fall=100u rise=1.15m
+.param start=.131 hold=.6601 retry=.831
+.param guard=1 independent=1 cap=1.3u leakage=1.15u rt=1.8k sink=10u
+Vrail vcc 0 0 PWL(0 0 {rise} {rail} .66 {rail} {.66+fall} {low} .7 {low} {.7+rise} {rail})
+Vsys sys 0 4.4
+* Supervisor logic stimulus. Model as high impedance if below VPOR.
+Vreset rst 0 DC 1 PWL(0 1 {start} 1 {start+1u} 0 {hold} 0 {hold+1u} 1 {retry} 1 {retry+1u} 0)
+* Use 15 uA at 0.3 V and 0.7 V supply, 500 uA at 0.3 V above 1.7 V.
+* Limit dynamic current in addition to Ron. No assumed high sink below VPOR.
+Buv safe 0 I={guard}*V(rst)*min(1,max(0,(V(vcc)-.699)*1k))*min(1,max(0,V(safe)/.30))*(15u+485u*min(1,max(0,(V(vcc)-1.699)*1k)))
+* U5 modeled available above 1.8 V, disabled during a 450 us startup.
+Vready ready 0 0 PWL(0 0 449u 0 450u 1)
+Bok alive 0 V=V(ready)*({independent}+(1-{independent})*min(1,max(0,(V(vcc)-1.799)*1k)))
+M3 bias 0 vcc vcc psel
+.model psel PMOS(Level=1 VTO=-0.75 KP=10 RD=0.04 RS=0.04)
+R25 bias sense 23.2k
+R26 sense hot 69.8k
+R27 hot cold 49.9k
+R28 cold 0 49.9k
+R29 bias safe 100k
+R51 safe gate {rt}
+R30 gate 0 1meg
+C23 gate 0 {cap}
+Bleak gate 0 I={leakage}*min(1,max(0,V(gate)/.25))
+Voff ret 0 {voff}
+Rntc sense ret {ntc}
+Vref ref 0 0.39725
+Sh safe common ref hot trip
+Sc safe common cold ref trip
+Spor common 0 alive 0 valid
+.model trip SW(Ron=83 Roff=1e12 Vt=0 Vh=0.00275)
+.model valid SW(Ron=.1 Roff=1e12 Vt=.5 Vh=.1)
+M2 ce gate 0 0 permit
+.model permit NMOS(Level=1 VTO=.45 KP=.8 RS=.05 RD=.05)
+R21 sys ce 47k
+Binput ce 0 I={sink}*min(1,V(ce)/1.4)
+Cstray ce 0 40p
+Bpresent allow 0 V=min(1,max(0,(1.4001-V(ce))*1e4))
+Bdraw discharge 0 V=V(gate,safe)/{rt}
+.option method=gear reltol=2e-5
+.tran 50u 1.4 0 50u
+.meas tran start_off MIN v(ce) FROM=0 TO=.129
+.meas tran running MAX v(ce) FROM=.63 TO=.659
+.meas tran active_gate MIN v(gate) FROM=.63 TO=.659
+.meas tran inactive MIN v(ce) FROM=.681 TO=.6999
+.meas tran end_gate MAX v(gate) FROM=.681 TO=.6999
+.meas tran held MIN v(ce) FROM=.701 TO=.829
+.meas tran next_on MAX v(ce) FROM=1.365 TO=1.395
+.meas tran unsafetime INTEG v(allow) FROM=.66 TO=.7
+.meas tran max_drain MAX v(discharge) FROM=.66 TO=.83
+.end

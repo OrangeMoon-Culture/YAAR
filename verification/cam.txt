@@ -1,30 +1,30 @@
-YAAR C1 / audit of files read back from the actual nested prototypes
+YAAR C2 / audit of files read back from the actual nested prototypes
 All dimensions mm. Numerical geometry checks, not a fab yield guarantee.
 
 AK50   /   KiCad 10.0.9
-AK50-C1.zip SHA256 abb2f3b36226d5cbbc5c2e0babb6a8d1b05bdcf77d431c862dbe9e80105887da
-AK50-C1-VIPPO.zip SHA256 f62a74c13789229c1050767db0142740f01c8af99121784d9450acc8197d7a1a
-PCB (LF) SHA256 7c3c6d5ef368c360be585ee235195b791c55bafc7efe1a06bb9656c2418c3990
+AK50-C2.zip SHA256 2cd4d5afa838fe97bd6935b2ca40f43e695e9355bd88e44cb866b5fb139edb9f
+AK50-C2-VIPPO.zip SHA256 d7357ace42526eb0a814150f558ea82f7b46d101e7749e730560a6dbb0d29bba
+PCB (LF) SHA256 304f9305c2fe8640c156428e814f0b6b93cf29db762fc9c42cb2fd09913260d0
 PASS source hashes, archive members, BOM / assembly / placement / pin lists, A2 schematic and A3/A4 maps
 PASS 13 X2 files, 6L FR4 1.20 ENIG, 50 x 100 R3 profile centreline
-PASS 270 via drills (8 filled/capped) + 4 PTH slots + 6 NPTH, all centres and sizes
-PASS 733 IPC-D-356 records: side, net names, centres and pad sizes at 0.00254 mm resolution
-PASS F: 415 openings, minimum drawn expansion 0.020509 mm, 397 paste apertures, no silk on openings
+PASS 279 via drills (8 filled/capped) + 4 PTH slots + 6 NPTH, all centres and sizes
+PASS 754 IPC-D-356 records: side, net names, centres and pad sizes at 0.00254 mm resolution
+PASS F: 427 openings, minimum drawn expansion 0.020509 mm, 409 paste apertures, no silk on openings
 PASS B: 58 openings, minimum drawn expansion 0.020509 mm, 48 paste apertures, no silk on openings
-PASS 457 pads: 1274 pieces after drilling -> 126 electrical groups (95 nets + 31 independent NC); no short, open or detached island
+PASS 469 pads: 1311 pieces after drilling -> 127 electrical groups (96 nets + 31 independent NC); no short, open or detached island
 PASS disjoint copper gap 0.150000 mm minimum; outline gap >=0.30 mm, NPTH gap >=0.20 mm
 PASS rejected: flipped VIPPO Y, wrong IPC net, missing G85 slot, missing stencil flash, open D1 cathode, D1 short to VLED
 
 EF47   /   KiCad 10.0.9
-EF47-C1.zip SHA256 0babb87387d1aeecf765ff763f2203d123d1884e4bb3ef06b53a7da38e2f1d6b
-EF47-C1-VIPPO.zip SHA256 cd0f68110e2c8825033b52d6d1febd149d6c1864ddc68e2221dda8e8bd3ebbdd
-PCB (LF) SHA256 4237c028c6e176531bd7d49240234fb590aa6ab8fbde684c8e6f79aeb2bd00c3
+EF47-C2.zip SHA256 9faac65b7a28361133c1edafc0614e305a1e0653935f38ddbc64fa0ad9eb8e4f
+EF47-C2-VIPPO.zip SHA256 4e68413b9bb9e98625197cc928defc97544b51d34617df6946de627c729d8626
+PCB (LF) SHA256 eec5a993d9e2702b627639d1f45ff4072b1bc87ab24e9a5186cf0ab435e6dec3
 PASS source hashes, archive members, BOM / assembly / placement / pin lists, A2 schematic and A3/A4 maps
 PASS 13 X2 files, 6L FR4 1.20 ENIG, 47 x 120 R3 profile centreline
-PASS 268 via drills (8 filled/capped) + 4 PTH slots + 6 NPTH, all centres and sizes
-PASS 731 IPC-D-356 records: side, net names, centres and pad sizes at 0.00254 mm resolution
-PASS F: 415 openings, minimum drawn expansion 0.020509 mm, 397 paste apertures, no silk on openings
+PASS 278 via drills (8 filled/capped) + 4 PTH slots + 6 NPTH, all centres and sizes
+PASS 753 IPC-D-356 records: side, net names, centres and pad sizes at 0.00254 mm resolution
+PASS F: 427 openings, minimum drawn expansion 0.020509 mm, 409 paste apertures, no silk on openings
 PASS B: 58 openings, minimum drawn expansion 0.020509 mm, 48 paste apertures, no silk on openings
-PASS 457 pads: 1268 pieces after drilling -> 126 electrical groups (95 nets + 31 independent NC); no short, open or detached island
+PASS 469 pads: 1310 pieces after drilling -> 127 electrical groups (96 nets + 31 independent NC); no short, open or detached island
 PASS disjoint copper gap 0.150000 mm minimum; outline gap >=0.30 mm, NPTH gap >=0.20 mm
 PASS rejected: flipped VIPPO Y, wrong IPC net, missing G85 slot, missing stencil flash, open D1 cathode, D1 short to VLED

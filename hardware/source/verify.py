@@ -84,8 +84,8 @@ def audit(model,path,expected):
         require(length>.01,'zero length track')
         lengths[attr(t,'net')]+=length
     require(lengths['SW']<6 and lengths['FB']<5,(lengths['SW'],lengths['FB']))
-    require(len(set(attr(p,'layer') for z in children(tree,'zone') for p in children(z,'filled_polygon')))==6,
-            'save the board after refilling all six copper layers')
+    require(len(set(attr(p,'layer') for z in children(tree,'zone') for p in children(z,'filled_polygon')))==len(LAYERS),
+            'save the board after refilling all copper layers')
     with (project(model)/'via_fill.csv').open('w',newline='',encoding='utf8') as f:
         out=csv.writer(f,lineterminator='\n')
         out.writerow(['EP','Board X right mm','Board Y down mm','Plot X right mm','Plot Y up mm','Drill mm','Required process'])
@@ -94,7 +94,7 @@ def audit(model,path,expected):
             f'{len(seg)} segments, {sum(lengths.values()):.2f} mm, minimum track {minimum:.2f} mm',
             f'{len(via)} through vias, 8 designated filled and capped, remaining vias >=0.12 mm from all lands',
             f'SW total {lengths["SW"]:.3f} mm, FB total {lengths["FB"]:.3f} mm',
-            'All 6 copper layers filled']
+            f'All {len(LAYERS)} copper layers filled']
 
 def validate(model,cli,gen=False):
     d=project(model)
@@ -139,4 +139,4 @@ if __name__=='__main__':
         reports.extend(lines+[''])
     reports+=['PASS   Both variants have identical logical pin-to-net assignments.',
               'Scope: file-based checks, not a bench, RF or production qualification.']
-    write(ROOT/'verification/kicad.txt','\n'.join(reports))
+    write(report('kicad.txt'),'\n'.join(reports))

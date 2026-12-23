@@ -154,8 +154,12 @@ public:
         for(auto &v:vias){
             bool same=v.net==net.name;
             viaBlock(v,same);
-            if(same)for(int z=(net.name=="LIGHT_EN" || (net.name.size()==3 && net.name[0]=='L' && isdigit(net.name[1])))?1:0;z<3;z++)
-                addBranch(center(v)+z*area);
+            if(!same)continue;
+            int source=(net.name=="LIGHT_EN")?0:-1;
+            // Keep the dense LP5030 escape face free, even if mounted on B.
+            if(net.name.size()==3 && net.name[0]=='L' && isdigit(net.name[1]))
+                for(const auto &t:tracks)if(t.net==net.name){source=t.layer;break;}
+            for(int z=0;z<3;z++)if(z!=source)addBranch(center(v)+z*area);
         }
         for(auto &t:tracks) {
             if(t.net!=net.name)traceBlock(t);

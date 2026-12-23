@@ -1,0 +1,19 @@
+Joint inhibit | SYS held at 4.4 V, PGOOD low, no MCU or BQ TS assistance.
+U12 piecewise sink assumptions, 50 us / 5 ms propagation scenarios, 130 / 270 ms release.
+T_OK initially empty. VDD ramps, then collapses at 660 ms, returns at 700 ms.
+CE below 1.4 V counted as potentially permissive. No inference of actual cell current.
+                      rail_min_V   count    max_ms   gate_after_21ms_V   CE_min_after_21ms_V
+candidate                   0.00      96     5.571              0.0009                3.9300
+candidate                   0.65      96     5.819              0.0010                3.9300
+candidate                   1.20      96     6.122              0.0021                3.9300
+candidate                   1.69      96     6.568              0.0027                3.9300
+candidate                   1.75      96    13.142              0.0455                3.9300
+candidate                   2.60      96    13.796              0.0583                3.9300
+candidate                   2.95      96    14.622              0.0735                3.9300
+candidate                   3.00      96    14.854              0.0784                3.9300
+same_failed_supply          0.00       2    40.000              2.5664                0.0001
+same_failed_supply          0.65       2    40.000              2.5909                0.0001
+missing_U12                 2.95       2    40.000              3.0153                0.0001
+missing_U12                 3.00       2    40.000              3.0223                0.0001
+Peak C23 discharge 1.634 mA.
+PASS 768 bias-loss cases, 8 controls. Verify physical U5/U12/CE timing.

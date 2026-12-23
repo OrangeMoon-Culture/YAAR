@@ -2,6 +2,9 @@
 from cad import *
 
 def layout():
+    if REV=='D1':
+        from slim_drawing import groups
+        return groups()
     pos={}
     boxes=[]
     def area(x,y,h,title,notes):
@@ -13,8 +16,9 @@ def layout():
         for i,ref in enumerate(refs.split()):
             put(ref,x+dx*(i%cols),y+dy*(i//cols))
     area(11,22,93,'01    RF  /  nRF52840','LFRC   •   VDDH = VCC    /    3.3 V SWD')
-    put('U1',45,72)
-    small('C1 C2 R1 R2 R3 R4 R5 C3 TP6 TP1 TP2 TP3 TP4 TP5',99,38,11)
+    put('U1',45,69)
+    put('U13',45,110)
+    small('C1 C2 R1 R2 R3 R4 R5 C3 TP6 TP1 TP2 TP3 TP4 TP5 C45',99,38,10)
     area(11,119,86,'02    Keys & movement','INT1   /   I²C 0x19   /   active-low keys')
     put('U6',45,147)
     put('SW1',45,172)
@@ -32,11 +36,12 @@ def layout():
     put('U3',195,161)
     put('J2',195,184)
     small('F2 C16 C17 C18 C19 R18 R19 R20 R21 R22 R23 R24 C20 C21 TP7 TP8 TP9',249,117,9.6)
-    area(161,206,81,'06    Thermal interlock','Two independent sensors   /   charge inhibit')
-    put('U5',195,230)
-    put('Q2',195,251)
-    put('Q3',195,272)
-    small('R25 R26 R27 R28 R29 R30 C22 C23 TP10 TP11 TP12',249,222,11)
+    area(161,206,81,'06    Charge interlock','Two NTCs   /   inhibit on undervoltage')
+    put('U5',195,226)
+    put('Q2',195,259)
+    put('Q3',195,276)
+    put('U12',195,243)
+    small('R25 R26 R27 R28 R29 R30 C22 C23 TP10 TP11 TP12 C44 R51',249,222,9.5)
     area(311,22,122,'07    Light guide','LP5030   /   I²C 0x30   /   common anode')
     put('U4',344,75)
     small('D1 D6 D2 D7 D3 D8 D4 D9 D5 D10',399,40,17)
@@ -52,8 +57,8 @@ def layout():
     area(311,257,30,'10    State indicators','Active low   /   blue, green, amber, charge')
     small('R35 R36 R37 R38 D17 D18 D19 D20',330,270,10,4,36)
     boxes.append((11,290,296,29,'11    Power & time','I²C 0x36    /   RTC 0x51    /   battery window sense only'))
-    put('U10',41,308)
-    put('U11',101,308)
+    put('U10',41,310)
+    put('U11',101,310)
     put('Q4',164,308)
     small('C29 C30 TP15 R41 R42 R43',211,304,10,3,38)
     return boxes,pos
@@ -65,7 +70,7 @@ def fx(size=1,hide=False,just='',bold=False):
 def prop(k,v,x,y,size=1,hidden=True):
     return f'(property {q(k)} {q(v)} (at {g(x,y)} 0) {fx(size,hidden)})'
 def libname(c):
-    return (c.value if c.ref[0]=='Q' or c.ref in ['U1','U2','U4','U5','U6','U7','U9','U10','U11'] else
+    return (c.value if c.ref[0] in 'QU' else
             c.ref if c.ref[0]=='F' else c.pkg)
 def line(points,width=.24):
     return '(polyline (pts '+''.join(f'(xy {g(*p)})' for p in points)+f') (stroke (width {width}) (type default)) (fill (type none)))'
@@ -89,11 +94,11 @@ def body(c):
                 for x in (.2,1.1):
                     shape.extend([line([(x,1.1),(x-.6,1.7),(x-.3,1.7)])])
         if c.ref[0]=='F':shape.append(line([(-2,0),(2,0)]))
-        if c.ref=='L1':
+        if c.ref.startswith('L'):
             shape=[line([(-2,.0),(-1.5,.72),(-1,0),(-.5,.72),(0,0),(.5,.72),(1,0),(1.5,.72),(2,0)])]
         if c.ref=='J4':shape=[rec(-2,1,2,-1),line([(-1,0),(-1,.5)]),line([(-1.25,.25),(-.75,.25)])]
         return shape,[(pins[0],-5,0),(pins[1],5,0)],2.45
-    w=7 if c.pkg=='PLCC4' else 13
+    w=7 if c.pkg in ('PLCC4','APFA2507') else 13
     left=(n+1)//2
     height=1.5*(left-1)+1.75
     for i,p in enumerate(pins):
@@ -142,10 +147,28 @@ def make_instance(c,model,x,y):
     lines.append(f'(instances (project "{model}" (path "/{uid(model,"sch")}" (reference "{ref}") (unit 1)))))')
     return '\n'.join(lines+wires)
 
+def check_rows(cs,boxes,pos):
+    # Most colours in the KiCad editor and the plotted PDF draw boxes behind symbols.
+    # Budget for reference/value glyphs as well as bodies, using our 50 mil grid.
+    spans=[]
+    for ref,c in cs.items():
+        x,y=pos[ref]
+        _,pins,r=body(c)
+        large=len(pins)>2
+        top=y-r-(1.7 if large else 0)-.58
+        bottom=y+(r-1.6 if large else r+.58)
+        if not any(a<x<a+w and b+8.3<=top and bottom<=b+h-.3 for a,b,w,h,*_ in boxes):
+            raise ValueError('label or symbol crosses a group rule: '+ref)
+        for old,u,a,b in spans:
+            if abs(x-u)<15 and min(bottom,b)-max(top,a)>-.3:
+                raise ValueError('overlapping schematic rows: '+old+' / '+ref)
+        spans.append((ref,x,top,bottom))
+
 def schematic(model):
     cs=component_map(model)
     boxes,pos=layout()
     assert set(pos)==set(cs),set(pos)^set(cs)
+    check_rows(cs,boxes,pos)
     symbols={}
     for ref,c in cs.items():
         k=libname(c)
@@ -154,23 +177,28 @@ def schematic(model):
     write(BASE/'library/YAAR.kicad_sym','\n'.join([
         '(kicad_symbol_lib (version 20241209) (generator "kicad_symbol_editor")',
         *[make_symbol(s,'') for s in symbols.values()],')']))
+    paper='A1' if REV=='D1' else 'A2'
     lines=['(kicad_sch (version 20250114) (generator "eeschema") (generator_version "9.0")',
-           f'(uuid "{uid(model,"sch")}") (paper "A2")',
-           f'(title_block (title "YAAR / {model}     •     Personal encounter badge") (rev "C1") (company "OrangeMoon Culture")',
+           f'(uuid "{uid(model,"sch")}") (paper "{paper}")',
+           f'(title_block (title "YAAR / {model}     •     Personal encounter badge") (rev "{REV}") (company "OrangeMoon Culture")',
            '(comment 1 "Prototype   /   bench qualification required") (comment 2 "All values nominal unless marked"))',
            '(lib_symbols',*[make_symbol(s,'YAAR:') for s in symbols.values()],')']
     def caption(x,y,t,h=1.4,bold=False):
         lines.append(f'(text {q(t)} (exclude_from_sim no)(at {g(x,y)} 0) {fx(h,False,"left",bold)} (uuid "{uid(model,"text",x,y)}"))')
-    caption(11,14,'YAAR   /   '+model,4.2,True)
-    caption(62,14,'PERSONAL   ENCOUNTER   BADGE       •       MAINBOARD      REV C1',2.2)
-    caption(311,14,'RADIO        /        POWER        /        OPTICAL & HAPTIC OUTPUT',1.75)
+    if REV=='D1':
+        from slim_drawing import header
+        header(model,caption)
+    else:
+        caption(11,14,'YAAR   /   '+model,4.2,True)
+        caption(62,14,'PERSONAL   ENCOUNTER   BADGE       •       MAINBOARD      REV C2',2.2)
+        caption(311,14,'RADIO        /        POWER        /        OPTICAL & HAPTIC OUTPUT',1.75)
     for x,y,w,h,name,notes in boxes:
         for j,pt in enumerate([[(x,y),(x+w,y),(x+w,y+h),(x,y+h),(x,y)],[(x,y+8),(x+w,y+8)]]):
             lines.append('(polyline (pts '+''.join(f'(xy {g(*p)})' for p in pt)+') '+
                          f'(stroke (width {".38" if j==0 else ".16"}) (type default)(color 65 114 128 1)) (fill (type none)) (uuid "{uid(model,name,j)}"))')
         caption(x+3,y+4,name,1.94,True)
         caption(x+66,y+4,notes,1.28)
-    caption(166,294,'J2    PACK+  /  NTC1  /  NTC2  /  PACK−     •     Two 10 kΩ thermistors     •     See pins.csv before wiring',1.28,True)
+    if REV=='C2':caption(166,294,'J2    PACK+  /  NTC1  /  NTC2  /  PACK−     •     Two 10 kΩ thermistors     •     See pins.csv before wiring',1.28,True)
     for ref,c in cs.items():lines.append(make_instance(c,model,*pos[ref]))
     lines+=['(sheet_instances (path "/" (page "1")))',')']
     write(project(model)/(model+'.kicad_sch'),'\n'.join(lines))

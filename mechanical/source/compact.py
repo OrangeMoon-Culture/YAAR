@@ -1,4 +1,4 @@
-"""FA2. Lower profile retaining frame for the existing C1 and intact display."""
+"""FA2. Lower profile retaining frame for the existing C2 and intact display."""
 from model import *
 
 

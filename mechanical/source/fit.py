@@ -184,11 +184,11 @@ def verify_assembly(u):
     faults, count, pairs, examined = collisions(u)
     require(not faults, ("overlapping solids", faults))
     require(
-        len(u.refs) == 137 and len([i for i in u.items.values() if i.name in u.refs]) == 120,
+        len(u.refs) == 142 and len([i for i in u.items.values() if i.name in u.refs]) == 125,
         "board mismatch",
     )
     lines.append(
-        f"PASS {count} non-cosmetic items incl. all 120 placed parts, {pairs} pairs, {examined} narrow-phase checks, zero positive volume interference"
+        f"PASS {count} non-cosmetic items incl. all 125 placed parts, {pairs} pairs, {examined} narrow-phase checks, zero positive volume interference"
     )
     dims = closed_envelope(u)
     printed = (

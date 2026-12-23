@@ -4,7 +4,7 @@ Every plane island must already have a plated return. KiCad checks actual copper
 """
 from collections import defaultdict
 from math import hypot
-from parts import BOARDS, component_map, ROOT
+from family import BASE, BOARDS, REV, component_map, report
 
 PLANES = {"GND", "SYS", "+3V3"}
 
@@ -165,7 +165,7 @@ def reject(model, lines, expected):
 def main():
     log = []
     for model in BOARDS:
-        lines = (ROOT / "hardware" / model / "routes.txt").read_text("utf8").splitlines()
+        lines = (BASE / model / "routes.txt").read_text("utf8").splitlines()
         nets, pads = check(model, lines)
         parts = component_map(model)
         # Recreate the two real routing defects and one quantisation defect.
@@ -177,11 +177,13 @@ def main():
         reject(model, [v for v in lines if not v.startswith("T BAT 0 0.5 ")], "BAT split")
         reject(model, [*lines, "V +3V3 0.05 0.1"], "off-grid centreline")
         led = next(p for p in parts["D3"].absolute() if p.number == "3")
-        reject(model, [*lines, f"V GND 7.1 {led.y+.3:g}"], "too near B D3.3")
+        at=f"{led.x:g} {round(led.y,1):g}" if REV=="D1" else f"7.1 {led.y+.3:g}"
+        reject(model, [*lines, f"V GND {at}"], "too near B D3.3")
         reject(model, [*lines, f"V GND {p.x-.7:g} {p.y+1.4:g}"], "too near F U11.4")
-        reject(model, [*lines, "V +3V3 12.3 31.4"], "crosses SDA")
+        at="6.1 40" if REV=="D1" else "12.3 31.4"
+        reject(model, [*lines, f"V +3V3 {at}"], "crosses SDA")
         log.append(f"PASS {model} {nets} nets {pads} live pads, 6 negative controls caught")
-    (ROOT / "verification" / "topology.txt").write_text(
+    report("topology.txt").write_text(
         "\n".join(log) + "\n", encoding="utf8", newline="\n"
     )
     print(*log, sep="\n")

@@ -1,10 +1,10 @@
 # FA2　减薄版与首件验证
 
-[明日方舟 AK50](prototype/AK50-FA2.zip)　[终末地 EF47](prototype/EF47-FA2.zip)　[装配卡](assembly-fa2.md)　[干涉与文件验证](../verification/enclosure-fa2.txt)　[静载计算](../verification/structure.txt)　[原型主板 C1](../hardware/prototype/README.md)
+[明日方舟 AK50](prototype/AK50-FA2.zip)　[终末地 EF47](prototype/EF47-FA2.zip)　[装配卡](assembly-fa2.md)　[干涉与文件验证](../verification/enclosure-fa2.txt)　[静载计算](../verification/structure.txt)　[原型主板 C2](../hardware/prototype/README.md)
 
 ![两种卡的正反面工程渲染](../docs/preview/fa2.png)
 
-挂一整天，最先影响使用感的是厚度、晃动和换卡时是否要拆电池。FA2 保留整块 C1、微雪 1.54 英寸黑白 V2 模块和电池仓，用沉入式旋扣、薄片、分段护边和有加强筋的后盖减轻负担。盖子仍由底槽和两个旋扣保持。装配用假卡、假电池和等高件先试，样品尚未实物验证。
+挂一整天，最先影响使用感的是厚度、晃动和换卡时是否要拆电池。FA2 保留整块 C2、微雪 1.54 英寸黑白 V2 模块和电池仓，用沉入式旋扣、薄片、分段护边和有加强筋的后盖减轻负担。盖子仍由底槽和两个旋扣保持。装配用假卡、假电池和等高件先试，样品尚未实物验证。
 
 ## 怎么选
 

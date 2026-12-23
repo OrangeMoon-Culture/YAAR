@@ -43,11 +43,15 @@ def anchors(model,net,vs):
         return min(vs,key=lambda t:math.dist(t,(tap.x,tap.y)))
     # Inject at the local via nearest the component. Currents deliberately exceed normal simultaneous use.
     if net=='SYS':
+        if REV=='D1':
+            return find('U2',10),{'boost':(find('L1',1),.61),'logic':(find('U3',1),.23)}
         return find('U2',10),{'boost':(find('L1',1),.61),'motor':(find('U8',1),.15),'logic':(find('U3',1),.08)}
     if net=='+3V3':
-        return find('U3',5),{'radio':(find('U1',19),.03),'paper':(find('U7',1),.06),'aux':(find('U5',5),.01)}
+        if REV=='D1':
+            return find('U3',5),{'radio':(find('U1',19),.03),'paper':(find('U7',1),.11),'aux':(find('Q3',2),.01),'haptic':(find('U8',10),.15)}
+        return find('U3',5),{'radio':(find('U1',19),.03),'paper':(find('U7',1),.06),'aux':(find('Q3',2),.01)}
     if net=='GND':
-        return find('U2',17),{'boost':(find('U9',9),.61),'motor':(find('Q1',2),.15),'logic':(find('U1',21),.08)}
+        return find('U2',17),{'boost':(find('U9',9),.61),'motor':((find('U8',8) if REV=='D1' else find('Q1',2)),.15),'logic':(find('U1',21),.08)}
     raise ValueError(net)
 
 def solve(grid,source,loads,pitch,taps):
@@ -97,7 +101,7 @@ def main():
               'load_mA','drop_mV','relative_residual','plane_taps_checked']]
     for model in BOARDS:
         tree=sexpdata.loads((project(model)/(model+'.kicad_pcb')).read_text('utf8'))
-        for layer in ('In1.Cu','In2.Cu','In3.Cu','In4.Cu'):
+        for layer in ('In1.Cu','In2.Cu','In3.Cu','In4.Cu')+(('In6.Cu',) if REV=='D1' else ()):
             net,g,vs=copper(model,tree,layer)
             src,loads=anchors(model,net,vs)
             last=None
@@ -110,7 +114,7 @@ def main():
                     require(0<v<20,(net,src,name,v))
                     if last:require(abs(v-last[name])<max(.5,.25*v),(layer,'mesh check',v,last[name]))
                 last=drops
-    with (ROOT/'verification/copper.csv').open('w',encoding='utf8',newline='') as f:
+    with report('copper.csv').open('w',encoding='utf8',newline='') as f:
         csv.writer(f,lineterminator='\n').writerows(csvrows)
 
 if __name__=='__main__':main()

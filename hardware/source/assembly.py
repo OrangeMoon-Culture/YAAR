@@ -11,7 +11,9 @@ import sexpdata
 from shapely import box, LineString, Point, Polygon
 from verify import ROOT, BOARDS, ORIGIN, ch, attr, children, project, loc, require, write
 
-REPORT = ROOT / "verification"
+from family import REV, report as result_path
+
+REPORT = result_path("assembly.txt").parent
 # Real output openings, not a prediction of paste volume on the board.
 FOIL = 0.10
 EPS = 1e-5
@@ -154,15 +156,17 @@ def two_columns(b, ref, n, x, y_pitch, w, h):
 
 
 def qfn(b, ref, nx, ny, pitch, x, y, a, t, epw, eph):
-    b.place(ref, 0)
+    flip = ref == "U4" and b.rev == "D1"
+    b.place(ref, 0, "B" if flip else "F")
+    sign = -1 if flip else 1
     for i in range(ny):
-        dy = (i - (ny - 1) * 0.5) * pitch
+        dy = (i - (ny - 1) * 0.5) * pitch * sign
         b.geometry(ref, i + 1, -x, dy, a, t)
         b.geometry(ref, i + 1 + ny + nx, x, -dy, a, t)
     for i in range(nx):
         dx = (i - (nx - 1) * 0.5) * pitch
-        b.geometry(ref, i + 1 + ny, dx, y, t, a)
-        b.geometry(ref, i + 1 + 2 * ny + nx, -dx, -y, t, a)
+        b.geometry(ref, i + 1 + ny, dx, sign * y, t, a)
+        b.geometry(ref, i + 1 + 2 * ny + nx, -dx, -sign * y, t, a)
     b.geometry(ref, 2 * (ny + nx) + 1, 0, 0, epw, eph)
 
 
@@ -185,17 +189,48 @@ def semiconductors(b):
     b.require_nets("U11", "RTC_BACK SDA NC GND GND +3V3 NC SCL")
     two_columns(b, "U11", 4, 0.60, 0.90, 0.8, 0.5)
     for ref, output in [("U3", "+3V3"), ("U8", "VMOT")]:
+        if ref == "U8" and b.rev == "D1":
+            continue
         b.place(ref, 0)
         b.require_nets(ref, "SYS GND SYS NC " + output)
+        require(
+            b.mpn[ref] == "SGMICRO SGM2210-" + ("3.3" if ref == "U3" else "3.0") + "XN5G/TR",
+            "RCP regulator " + ref,
+        )
         for i, y in enumerate([-0.95, 0, 0.95, 0.95, -0.95], 1):
-            b.geometry(ref, i, -1.30 if i <= 3 else 1.30, y, 1.10, 0.60)
-    b.require_nets("U5", "T_OK GND HOT_IN COLD_IN +3V3 T_OK")
+            b.geometry(ref, i, -1.295 if i <= 3 else 1.295, y, 0.99, 0.69)
+    # TI DBZ0003A. Distinct thresholds. R pinout variants are not interchangeable.
+    for ref in ("U12","U13"):
+        b.place(ref, 0)
+        for i, (x, y) in enumerate([(-1.05, -0.95), (-1.05, 0.95), (1.05, 0)], 1):
+            b.geometry(ref, i, x, y, 1.30, 0.60)
+    for ref, mpn, nets in (
+        ("U13", "TI TLV803EA26DBZR", "GND RESET_N +3V3"),
+        ("C45", "Samsung CL10B104KB8NNNC", "+3V3 GND"),
+        ("R1", "Yageo RC0603FR-0747KL", "RESET_N +3V3"),
+        ("U12", "TI TLV803EA30DBZR", "GND SAFE_NTC +3V3"),
+        ("R51", "Yageo RC0603FR-071K8L", "T_OK SAFE_NTC"),
+        ("R25", "Yageo RT0603BRD0723K2L", "T_BIAS NTC2"),
+        ("R26", "Yageo RT0603BRD0769K8L", "NTC2 HOT_IN"),
+        ("R27", "Yageo RT0603BRD0749K9L", "HOT_IN COLD_IN"),
+        ("R28", "Yageo RT0603BRD0749K9L", "COLD_IN GND"),
+        ("R29", "Yageo RC0603FR-07100KL", "SAFE_NTC T_BIAS"),
+        ("R30", "Yageo RC0603FR-071ML", "T_OK GND"),
+        ("C23", "Samsung CL10B105KA8NNNC", "T_OK GND"),
+        ("C44", "Samsung CL10B104KB8NNNC", "+3V3 GND"),
+    ):
+        require(b.mpn[ref] == mpn, (ref, b.mpn[ref]))
+        b.require_nets(ref, nets)
+    b.require_nets("U5", "SAFE_NTC GND HOT_IN COLD_IN SYS SAFE_NTC")
+    b.require_nets("C22", "SYS GND")
     two_columns(b, "U5", 3, 1.35, 0.95, 1.10, 0.6)
     b.require_nets("U7", "+3V3 GND PAPER_EN NC EPD_V EPD_V")
     two_columns(b, "U7", 3, 1.10, 0.65, 0.9, 0.4)
     for i, nets in enumerate(
         ["GATE_M GND MOTOR_N", "T_OK GND CE_N", "PG_N +3V3 T_BIAS", "T_OK GND THERM_N"], 1
     ):
+        if i == 1 and b.rev == "D1":
+            continue
         ref = f"Q{i}"
         b.place(ref, 0)
         b.require_nets(ref, nets)
@@ -206,9 +241,14 @@ def semiconductors(b):
     b.require_nets("L1", "SYS SW")
     b.geometry("L1", 1, 0, -1.185, 3.4, 0.98)
     b.geometry("L1", 2, 0, 1.185, 3.4, 0.98)
-    b.place("D13", 90)
-    b.require_nets("D13", "VMOT MOTOR_N")
-    require(b.lands["D13.1"].y > b.lands["D13.2"].y, "flyback band")
+    if b.rev == "D1":
+        from slim_audit import active
+
+        active(b)
+    else:
+        b.place("D13", 90)
+        b.require_nets("D13", "VMOT MOTOR_N")
+        require(b.lands["D13.1"].y > b.lands["D13.2"].y, "flyback band")
     for ref, mpn, nets in [
         ("F1", "1206L075/16WR", "USB_IN VBUS"),
         ("F2", "1206L075SLYR", "PACK+ BAT"),
@@ -218,7 +258,7 @@ def semiconductors(b):
         sign = 1 if ref == "F1" else -1
         for n in [1, 2]:
             b.geometry(ref, n, sign * (3 - 2 * n) * 1.4, 0, 1.0, 1.8)
-    for i in range(10):
+    for i in range(10 if b.rev == "C2" else 0):
         ref = f"D{i+1}"
         b.place(ref, 0, "B")
         b.require_nets(ref, f"L{i}R VLED L{i}B L{i}G")
@@ -227,10 +267,10 @@ def semiconductors(b):
     for i, cathode in enumerate(["CHG_N", "LED_BLUE", "LED_GREEN", "LED_AMBER"], 17):
         ref = f"D{i}"
         b.place(ref, 90, "B")
-        expected=("LSURCK","LVBC/D","LZGCK","LSYCK")[i-17]
-        require(b.mpn[ref]=="Kingbright APHD1608"+expected, ref+" status LED variant")
-        b.geometry(ref,1,0,.75,.80,.70)
-        b.geometry(ref,2,0,-.75,.80,.70)
+        expected = ("LSURCK", "LVBC/D", "LZGCK", "LSYCK")[i - 17]
+        require(b.mpn[ref] == "Kingbright APHD1608" + expected, ref + " status LED variant")
+        b.geometry(ref, 1, 0, 0.75, 0.80, 0.70)
+        b.geometry(ref, 2, 0, -0.75, 0.80, 0.70)
         p = b.lands[ref + ".1"]
         require(p.net == cathode and p.function == "K" and p.y > b.lands[ref + ".2"].y, ref)
 
@@ -275,10 +315,18 @@ def connectors(b):
             "USB locating peg",
         )
     b.require_nets("J2", "PACK+ TS NTC2 GND GND GND")
-    b.require_nets("J3", "EPD_V GND EPD_DIN EPD_CLK EPD_CS EPD_DC EPD_RST EPD_BUSY GND GND")
-    b.require_nets("J4", "VMOT MOTOR_N")
+    if b.rev == "D1":
+        from slim_audit import flex
+
+        flex(b)
+        b.require_nets("J4", "HPLUS HMINUS")
+    else:
+        b.require_nets("J3", "EPD_V GND EPD_DIN EPD_CLK EPD_CS EPD_DC EPD_RST EPD_BUSY GND GND")
+        b.require_nets("J4", "VMOT MOTOR_N")
     b.place("J4", 0)
     for ref, count, dy in [("J2", 4, -1), ("J3", 8, 1)]:
+        if ref == "J3" and b.rev == "D1":
+            continue
         b.place(ref, 180 if dy < 0 else 0)
         x, y, _, _ = b.pos[ref]
         for i in range(count):
@@ -432,7 +480,7 @@ def closest(items):
 
 
 def stencil(b):
-    require(len(b.paste) == 445, "missing or extra aperture")
+    require(len(b.paste) == (457 if b.rev == "C2" else 514), "missing or extra aperture")
     ep = {"U2": (17, 4, 0.5988), "U4": (47, 6, 0.619), "U9": (9, 2, 0.875), "U10": (9, 2, 0.58125)}
     row = []
     covered = set()
@@ -440,11 +488,26 @@ def stencil(b):
     for p in b.paste:
         require(p.shape == "rect" and min(p.w, p.h) > 0, "aperture " + p.name())
         name = p.name()
-        if not p.pin:
+        separate = p.ref == "J3" and b.rev == "D1" and not p.pin
+        if separate:
+            matches = [
+                k
+                for k, s in b.lands.items()
+                if s.ref == "J3"
+                and int(s.pin) <= 24
+                and abs(s.x - p.x) < EPS
+                and abs(s.y - p.y) < EPS
+            ]
+            require(
+                len(matches) == 1 and abs(p.w - 1.30) < EPS and abs(p.h - 0.25) < EPS,
+                "ZIF aperture",
+            )
+            name = matches[0]
+        elif not p.pin:
             name += str(ep[p.ref][0])
             epi.setdefault(p.ref, []).append(p)
         pad = b.lands[name]
-        if p.pin:
+        if p.pin or separate:
             require(name not in covered, "doubled paste")
         covered.add(name)
         require(
@@ -498,7 +561,7 @@ def placement(b):
             continue
         index = b.lands[ref + ".1"]
         # Datum of the connector land pattern differs from the plastic centre.
-        delta = {"J2": -0.45, "J3": 0.45}.get(ref, 0)
+        delta = {"J2": -0.45, "J3": 0.45 if b.rev == "C2" else 0}.get(ref, 0)
         result.append(
             [
                 ref,
@@ -520,12 +583,16 @@ def placement(b):
 
 def fault_tests(b):
     # Perturb parsed data, never the board file. A failed run must not overwrite prior reports.
+    total = 0
+
     def reject(check, d, k, value):
+        nonlocal total
         saved = d[k]
         try:
             d[k] = value
             check(b)
         except ValueError:
+            total += 1
             return
         finally:
             d[k] = saved
@@ -536,22 +603,39 @@ def fault_tests(b):
         (connectors, "J3.8", {"net": "EPD_RST"}),
         (connectors, "J1.15", {"dr": (0.6, 1.4)}),
         (connectors, "SW2.2", {"net": "GND"}),
-        (semiconductors, "D2.3", {"net": "L1R"}),
+        (semiconductors, "D2.3", {"net": "GND"}),
         (semiconductors, "U8.1", {"x": b.lands["U8.1"].x + 0.2}),
         (semiconductors, "U11.5", {"w": 0.95}),
+        (semiconductors, "U13.2", {"net": "SAFE_NTC"}),
+        (semiconductors, "U12.2", {"net": "T_OK"}),
+        (semiconductors, "U5.5", {"net": "+3V3"}),
+        (semiconductors, "C22.1", {"net": "+3V3"}),
+        (semiconductors, "U5.6", {"net": "CE_N"}),
+        (semiconductors, "R51.2", {"net": "T_OK"}),
+        (semiconductors, "U3.1", {"w": 1.1}),
         (semiconductors, "Q3.2", {"net": "GND"}),
         (module, "U1.36", {"net": "NC"}),
     ]:
         reject(test, b.lands, key, replace(b.lands[key], **change))
+    reject(semiconductors, b.mpn, "U12", "TI TLV803EA26DBZR")
+    reject(semiconductors, b.mpn, "R1", "Yageo RC0603FR-0710KL")
+    reject(semiconductors, b.mpn, "U13", "TI TLV803EA30DBZR")
+    reject(semiconductors, b.mpn, "U12", "TI TLV803EA30RDBZR")
+    reject(semiconductors, b.mpn, "U3", "TI TPS7A2033PDBVR")
+    reject(semiconductors, b.mpn, "R25", "Yageo RT0603BRD0710KL")
     reject(semiconductors, b.mpn, "F2", b.mpn["F1"])
     idx = next(i for i, p in enumerate(b.paste) if p.name() == "U6.11")
     reject(stencil, b.paste, idx, b.lands["U6.11"])
     idx = next(i for i, p in enumerate(b.paste) if p.ref == "U4" and not p.pin)
     reject(stencil, b.paste, idx, replace(b.paste[idx], x=0.0))
-    reject(semiconductors,b.mpn,"D17",b.mpn["D19"])
-    reject(semiconductors,b.lands,"D18.1",replace(b.lands["D18.1"],h=.90))
-    reject(semiconductors,b.lands,"D19.1",replace(b.lands["D19.1"],net="AN_GREEN"))
-    return 15
+    reject(semiconductors, b.mpn, "D17", b.mpn["D19"])
+    reject(semiconductors, b.lands, "D18.1", replace(b.lands["D18.1"], h=0.90))
+    reject(semiconductors, b.lands, "D19.1", replace(b.lands["D19.1"], net="AN_GREEN"))
+    if b.rev == "D1":
+        from slim_audit import mutations
+
+        mutations(b, reject, stencil)
+    return total
 
 
 def table(path, header, rows):
@@ -563,14 +647,14 @@ def table(path, header, rows):
 
 def run(reference=None):
     report = [
-        "YAAR C1 / saved board assembly checks / mm, F view, origin top left, +Y down",
+        f"YAAR {REV} / saved board assembly checks / mm, F view, origin top left, +Y down",
         "100 um rectangular apertures. Fabrication registration tolerances are not included.",
     ]
     allrows = []
     pick = {}
     for model in BOARDS:
         b = ReadBoard(model)
-        require(b.rev == "C1" and len(b.lands) == 457, (model, b.rev))
+        require(b.rev == REV and len(b.lands) == (469 if REV == "C2" else 526), (model, b.rev))
         semiconductors(b)
         connectors(b)
         error = module(b, reference)
@@ -579,7 +663,7 @@ def run(reference=None):
         allrows.extend(rows)
         pick[model] = placement(b)
         ar = min(r[8] for r in rows)
-        require(len(pick[model]) == 120, model + " placement count")
+        require(len(pick[model]) == (125 if REV == "C2" else 143), model + " placement count")
         n = fault_tests(b)
         report.extend(
             [
@@ -591,7 +675,10 @@ def run(reference=None):
                 "PASS 6 mm JST disengagement paths against other F lands",
                 "PASS E73 S1C 43 assignments, 26 x 3.6 antenna clearance, max SPI clock/data or SW run below shield %.3f"
                 % max(rf.values()),
-                "PASS PTC variants, ICs, switch parts, coil dot end, RGB, charger, status and flyback polarity",
+                "PASS PTC variants, ICs, switch parts, coil dot end, RGB, charger, status and flyback polarity"
+                if REV == "C2"
+                else "PASS 10 APFA orientations, VSSOP LRA, 24 FH12 contacts, pump polarities and passives, PTCs and status",
+                "PASS SGM2210 RCP, TLV803EA30 charge / TLV803EA26 MCU reset, C23 discharge path and 4 NTC divider values",
                 "PASS MEMS pad escape, poured ground exclusion, no via or centre trace, 79.12% paste target",
                 f"PASS {len(pick[model])} machine placement candidates, 4 PTH stakes, J4 leads and test pads excluded",
                 f"PASS {len(rows)} apertures, minimum web: mask {mw:.3f} stencil {pg:.3f}",

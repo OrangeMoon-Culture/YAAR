@@ -22,6 +22,8 @@ import segno
 ROOT = Path(__file__).absolute().parents[1]
 MODELS = {"AK50": 1, "EF47": 2}
 OWNER_PAGE = 0xFF000
+PSELRESET = 0x10001200
+PIN_PAIR = struct.pack("<II", 18, 18)
 
 
 def check(value, reason):
@@ -92,9 +94,12 @@ def validate(folder):
     hexfile = IntelHex(io.StringIO(factory.decode("ascii")))
     b = meta["boot_bytes"]
     check(
-        0 < b <= 65536 and hexfile.segments() == [(0, b), (0x10000, 0x10000 + len(payload))],
+        0 < b <= 65536 and hexfile.segments() == [
+            (0, b), (0x10000, 0x10000 + len(payload)), (PSELRESET, PSELRESET+8)
+        ],
         "unexpected HEX layout",
     )
+    check(meta.get("nreset") == "P0.18" and hexfile.gets(PSELRESET, 8) == PIN_PAIR, "nRESET mapping mismatch")
     boot = hexfile.gets(0, b)
     check(sha(boot) == meta["boot_sha256"] and public in boot, "boot/public key mismatch")
     check(hexfile.gets(0x10000, len(payload)) == payload, "application mismatch")
@@ -131,6 +136,7 @@ def issue(folder, out):
     private(dst / "unit.hex", image.getvalue().encode("ascii"))
     verify = IntelHex(str(dst / "unit.hex"))
     check(verify.gets(OWNER_PAGE, len(record)) == record, "provisioning readback failed")
+    check(verify.gets(PSELRESET,8) == PIN_PAIR, "provisioned nRESET mismatch")
     return dst
 
 

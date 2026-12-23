@@ -1,39 +1,41 @@
-ngspice | USB supplement model | 576 cases + 4 low-C23 negative controls
+ngspice | USB supplement model | 768 cases + 4 low-C23 negative controls
 Already connected and settled. 55 mA base, 610 mA cold pulse, 20 or 137 mA steady light input.
 Positive pack current = discharge. The 60 mA source is a deliberate input-starvation stress.
-C23 state preset to blocked for hot/cold, enabled for normal. No internal TS or time delay model.
-  sys_floor        3.05333 .. 4.10082 V
-  core_floor       2.90269 .. 3.35438 V
-  pass_max         0.05440 .. 0.10961 V
+C23 state preset to blocked for hot/cold, enabled for normal. U12 held released, no internal TS or time delay model.
+  sys_floor        3.05339 .. 4.10084 V
+  core_floor       2.90277 .. 3.35439 V
+  pass_max         0.05440 .. 0.10959 V
   gnd_lo           -0.05143 .. -0.02541 V
-  gnd_hi           0.00001 .. 0.01904 V
-  pack_max         0.29911 .. 0.60527 A
+  gnd_hi           0.00001 .. 0.01903 V
+  pack_max         0.29908 .. 0.60516 A
   pack_min         -0.22380 .. 0.00000 A
 Cold/hot with forced load demand
-  gate_hi          0.00268 .. 0.05678 V
+  gate_hi          0.00268 .. 0.05410 V
   charge_max       0.00000 .. 0.00000 A
-Undersized delay capacitor comparison
-  gate_hi          0.49507 .. 1.49023 V
+22 kOhm boundary case, actual C23
+  gate_hi          0.00268 .. 0.05410 V
+22 kOhm with undersized delay capacitor comparison
+  gate_hi          0.47735 .. 1.45045 V
 Nominal temperature, cell 3.52 and 3.80 V, modelled steady interval
   source_mA   light_mA    battery_mA_min   battery_mA_max
-         60         20            15.170           15.178
-         60        137           132.171          132.178
-         90         20           -14.830          -14.823
-         90        137           102.171          102.178
-        277         20          -201.831         -201.823
-        277        137           -84.830          -84.823
+         60         20            15.102           15.107
+         60        137           132.103          132.107
+         90         20           -14.898          -14.893
+         90        137           102.102          102.107
+        277         20          -201.898         -201.894
+        277        137           -84.898          -84.893
         366         20          -223.000         -223.000
-        366        137          -173.831         -173.823
-60 mA | SYS <=4.15 V at 5 ms after unloading: 24/144
-  restore          4.02813 .. 4.38346 V at 5 ms
-  after_15ms       4.19097 .. 4.38346 V at 15 ms
-90 mA | SYS <=4.15 V at 5 ms after unloading: 0/144
-  restore          4.19696 .. 4.38346 V at 5 ms
-  after_15ms       4.19696 .. 4.38346 V at 15 ms
-277 mA | SYS <=4.15 V at 5 ms after unloading: 0/144
-  restore          4.23437 .. 4.38346 V at 5 ms
-  after_15ms       4.23437 .. 4.38346 V at 15 ms
-366 mA | SYS <=4.15 V at 5 ms after unloading: 0/144
-  restore          4.31655 .. 4.38346 V at 5 ms
-  after_15ms       4.31655 .. 4.38346 V at 15 ms
+        366        137          -173.898         -173.893
+60 mA | SYS <=4.15 V at 5 ms after unloading: 32/192
+  restore          4.04202 .. 4.38347 V at 5 ms
+  after_15ms       4.19098 .. 4.38347 V at 15 ms
+90 mA | SYS <=4.15 V at 5 ms after unloading: 0/192
+  restore          4.19698 .. 4.38347 V at 5 ms
+  after_15ms       4.19698 .. 4.38347 V at 15 ms
+277 mA | SYS <=4.15 V at 5 ms after unloading: 0/192
+  restore          4.23438 .. 4.38347 V at 5 ms
+  after_15ms       4.23438 .. 4.38347 V at 15 ms
+366 mA | SYS <=4.15 V at 5 ms after unloading: 0/192
+  restore          4.31657 .. 4.38347 V at 5 ms
+  after_15ms       4.31657 .. 4.38347 V at 15 ms
 PASS supported windows. 60 mA misses some 5 ms deadlines. No physical charge-rate or temperature guarantee.

@@ -66,6 +66,12 @@ def board(model, path):
     built = path / model
     dts = dtlib.DT(str(built / "app/zephyr/zephyr.dts"))
     node = dts.label2node
+    boot_tree = dtlib.DT(str(built / "boot/zephyr/zephyr.dts"))
+    for target, tree in (("app", dts), ("boot", boot_tree)):
+        uicr = tree.label2node["uicr"]
+        check(uicr.name == "uicr@10001000" and "gpio-as-nreset" in uicr.props, "PSELRESET " + target)
+        build = (built / target / "build.ninja").read_text("utf8")
+        check("-DNRF_CONFIG_GPIO_AS_PINRESET" in build, "nRESET SDK option " + target)
     user = dts.get_node("/zephyr,user").props
     check(dts.get_node("/").props["model"].to_string() == f"YAAR {model} Rev C", "board model")
     for p, (net, polarity) in GPIO.items():
@@ -156,7 +162,7 @@ def board(model, path):
     ninja = (built / "boot/build.ninja").read_text(encoding="utf8")
     check("MIN_SECTOR_COUNT=99" in ninja, "boot simulator/real sector count")
     return [
-        f"PASS {model} Rev C: {len(GPIO)} GPIO maps+polarities, 4 active/sleep bus pins, 3 ADC channels, RESET + SWD",
+        f"PASS {model} Rev C: {len(GPIO)} GPIO maps+polarities, 4 active/sleep bus pins, 3 ADC channels, RESET + SWD, boot and app GPIO-as-nRESET",
         f"PASS {model}: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. PG interrupt, gauge, calendar, power policy, screen receipts and isolation",
         f"{model}: boot {sizes['boot']}/65536 B, unsigned app {sizes['app']}/401408 B including header space, allocated RAM sections {memory}/262144 B",
     ]
