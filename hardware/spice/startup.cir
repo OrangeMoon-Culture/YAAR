@@ -47,6 +47,10 @@ Baux sys 0 I=V(enable)*min(1,V(sys)/1.5)
 .option method=gear reltol=1e-5
 .tran 1u 23m
 .meas tran held_reset MAX V(excess) FROM=0 TO=23m
+.meas tran tc10 WHEN V(core)=.325 RISE=1
+.meas tran tc90 WHEN V(core)=2.925 RISE=1
+.meas tran tc1 WHEN V(core)=1 RISE=1
+.meas tran tc2 WHEN V(core)=2 RISE=1
 .meas tran boot_175 WHEN V(core)=1.75 RISE=1
 .meas tran boot_1 WHEN V(sys)=1 RISE=1
 .meas tran boot_3 WHEN V(core)=3.0 RISE=1
