@@ -1,4 +1,4 @@
-"""D1 ngspice screens of the standalone SSD1681 external booster network.
+"""D2 ngspice screens of the standalone SSD1681 external booster network.
 
 The GDR period and voltage are hypotheses, not extracted settings. A four-pulse
 packet intentionally has no feedback. Test load components and VDS stress over
@@ -12,7 +12,7 @@ import spice
 from spice import check, measurement, ROOT
 from slim import BOARDS, BASE
 
-OUT = ROOT / "verification/D1"
+OUT = ROOT / "verification/D2"
 if os.path.sep in spice.COMMAND:
     spice.COMMAND = str(Path(spice.COMMAND).resolve())
 
@@ -264,7 +264,7 @@ def audit(a, b):
         return f"{min(mm):.4f}..{max(mm):.4f}"
 
     out = [
-        "YAAR D1 / EPD external network / ngspice 36 / 27 C equivalent parameters",
+        "YAAR D2 / EPD external network / ngspice 36 / 27 C equivalent parameters",
         "Stimulus-driven stress screen only. No proprietary GDR current control, OTP or panel model.",
         *evidence,
         f"PASS {len(a)} prescribed soft ramps, {len(b)} four-pulse packets, {len(jobs)} reduced-timestep repeats.",

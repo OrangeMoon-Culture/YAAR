@@ -93,7 +93,7 @@ export class Lab {
   }
   assign() {
     this.peers?.forEach((p, i) => {
-      if (p) this.b.peer(i + 1, unhex(p.eid))
+      if (p) this.b.peer(i + 1, unhex(p.eid), p.model)
     })
   }
   persist() {
@@ -245,8 +245,19 @@ function railLabel(v) {
     '灯环已暂停',
   ][v.lampReason]
 }
+// Inverse of the Q12 colour transform in optics.h. This is an intent preview,
+// not a measurement of the LEDs, light pipes, viewer or display.
+export function previewChannels(model, pwm) {
+  const [r, g, b] = pwm
+  if (!model.endsWith('D')) return [r, g, b]
+  return [
+    1.826925 * r - 3.718589 * g + 0.001033 * b,
+    -0.124075 * r + 5.250017 * g - 0.336264 * b,
+    -0.022023 * r + 0.262897 * g + 7.43259 * b,
+  ].map((x) => Math.min(255, Math.max(0, Math.round(x))))
+}
 function nodeCard(l, i) {
-  const model = i ? (i % 2 ? 'EF47' : 'AK50') : l.b.model
+  const model = l.b.models[i]
   const name = i ? l.peers?.[i - 1]?.name || '同伴 ' + codes[i] : '主挂件'
   const dots = Array.from(
     { length: 10 },
@@ -255,7 +266,7 @@ function nodeCard(l, i) {
   ).join('')
   return `<div class="sim-node" data-node="${i}">
     <div class="row"><b>${codes[i]} &nbsp; ${e(name)}</b><small data-role="mode"></small></div>
-    <div class="sim-instrument"><div class="sim-plate ${model === 'EF47' ? 'long' : ''}">${dots}
+    <div class="sim-instrument"><div class="sim-plate ${model.startsWith('EF47') ? 'long' : ''}">${dots}
       <div class="sim-glyph"><span>${codes[i]}</span><small>${model}</small><i data-role="lamp"></i></div>
     </div></div>
     <b class="readout" data-role="message"></b>
@@ -422,7 +433,8 @@ export function paintLab(l) {
     )
   }
   all('[data-node]').forEach((node) => {
-    const v = l.b.state(+node.dataset.node)
+    const i = +node.dataset.node
+    const v = l.b.state(i)
     setText($('[data-role="mode"]', node), MODES[v.mode])
     setText($('[data-role="message"]', node), status(v))
     setText($('[data-role="stats"]', node), v.count + ' 条 · ' + v.mv + ' mV' + (v.motor ? ' · 振动' : ''))
@@ -430,7 +442,7 @@ export function paintLab(l) {
       v.indicator
     ]
     all('[data-pixel]', node).forEach((led, j) => {
-      let values = Array.from(v.pixels.subarray(3 * j, 3 * j + 3))
+      const values = previewChannels(l.b.models[i], v.pixels.subarray(3 * j, 3 * j + 3))
       const lit = values.some(Boolean)
       const color = lit
         ? 'rgb(' + values.map((x) => Math.round(Math.sqrt(x / 255) * 255)).join(',') + ')'

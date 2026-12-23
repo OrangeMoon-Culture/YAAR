@@ -105,7 +105,7 @@ class Sheet:
         self.rect(x, 11, 3, 8, ACCENT)
         self.text(x + 6, 15, "YAAR", 17, INK, BOLD)
         self.text(x + 27, 15, b.model, 17, TEAL, BOLD)
-        self.text(x + (55 if b.rev == "D1" else 49), 15, title, 15, INK)
+        self.text(x + (55 if b.rev == "D2" else 49), 15, title, 15, INK)
         self.text(self.w - 12, 15, en, 9, TEAL, BOLD, "right")
         self.rule(x, 23, self.w - x, 23, INK, 0.45)
         self.rule(x, self.h - 18, self.w - x, self.h - 18, MUTED, 0.3)
@@ -132,7 +132,7 @@ class Sheet:
 
     def board(self, side, mid, cy, k=3, labels=True):
         b = self.b
-        slim = b.rev == "D1"
+        slim = b.rev == "D2"
         scale = "2.5:1" if slim and b.h > 120 else "3:1"
         if labels and scale == "2.5:1":
             k = 2.5
@@ -248,7 +248,7 @@ class Sheet:
                     13: (0, 4),
                     14: (0, 4),
                     15: (0, 4),
-                    16: (0, 4),
+                    16: (-4.3, 5.2) if slim else (0, 4),
                 }.get(n, (5.8, 0))
                 if slim and n <= 5:
                     dx = -5.8
@@ -316,7 +316,7 @@ class Sheet:
         return tx, ty
 
     def scale_text(self):
-        return "2.5:1" if self.b.rev == "D1" and self.b.h > 120 else "3:1"
+        return "2.5:1" if self.b.rev == "D2" and self.b.h > 120 else "3:1"
 
     def component_side(self):
         self.start("元件面装配图", "F    /    COMPONENT SIDE     +     " + self.scale_text())
@@ -336,10 +336,10 @@ class Sheet:
                 ("U1", "陶瓷天线端朝上，底面有内排焊点"),
                 ("SW1 / 2", "从发光面看，左为 SW1，右为 SW2"),
                 ("L1", "短划标记向下，接 2 脚 SW"),
-                ("D21–23", "横放的色带向右，竖放的色带向下") if b.rev == "D1" else ("D13", "色环向下，1 脚接 VMOT"),
+                ("D21–23", "横放的色带向右，竖放的色带向下") if b.rev == "D2" else ("D13", "色环向下，1 脚接 VMOT"),
                 ("F1", "USB 侧，16 V，1206L075/16WR"),
                 ("F2", "电池侧，6 V，1206L075SLYR"),
-                ("J4", "左 HPLUS，右 HMINUS，两线都不能接地") if b.rev == "D1" else ("J4", "左红右黑，黑线接 MOTOR_N"),
+                ("J4", "左 HPLUS，右 HMINUS，两线都不能接地") if b.rev == "D2" else ("J4", "左红右黑，黑线接 MOTOR_N"),
                 ("U11", "首脚接 VBACKUP，检查方向"),
             ]
         ):
@@ -392,7 +392,7 @@ class Sheet:
         tx, ty = self.board("B", 91, 210)
         self.title(32, "01", "从透明片方向观察")
         self.para(44, ["USB-C 仍在下方。图已左右翻转，坐标表按本图", "左上角读取。装配 CSV 仍以元件面为准。"])
-        if b.rev == "D1":
+        if b.rev == "D2":
             from slim_drawing import optical
 
             optical(self)
@@ -433,7 +433,7 @@ class Sheet:
 
     def light_table(self):
         b = self.b
-        self.title(151, "03", "灯体中心坐标" if b.rev == "D1" else "发光中心坐标")
+        self.title(151, "03", "灯体中心坐标" if b.rev == "D2" else "发光中心坐标")
         self.rect(180, 159, 105, 8, INK)
         xs = [181, 203, 245, 264, 283]
         for x, s, a in zip(
@@ -458,7 +458,7 @@ class Sheet:
         self.para(
             300,
             [
-                "按图右下起，先向上，再从左上向下依次编号。" if b.rev == "D1" else "按图右上起，先向下，再从左下向上依次编号。",
+                "按图右下起，先向上，再从左上向下依次编号。" if b.rev == "D2" else "按图右上起，先向下，再从左下向上依次编号。",
                 "设计导光窗时，使用 X (B) 和 Y。X (F) 供交叉核对。",
             ],
         )
@@ -476,7 +476,7 @@ class Sheet:
     def gauge(self):
         self.start("外形与线束核对", "1:1    /    FIT CHECK", True)
         b = self.b
-        if b.rev == "D1":
+        if b.rev == "D2":
             from slim_drawing import gauge
 
             gauge(self)

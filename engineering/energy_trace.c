@@ -5,6 +5,7 @@
 #include <string.h>
 
 static struct ep pass;
+static bool edge_lights;
 static const char *const names[] = {
     [EP_OFF]="paused", [EP_PASSIVE]="beacon", [EP_ECO]="economy",
     [EP_NORMAL]="radar", [EP_BURST]="focus", [EP_SQUAD_RX]="team",
@@ -13,6 +14,7 @@ static const char *const names[] = {
 static void scene(const char *name,unsigned mode,unsigned effect,unsigned level,
                   unsigned color,unsigned step){
     ep_init(&pass,(uint8_t[]){1,2,3,4,5,6},0,1,true);
+    pass.edge_lights=edge_lights;
     pass.cfg.mode=mode;
     pass.cfg.effect=effect;
     pass.cfg.brightness=level;
@@ -53,7 +55,9 @@ static void scene(const char *name,unsigned mode,unsigned effect,unsigned level,
            name,names[profile],p->adv,p->interval,p->window,step,elapsed,
            samples,lit,blue,green,sink,changes,level);
 }
-int main(void){
+int main(int argc,char **argv){
+    assert(argc==2&&(!strcmp(argv[1],"C2")||!strcmp(argv[1],"D2")));
+    edge_lights=!strcmp(argv[1],"D2");
     scene("pocket",EP_BEACON,EP_HEART,90,0,1000);
     scene("eco-moving",EP_RADAR,EP_HEART,90,0,70);
     scene("eco-still",EP_RADAR,EP_HEART,90,0,70);

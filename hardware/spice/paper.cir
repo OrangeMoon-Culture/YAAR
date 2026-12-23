@@ -1,4 +1,4 @@
-YAAR D1 - prescribed GDR packet. External components, no SSD1681 feedback.
+YAAR D2 - prescribed GDR packet. External components, no SSD1681 feedback.
 * Standard M1 plus explicit parasitics approximate the power stage. Not vendor models.
 * Start with charged reservoirs and the drain relaxed to VCI. PW is an experimental variable.
 .param vin=3.30 ghigh=3.30 rp=.25 ci=7u induct=47u dcr=.27

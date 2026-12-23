@@ -10,11 +10,12 @@ test_missing_clock_disagreement_and_optout (tests.test_station.TestStation.test_
 test_two_sided_confirmation_and_privacy (tests.test_station.TestStation.test_two_sided_confirmation_and_privacy) ... ok
 test_cli_rejects_revision_mixups (tests.test_factory.TestFactory.test_cli_rejects_revision_mixups) ... ok
 test_damaged_signature_and_bad_factory_address (tests.test_factory.TestFactory.test_damaged_signature_and_bad_factory_address) ... ok
+test_key_and_family_separation (tests.test_factory.TestFactory.test_key_and_family_separation) ... ok
 test_per_board (tests.test_factory.TestFactory.test_per_board) ... ok
 test_published_images (tests.test_http.TestHTTP.test_published_images) ... ok
 test_session_isolation_and_inputs (tests.test_http.TestHTTP.test_session_isolation_and_inputs) ... ok
 test_two_demo_views (tests.test_http.TestHTTP.test_two_demo_views) ... ok
-Ran 16 tests
+Ran 17 tests
 OK
 test_device_to_sqlite (tests.test_http.TestHTTP) ... ok
 Ran 1 test

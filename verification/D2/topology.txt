@@ -1,0 +1,2 @@
+PASS AK50D 111 nets 507 live pads, 6 negative controls caught
+PASS EF47D 111 nets 507 live pads, 6 negative controls caught

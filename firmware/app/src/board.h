@@ -15,10 +15,24 @@
 #elif DT_HAS_COMPAT_STATUS_OKAY(yaar_ef47) || defined(CONFIG_BOARD_YAAR_EF47)
 #define YAAR_MODEL 2
 #define YAAR_LABEL "YAAR EF47"
+#elif DT_HAS_COMPAT_STATUS_OKAY(yaar_ak50d) || defined(CONFIG_BOARD_YAAR_AK50D)
+#define YAAR_MODEL 3
+#define YAAR_LABEL "YAAR AK50D"
+#elif DT_HAS_COMPAT_STATUS_OKAY(yaar_ef47d) || defined(CONFIG_BOARD_YAAR_EF47D)
+#define YAAR_MODEL 4
+#define YAAR_LABEL "YAAR EF47D"
 #else
 #error "Select a supported YAAR board"
 #endif
 
+#define YAAR_D2 (YAAR_MODEL==3 || YAAR_MODEL==4)
+#if YAAR_D2
+#include "haptics.h"
+void hbus_off(void);
+bool hbus_discharged(void);
+int hbus_read(void *,uint8_t,uint8_t,uint8_t *,size_t);
+int hbus_write(void *,uint8_t,uint8_t,const uint8_t *,size_t);
+#endif
 extern struct k_sem y_wake;
 extern struct y_device badge;
 extern struct ep pass;

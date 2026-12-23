@@ -25,15 +25,15 @@ from copper import copper, grid as raster
 
 # Copper centre locations in the nominal stack. For the barrel screen expand
 # their end-to-end span to the entire 1.20 mm. Exclude optional ground fill
-# on the D1 signal layer from the credited return path.
+# on the D2 signal layer from the credited return path.
 Z = [0.0]
 for i, gap in enumerate(GAPS):
     Z.append(round(Z[-1] + gap + (FOILS[i] + FOILS[i + 1]) / 2, 7))
-PLANES = {"GND": (1, 4, 6) if REV == "D1" else (1, 4), "SYS": (2,), "+3V3": (3,)}
+PLANES = {"GND": (1, 4, 6) if REV == "D2" else (1, 4), "SYS": (2,), "+3V3": (3,)}
 ROUTE = {LAYERS.index(z): k for k, z in enumerate(ROUTING)}
-PANEL_RETURN = "J3.17" if REV == "D1" else "J3.2"
-MOTOR_RETURN = "U8.8" if REV == "D1" else "Q1.2"
-MOTOR_SUPPLY = "U8.10" if REV == "D1" else "U8.1"
+PANEL_RETURN = "J3.17" if REV == "D2" else "J3.2"
+MOTOR_RETURN = "U8.8" if REV == "D2" else "Q1.2"
+MOTOR_SUPPLY = "U14.1" if REV == "D2" else "U8.1"
 SCENARIOS = {
     "GND": [
         ("pack", "J2.4", {"U2.17": 0.7}),
@@ -88,7 +88,7 @@ SCENARIOS = {
             "stack",
             "U2.10",
             {"L1.1": 0.610, "U3.1": 0.230}
-            if REV == "D1"
+            if REV == "D2"
             else {"L1.1": 0.610, MOTOR_SUPPLY: 0.150, "U3.1": 0.080},
         ),
     ],
@@ -99,7 +99,7 @@ SCENARIOS = {
 }
 
 
-if REV == "D1":
+if REV == "D2":
     SCENARIOS["GND"] += [
         ("epd-pulse", "J2.4", {"R48.2": 0.24, "J3.17": 0.02, "U1.21": 0.03, "U5.2": 0.01}),
         ("pump-return", "R48.2", {"C35.2": 1.2, "J3.17": 0}),
@@ -110,8 +110,8 @@ if REV == "D1":
         ("epd-pulse", "U2.10", {"U3.1": 0.30}),
         ("lra", "U2.10", {"U3.1": 0.14}),
     ]
-    SCENARIOS["+3V3"].append(("lra", "U3.5", {"U8.10": 0.10, "U1.19": 0.04}))
-    SCENARIOS["+3V3"].append(("stack", "U3.5", {"U8.10": 0.15, "U1.19": 0.08}))
+    SCENARIOS["+3V3"].append(("lra", "U3.5", {"U14.1": 0.10, "U1.19": 0.04}))
+    SCENARIOS["+3V3"].append(("stack", "U3.5", {"U14.1": 0.15, "U1.19": 0.08}))
     SCENARIOS["+3V3"].append(("epd-pulse", "U3.5", {"U1.19": 0.03, "U7.1": 0.26, "Q3.2": 0.01}))
 
 
@@ -365,7 +365,7 @@ def summary(fine):
         lines.append(
             f"  U3.5 to U7.1 and {PANEL_RETURN} return: {fine[board,'+3V3','paper','U7.1']+ground('paper',PANEL_RETURN):.3f} mV before FET, EPD_V and cable."
         )
-        if REV == "D1":
+        if REV == "D2":
             panel = fine[board, "+3V3", "epd-pulse", "U7.1"] + max(
                 ground("epd-pulse", i) for i in ["R48.2", "J3.17"]
             )
@@ -374,18 +374,18 @@ def summary(fine):
                 + fine[board, "+3V3", "lra", MOTOR_SUPPLY]
                 + ground("lra", MOTOR_RETURN)
             )
-            require(panel < 15 and lra < 10, ("D1 path", panel, lra))
+            require(panel < 15 and lra < 10, ("D2 path", panel, lra))
             lines.append(
                 f"  260 mA panel input path without U7 and the switched rail: {panel:.3f} mV."
             )
             fly = max(ground("pump-return", "C35.2"), ground("pump-local", "C42.2"))
             rese = max(ground(t, "J3.17") for t in ("pump-local", "pump-return"))
-            require(fly < 25 and rese < 15, ("D1 pulse return", fly, rese))
+            require(fly < 25 and rese < 15, ("D2 pulse return", fly, rese))
             lines.append(
                 f"  Separate 1.2 A local charge-transfer paths: return <= {fly:.3f} mV, R48 reference to VSS <= {rese:.3f} mV."
             )
             lines.append(
-                f"  U2 to U3 and U3 to U8 + J2 return for 100 mA haptics and 40 mA logic: {lra:.3f} mV."
+                f"  U2 to U3 and U3 to U14 + J2 return for 100 mA haptics and 40 mA logic: {lra:.3f} mV."
             )
     lines.append(
         "PASS two mesh resolutions, all contacts and cases, residual and power balance checks."

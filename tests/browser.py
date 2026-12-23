@@ -305,18 +305,27 @@ def device(v):
     v.done()
     v.act("disconnect")
     v.act("switch-unit")
-    ef = v.l("dialog .person-row").filter(has_text="EF47")
+    ef = v.l("dialog .person-row").filter(has_text="微光二号")
     ef.click()
     v.idle()
     assert "EF47" in v.texts(".hero") and "微光二号" in v.texts(".hero")
     v.screen("endfield")
+    for label, model in [("侧光三号", "AK50D"), ("侧光四号", "EF47D")]:
+        v.act("disconnect")
+        v.act("switch-unit")
+        v.l("dialog .person-row").filter(has_text=label).click()
+        v.idle()
+        assert label in v.texts(".hero") and model in v.texts(".hero")
+        v.tab("lab")
+        assert v.l(".sim-glyph small").all_text_contents() == [model,"EF47","AK50D","EF47D"]
+        v.tab("desk")
     v.act("disconnect")
     v.act("switch-unit")
-    v.l("dialog .person-row").filter(has_text="AK50").click()
+    v.l("dialog .person-row").filter(has_text="微光一号").click()
     v.idle()
     assert "AK50" in v.texts(".hero") and "组队" in v.texts(".hero")
     passed(
-        "WebCrypto ↔ WASM login, configuration after disconnect, timer, locate and two isolated model journals"
+        "WebCrypto ↔ WASM login, configuration after disconnect, timer, locate and four isolated models"
     )
 
 

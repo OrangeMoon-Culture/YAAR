@@ -1,4 +1,5 @@
 #include "lamp_policy.h"
+#include "optics.h"
 #include <string.h>
 
 /* Apply last, including diagnostic frames. Limit the sum of linear duty codes,
@@ -34,6 +35,8 @@ void y_lamp_status(struct y_device *d,const struct y_ring *r,enum y_lamp_result 
  if(result==Y_LAMP_BUS)d->faults|=YF_LED;
 }
 enum y_lamp_result y_lamp_update(struct y_device *d,struct y_ring *r,uint32_t now,const uint8_t *rgb){
+ uint8_t mapped[Y_COLOURS];
+ if(d&&y_raw_glass(d->model)&&rgb){y_apfa_reverse(mapped,rgb);rgb=mapped;}
  bool testing=d&&d->test==5&&d->s->connected;
  if(r->probing&&!testing){
   enum y_lamp_result stop=y_ring_off(r);

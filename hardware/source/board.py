@@ -5,10 +5,10 @@ from dataclasses import replace
 import math, argparse
 from check import outline
 
-N=8 if REV=='D1' else 6
+N=8 if REV=='D2' else 6
 LAYERS=('F.Cu',*(f'In{i}.Cu' for i in range(1,N-1)),'B.Cu')
-ROUTING=('F.Cu','In5.Cu' if REV=='D1' else 'In3.Cu','B.Cu')
-GAPS=(.077,.20,.077,.294,.077,.20,.077) if REV=='D1' else (.10,.22,.398,.22,.10)
+ROUTING=('F.Cu','In5.Cu' if REV=='D2' else 'In3.Cu','B.Cu')
+GAPS=(.077,.20,.077,.294,.077,.20,.077) if REV=='D2' else (.10,.22,.398,.22,.10)
 FOILS=(.035,*(.018 for _ in range(N-2)),.035)
 assert abs(sum(GAPS)+sum(FOILS)+.02-1.20)<1e-6
 ORIGIN=100.,40.
@@ -178,17 +178,19 @@ def zones(model,nets):
     x,y=r.x+.24,r.y+.69
     key=[(x-.27,y-.24),(x+.27,y-.24),(x+.27,y+.24),(x-.27,y+.24)]
     yield keep('R27_ETCH',key,'"F.Cu"','allowed').replace('(pads not_allowed)','(pads allowed)')
-    if REV=='D1':
+    if REV=='D2':
         # Equal-potential GND cusps are exempt from electrical clearance checks,
         # but a 50..120 um etch slot is still a fabrication risk. Remove fill
-        # only at the four cusps identified from the plotted X2 geometry.
+        # only at the cusps identified from the plotted X2 geometry.
         slots={
-            "EF47D": [("RGB","F",30.40,66.50),("GATE","F",34.30,112.39)],
-            "AK50D": [("RGB","F",21.75,51.35),("PACK","In5",27.40,34.30)],
+            "EF47D": [("RGB","F",30.40,66.50),("GATE","F",34.30,112.39),
+                      ("ILIM","F",6.83,51.75),("FLY","B",18.50,38.20),("HAP","B",15.31,60.91)],
+            "AK50D": [("RGB","F",21.75,51.35),("PACK","In5",27.40,34.30),
+                      ("EAST","F",31.90,56.50),("WEST","In5",18.40,60.10)],
         }
         for label,layer,x,y in slots[model]:
             trim=[(x-.20,y-.16),(x+.20,y-.16),(x+.20,y+.16),(x-.20,y+.16)]
-            yield keep(f'D1_{label}_ETCH',trim,f'"{layer}.Cu"','allowed').replace('(pads not_allowed)','(pads allowed)')
+            yield keep(f'{REV}_{label}_ETCH',trim,f'"{layer}.Cu"','allowed').replace('(pads not_allowed)','(pads allowed)')
     yield keep('ANTENNA',[(m-13,0),(m+13,0),(m+13,3.6),(m-13,3.6)],layers)
     for i,(x,y) in enumerate(mounts(model)):
         yield keep(f'FIX{i+1}',[(x+2.3*math.cos(t*math.pi/16),y+2.3*math.sin(t*math.pi/16)) for t in range(32)],layers)
@@ -209,7 +211,7 @@ def graphics(model,parts):
     def line(x1,y1,x2,y2,width=.15,side='F'):
         return (f'(gr_line (start {a(x1,y1)}) (end {a(x2,y2)}) (stroke (width {width})(type solid)) '
                 f'(layer "{side}.SilkS") (uuid "{uid(model,"mark",x1,y1,x2,y2,side)}"))')
-    if REV=='D1':
+    if REV=='D2':
         from slim_drawing import silk
         yield from silk(model,parts,w,h,txt,line)
         return
@@ -256,7 +258,7 @@ def graphics(model,parts):
 
 def needs_fill(model,x,y):
     w,h=BOARDS[model]
-    if REV=='D1':
+    if REV=='D2':
         return ((abs(x-7.1)<.45 and abs(y-49.3)<.8) or
                 (abs(x-w/2)<1.4 and abs(y-h/2-1.2)<1.9) or
                 (abs(x-w/2+1.5)<.84 and abs(y-(h-16.7))<.84))

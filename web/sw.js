@@ -1,5 +1,5 @@
 /* Closed list. No API calls, identity, archive or private card is served from Cache Storage. */
-const version = 'yaar-shell-92ebd474140d98f8ee04'
+const version = 'yaar-shell-bf614f1a8646c0d21ec5'
 const urls = [
   '/',
   '/index.html',

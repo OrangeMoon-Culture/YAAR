@@ -1,0 +1,12 @@
+/* D2 only. Pin names are verified against both exported board netlists.
+ * Reserve peripheral instance one to the short-lease driver. Generic recovery
+ * enables pullups to +3V3 on timeout. This bus has only the switched pullups.
+ */
+&{/zephyr,user} {
+    charging-gpios = <&gpio1 6 GPIO_ACTIVE_LOW>;
+    paper-busy-gpios = <&gpio1 2 GPIO_ACTIVE_HIGH>;
+    hap-sda-gpios = <&gpio1 9 GPIO_OPEN_DRAIN>;
+    hap-scl-gpios = <&gpio0 7 GPIO_OPEN_DRAIN>;
+};
+&i2c1 { status = "disabled"; };
+&spi1 { status = "disabled"; };

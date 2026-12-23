@@ -1,6 +1,7 @@
 #ifndef YAAR_LINK_H
 #define YAAR_LINK_H
 #include "nvm.h"
+#include "models.h"
 #include "energy.h"
 #define YAAR_RX 244
 #define YAAR_TX 244
@@ -9,8 +10,8 @@
 #define YAAR_AGE 1800u
 #ifndef YAAR_MAJOR
 #define YAAR_MAJOR 1
-#define YAAR_MINOR 4
-#define YAAR_PATCH 1
+#define YAAR_MINOR 5
+#define YAAR_PATCH 0
 #endif
 #define YAAR_FORMAT 1
 enum y_op {
@@ -27,7 +28,7 @@ enum y_job { Y_IDLE, Y_PAPER_JOB, Y_FW_JOB };
 enum y_screen { Y_NONE, Y_WAITING, Y_DRAWING, Y_DONE, Y_PANEL_FAILURE, Y_NEED_POWER };
 enum y_fault {
  YF_SENSOR=1, YF_LED=2, YF_ADC=4, YF_PANEL=8, YF_STORE=16, YF_RADIO=32, YF_KEY=64,
- YF_OTA=128, YF_OVERRUN=256, YF_WATCHDOG=512, YF_TIME=1024, YF_GUARD=2048,YF_LED_RAIL=4096
+ YF_OTA=128, YF_OVERRUN=256, YF_WATCHDOG=512, YF_TIME=1024, YF_GUARD=2048,YF_LED_RAIL=4096,YF_HAPTIC=8192
 };
 struct y_port {
  int (*mac)(const uint8_t *,size_t,const uint8_t *,size_t,uint8_t[32]);

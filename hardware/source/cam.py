@@ -304,6 +304,7 @@ def connectivity(b, plots, drilled, unplated, outline_shape):
     terminals = {}
     raw_count = 0
     min_web = 1.0
+    closest = ()
     for idx, g in enumerate(plots):
         flash_check(b, g, idx, via)
         geom = union_all([m.shape for m in g.items], grid_size=0.000001)
@@ -337,7 +338,11 @@ def connectivity(b, plots, drilled, unplated, outline_shape):
         for i, z in enumerate(parts):
             for j in tree.query(z, predicate="dwithin", distance=0.30):
                 if j > i:
-                    min_web = min(min_web, z.distance(parts[j]))
+                    gap = z.distance(parts[j])
+                    if gap < min_web:
+                        min_web = gap
+                        from shapely.ops import nearest_points
+                        closest = (COPPER[idx], *[tuple(pt.coords[0]) for pt in nearest_points(z,parts[j])])
     require(len(terminals) == len(b.lands), "missing copper terminals")
     logical = defaultdict(set)
     electrical = defaultdict(set)
@@ -352,9 +357,12 @@ def connectivity(b, plots, drilled, unplated, outline_shape):
     faults = {n: s for n, s in logical.items() if len(s) > 1}
     shorts = [s for s in electrical.values() if len(s) > 1]
     require(not faults and not shorts, ("copper islands", list(faults)[:8], shorts[:3]))
+    live = {p.net for p in b.lands.values() if p.net != "NC"}
+    nc = sum(p.net == "NC" for p in b.lands.values())
+    require((len(live), nc) == (LIVE, NC), ("pin net census", len(live), nc))
     require(len(logical) == len(electrical) == LIVE+NC, ("unanchored copper net", len(electrical)))
     require(len(edges) == raw_count, ("floating copper island", raw_count - len(edges)))
-    require(min_web >= 0.14999, ("etch gap between disjoint copper areas", min_web))
+    require(min_web >= 0.14999, ("etch gap between disjoint copper areas", min_web, closest))
     return len(logical), raw_count, min_web
 
 
@@ -437,7 +445,7 @@ def ipc(b, path):
 COPPER = ("F", "In1", "In2", "In3", "In4", "B") if REV=="C2" else (
     "F","In1","In2","In3","In4","In5","In6","B")
 BOTTOM=len(COPPER)-1
-LIVE,NC=(96,31) if REV=="C2" else (107,36)
+LIVE,NC=(96,31) if REV=="C2" else (111,34)
 FUNCTIONS = {
     **{
         f"{p}_Cu": f"Copper,L{i}," + ("Top" if i == 1 else "Bot" if i == len(COPPER) else "Inr")

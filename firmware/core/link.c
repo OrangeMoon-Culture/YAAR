@@ -28,7 +28,7 @@ static bool decode(struct ep_config *c,const uint8_t *b){
 }
 bool y_owner_read(const uint8_t page[28],unsigned model,uint8_t owner[16]){
  memset(owner,0,16);
- if(!page||model<1||model>2||memcmp(page+16,"YAAR",4)||page[20]!=1||page[21]!=model||
+ if(!page||!y_valid_model(model)||memcmp(page+16,"YAAR",4)||page[20]!=1||page[21]!=model||
     page[22]||page[23]||ep_get32(page+24)!=ep_crc(0,page,24)||
     uniform(page,16,0)||uniform(page,16,255))return false;
  memcpy(owner,page,16);return true;
@@ -36,7 +36,8 @@ bool y_owner_read(const uint8_t page[28],unsigned model,uint8_t owner[16]){
 void y_init(struct y_device *d,struct ep *s,struct ep_nvm *n,struct y_port port,
             uint8_t model,const uint8_t owner[16]){
  memset(d,0,sizeof(*d));d->port=port;d->s=s;d->n=n;d->model=model;
- d->ready=(model==1||model==2)&&owner&&port.mac&&!uniform(owner,16,0)&&!uniform(owner,16,255);
+ s->edge_lights=y_raw_glass(model);
+ d->ready=y_valid_model(model)&&owner&&port.mac&&!uniform(owner,16,0)&&!uniform(owner,16,255);
  if(d->ready)memcpy(d->owner,owner,16);
  else d->faults|=YF_KEY;
  d->last_slot=UINT32_MAX;
@@ -197,6 +198,7 @@ static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,u
   if(n!=1||p[0]>4)return Y_ARGUMENT;
   if(p[0]&&!y_may_start(s,p[0]==4?Y_LOAD_MOTOR:Y_LOAD_RING))return Y_POWER;
   if(p[0]>=1&&p[0]<=3&&d->lamp_hold)return Y_STATE;
+  if(p[0]==4&&(d->faults&YF_HAPTIC))return Y_STATE;
   d->probe=false;d->test=p[0];d->test_at=s->now;return Y_OK;
  }
  if(op==Y_BIND){

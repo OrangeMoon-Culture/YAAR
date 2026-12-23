@@ -1,0 +1,4 @@
+PASS all 34 transaction failures from identity through standby, no I/O after fault.
+PASS all 34 delayed replies, tick wrap, cooldown, lease expiry, no held-trigger rearm.
+PASS 256 status codes and 20 corrupted readbacks, current/temperature fault lockout.
+PASS nonzero RTP only after checked limits. No calibration, GO, ROM or OTP writes. Mock bus only.

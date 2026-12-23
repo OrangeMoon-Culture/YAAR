@@ -54,6 +54,11 @@ class TestLink(unittest.IsolatedAsyncioTestCase):
         page += u32(crc(page))
         self.assertTrue(self.b.hw.fixture_owner(page, 1))
         self.assertFalse(self.b.hw.fixture_owner(page, 2))
+        for stored in range(6):
+            prefix = KEY + b"YAAR" + bytes([1, stored, 0, 0])
+            entry = prefix + u32(crc(prefix))
+            for expected in range(6):
+                self.assertEqual(bool(self.b.hw.fixture_owner(entry, expected)), 1 <= stored <= 4 and stored == expected)
         for i in range(28):
             self.assertFalse(self.b.hw.fixture_owner(page[:i] + bytes([255]) * (28 - i), 1))
             changed = page[:i] + bytes([page[i] ^ 1]) + page[i + 1 :]

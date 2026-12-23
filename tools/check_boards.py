@@ -7,6 +7,9 @@ import argparse
 from elftools.elf.elffile import ELFFile
 
 BASE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BASE))
+from client.models import HARDWARE
+
 WORK = BASE / ".work"
 Z = Path(os.environ.get("ZEPHYR_BASE", WORK / "z/zephyr"))
 sys.path.insert(0, str(Z / "scripts/dts/python-devicetree/src"))
@@ -57,7 +60,9 @@ def check(v, explain):
 
 
 def board(model, path):
-    with (BASE / "hardware" / model / "pins.csv").open(encoding="utf-8-sig") as f:
+    rev = HARDWARE[model]
+    project = BASE / "hardware" / ("D2" if rev == "D" else "") / model
+    with (project / "pins.csv").open(encoding="utf-8-sig") as f:
         pins = {
             row["Net"]: row["Pin"]
             for row in csv.DictReader(f)
@@ -69,15 +74,38 @@ def board(model, path):
     boot_tree = dtlib.DT(str(built / "boot/zephyr/zephyr.dts"))
     for target, tree in (("app", dts), ("boot", boot_tree)):
         uicr = tree.label2node["uicr"]
-        check(uicr.name == "uicr@10001000" and "gpio-as-nreset" in uicr.props, "PSELRESET " + target)
+        check(
+            uicr.name == "uicr@10001000" and "gpio-as-nreset" in uicr.props, "PSELRESET " + target
+        )
         build = (built / target / "build.ninja").read_text("utf8")
         check("-DNRF_CONFIG_GPIO_AS_PINRESET" in build, "nRESET SDK option " + target)
     user = dts.get_node("/zephyr,user").props
-    check(dts.get_node("/").props["model"].to_string() == f"YAAR {model} Rev C", "board model")
-    for p, (net, polarity) in GPIO.items():
+    check(dts.get_node("/").props["model"].to_string() == f"YAAR {model} Rev {rev}", "board model")
+    extra = {"hap-sda": ("HAP_SDA", 6), "hap-scl": ("HAP_SCL", 6)} if rev == "D" else {}
+    # GPIO_OPEN_DRAIN = SINGLE_ENDED | LINE_OPEN_DRAIN. No internal pull.
+    for p, (net, polarity) in (GPIO | extra).items():
         port, idx, active = dtlib.to_nums(user[p + "-gpios"].value)
         name = dts.phandle2node[port].labels[0].replace("gpio", "P")
         check(pins[net].split("/")[0] == f"{name}.{idx:02}" and active == polarity, net)
+    # Nordic nRF52840 aQFN73 Table 1. Avoid all low-frequency-only pads
+    # for either TWIM as well as the panel clock and data.
+    fast = {"P0.06", "P0.07", "P0.08", "P0.13", "P0.24", "P0.26", "P1.00", "P1.09"}
+    for n in ["SCL", "SDA", "EPD_SCK", "EPD_MOSI", *(["HAP_SDA", "HAP_SCL"] if extra else [])]:
+        check(pins[n] in fast, "unqualified or LF-only pad: " + n)
+    if extra:
+        for x, y in [
+            ("EPD_BUSY", "P1.02"),
+            ("CHG_N", "P1.06"),
+            ("HAP_SDA", "P1.09"),
+            ("HAP_SCL", "P0.07"),
+        ]:
+            check(pins[x] == y, x + " D2 pin")
+        for label in ("i2c1", "spi1"):
+            check(
+                node[label].props["status"].to_string() == "disabled", "reserve TWIM1 exclusively"
+            )
+    else:
+        check("hap-scl-gpios" not in user and "hap-sda-gpios" not in user, "unexpected C2 bus")
     check(node["gpio1"].props["sense-edge-mask"].to_num() & 1, "PG low-power interrupt")
     for bus, bits in BUS.items():
         for state in ["on", "off"]:
@@ -151,6 +179,11 @@ def board(model, path):
             "y_owner_read",
         ):
             check(syms.get_symbol_by_name(symbol), "missing from ELF: " + symbol)
+        for name in ("y_haptic", "hbus_discharged", "hbus_off", "hbus_read", "hbus_write"):
+            check(
+                bool(syms.get_symbol_by_name(name)) == bool(extra),
+                "wrong switched-bus ELF: " + name,
+            )
         memory = sum(
             x["sh_size"]
             for x in elf.iter_sections()
@@ -162,7 +195,7 @@ def board(model, path):
     ninja = (built / "boot/build.ninja").read_text(encoding="utf8")
     check("MIN_SECTOR_COUNT=99" in ninja, "boot simulator/real sector count")
     return [
-        f"PASS {model} Rev C: {len(GPIO)} GPIO maps+polarities, 4 active/sleep bus pins, 3 ADC channels, RESET + SWD, boot and app GPIO-as-nRESET",
+        f"PASS {model} Rev {rev}: {len(GPIO|extra)} GPIO maps+polarities, 4 active/sleep bus pins{' and two switched high-speed pins' if extra else ''}, 3 ADC channels, RESET + SWD, boot and app GPIO-as-nRESET",
         f"PASS {model}: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. PG interrupt, gauge, calendar, power policy, screen receipts and isolation",
         f"{model}: boot {sizes['boot']}/65536 B, unsigned app {sizes['app']}/401408 B including header space, allocated RAM sections {memory}/262144 B",
     ]
@@ -178,7 +211,7 @@ if __name__ == "__main__":
     p.add_argument("--build", type=Path, default=default)
     args = p.parse_args()
     result = []
-    for m in ["AK50", "EF47"]:
+    for m in HARDWARE:
         result.extend(board(m, args.build))
     print(*result, sep="\n")
     (BASE / "verification/firmware.txt").write_bytes(("\n".join(result) + "\n").encode("utf8"))

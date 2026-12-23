@@ -208,7 +208,7 @@ def main():
             fault=h,
             uvlo=uv,
             reservoir=(("14u","40u") if erm else ("13u","34u"))[k],
-            logic=(("9u","29u") if erm else ("13u","36u"))[k],
+            logic=(("9u","29u") if erm else ("14u","42u"))[k],
             motor=cap(14, k) if erm else "1n",
             lim=current,
             moten=erm,
@@ -272,7 +272,7 @@ def main():
                 check(2.7 < v["syslow"] and v["syshigh"] < 5.5, (m, c, v))
                 check(4.53 < v["low"] and v["high"] < 5.3 and v["ilmax"] < 1.9, (m, c, v))
             if m == "startup":
-                tag += "_C2" if c["moten"] else "_D1"
+                tag += "_C2" if c["moten"] else "_D2"
                 check(v["por_entries"] >= 1 and v["boot_175"] < .060, ("supply POR",m,c,v))
                 # Count raw power excursions. U13 keeps the real pin low across them.
                 if not c["fault"] and v["por_entries"] > 1:
@@ -299,7 +299,7 @@ def main():
             [["case", "parameters", "metric_SI", "value_SI"], *rows]
         )
     log = ["ngspice -b | circuit-level sensitivity screens, not vendor transistor models"]
-    log.append(f"Repeated raw 1.75/1.70 V crossings before 7 ms: {brownouts} of {totals['startup_C2']+totals['startup_D1']} no-fault cases.")
+    log.append(f"Repeated raw 1.75/1.70 V crossings before 7 ms: {brownouts} of {totals['startup_C2']+totals['startup_D2']} no-fault cases.")
     log.append("POR entries are comparator transitions, not MCU resets. U13 hold model covers first 23 ms.")
     for tag, n in totals.items():
         log.append(f"PASS {tag} x {n}")

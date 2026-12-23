@@ -1,36 +1,45 @@
-Node v24.11.1 / WASM 746ebeac9cff7b1bc3605dc93086d8d107cb10c7c2511b153e223be3a3a92b66
-Firmware 1.4.1
+Node v24.11.1 / WASM 759ebdf9cf0ff77d3da07f4164c0ec37315fe9139bde9eb87b54771d95338b2d
+Firmware 1.5.0
 ok 1 - charged BAT reading must cover unplugging bias before every high-load start
 ok 2 - wire primitives and ownership QR match the factory encoding
 ok 3 - AK50 · handshake, applied on close, durable configuration, 20-byte transport
 ok 4 - AK50 · two-way intent, per-peer deduplication, bad receipt, reset, durable clear
 ok 5 - EF47 · handshake, applied on close, durable configuration, 20-byte transport
 ok 6 - EF47 · two-way intent, per-peer deduplication, bad receipt, reset, durable clear
-ok 7 - three similar-strength participants veto the touch, ordinary encounters remain
-ok 8 - team-only relay carries a signal across two intermediaries, expires and warns on separation
-ok 9 - pause, inactivity, wake by USB, bookmark, timer and lighthouse
-ok 10 - USB load interlock qualifies over time and drops immediately when the thermal input opens
-ok 11 - cancelled card write keeps old image, display needs panel enabled, release rotates unit
-ok 12 - Web Bluetooth API adapter handles busy responses, DataView offsets and disconnect
-ok 13 - previous release skips instruments and preserves basic status
-ok 14 - clock and meter data, reserve policy, session loss, interrupted I2C and reboot
-ok 15 - reply corruption closes a session before a destructive action can follow
-ok 16 - AK50 · actual signed image preflight and wrong target, downgrade, damage rejection
-ok 17 - EF47 · actual signed image preflight and wrong target, downgrade, damage rejection
-ok 18 - offline backup, altered metadata, stale receipts and retry with expanded journal
-ok 19 - write failure leaves the device journal alone
-ok 20 - display frame is exactly 200×200, MSB first, white=1, transparent=white
-ok 21 - day review respects date, bookmarks, time gaps and poster minimisation
-ok 22 - USB signal, four-minute trend, weak port limit and high port recovery use real frames
-ok 23 - rail loss blanks the LP output, records a bookmark and reports failures after recovery
-ok 24 - bench presets: crowded approach then separate third badge, three hops and isolated guard
-ok 25 - import PC and browser backups, strip unknown fields, reject wrong receipt
-ok 26 - Both models mirror the front-view assembly coordinates into the acrylic view
-ok 27 - all 40,000 pixel coordinates in each rotation, including negative turns and a bidirectional sign
-ok 28 - AK50 · retained ink, overwrite, low power, erase and restored panel receipts
-ok 29 - EF47 · retained ink, overwrite, low power, erase and restored panel receipts
-ok 30 - reject contradictory, stale or incomplete screen reports
-# tests 30
-# pass 30
+ok 7 - AK50D · handshake, applied on close, durable configuration, 20-byte transport
+ok 8 - AK50D · two-way intent, per-peer deduplication, bad receipt, reset, durable clear
+ok 9 - EF47D · handshake, applied on close, durable configuration, 20-byte transport
+ok 10 - EF47D · two-way intent, per-peer deduplication, bad receipt, reset, durable clear
+ok 11 - three similar-strength participants veto the touch, ordinary encounters remain
+ok 12 - team-only relay carries a signal across two intermediaries, expires and warns on separation
+ok 13 - pause, inactivity, wake by USB, bookmark, timer and lighthouse
+ok 14 - USB load interlock qualifies over time and drops immediately when the thermal input opens
+ok 15 - cancelled card write keeps old image, display needs panel enabled, release rotates unit
+ok 16 - Web Bluetooth API adapter handles busy responses, DataView offsets and disconnect
+ok 17 - previous release skips instruments and preserves basic status
+ok 18 - clock and meter data, reserve policy, session loss, interrupted I2C and reboot
+ok 19 - reply corruption closes a session before a destructive action can follow
+ok 20 - AK50 · actual signed image preflight and wrong target, downgrade, damage rejection
+ok 21 - EF47 · actual signed image preflight and wrong target, downgrade, damage rejection
+ok 22 - AK50D · actual signed image preflight and wrong target, downgrade, damage rejection
+ok 23 - EF47D · actual signed image preflight and wrong target, downgrade, damage rejection
+ok 24 - offline backup, altered metadata, stale receipts and retry with expanded journal
+ok 25 - write failure leaves the device journal alone
+ok 26 - display frame is exactly 200×200, MSB first, white=1, transparent=white
+ok 27 - mixed peer hardware uses each actual PWM transform, independent of the primary
+ok 28 - day review respects date, bookmarks, time gaps and poster minimisation
+ok 29 - USB signal, four-minute trend, weak port limit and high port recovery use real frames
+ok 30 - rail loss blanks the LP output, records a bookmark and reports failures after recovery
+ok 31 - bench presets: crowded approach then separate third badge, three hops and isolated guard
+ok 32 - import PC and browser backups, strip unknown fields, reject wrong receipt
+ok 33 - all four models map the logical light walk to the acrylic side of the board
+ok 34 - all 40,000 pixel coordinates in each rotation, including negative turns and a bidirectional sign
+ok 35 - AK50 · retained ink, overwrite, low power, erase and restored panel receipts
+ok 36 - EF47 · retained ink, overwrite, low power, erase and restored panel receipts
+ok 37 - AK50D · retained ink, overwrite, low power, erase and restored panel receipts
+ok 38 - EF47D · retained ink, overwrite, low power, erase and restored panel receipts
+ok 39 - reject contradictory, stale or incomplete screen reports
+# tests 39
+# pass 39
 # fail 0
 # skipped 0

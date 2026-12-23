@@ -71,12 +71,38 @@ static bool arm(struct lease *l,bool on,uint32_t sampled){
 int guards_init(void){
  int a=build(&charge,Y_CC_LEASE_MS);
  int b=build(&motor,Y_MOTOR_LEASE_MS);
+#if YAAR_D2
+ hbus_off();
+#endif
  return a?a:b;
 }
 bool guard_charge(bool ok,uint32_t sampled){return arm(&charge,ok,sampled);}
+#if YAAR_D2
+static struct y_lra driver;
+static int haptic_enable(void *ctx){
+ ARG_UNUSED(ctx);
+ if(!motor.ready||motor.running||!hbus_discharged())return -1;
+ if(!power_request_mv(Y_LOAD_MOTOR))return 0;
+ return arm(&motor,true,k_uptime_get_32())?1:0;
+}
+static void haptic_cut(void *ctx){
+ ARG_UNUSED(ctx);hbus_off();
+ (void)arm(&motor,false,0);
+}
+static uint32_t uptime(void *ctx){ARG_UNUSED(ctx);return k_uptime_get_32();}
+static void settle(void *ctx,unsigned ms){ARG_UNUSED(ctx);k_msleep(ms);}
+static const struct y_haptic_port lra_port={
+ .bus={NULL,hbus_read,hbus_write},.arm=haptic_enable,
+ .cut=haptic_cut,.now=uptime,.delay=settle,
+};
+void guard_haptic(bool active){
+ if(y_haptic(&driver,&lra_port,active))badge.faults|=YF_HAPTIC;
+}
+#else
 void guard_haptic(bool active){
  /* A request is a rising edge. Repeated renders cannot extend the hardware pulse. */
  if(active&&(motor.running||!power_request_mv(Y_LOAD_MOTOR)))return;
  (void)arm(&motor,active,k_uptime_get_32());
 }
+#endif
 void guard_shutdown(void){guard_charge(false,0);guard_haptic(false);}

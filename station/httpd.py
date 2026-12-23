@@ -77,15 +77,19 @@ class Server(ThreadingHTTPServer):
         self.updates = {}
         if updates:
             from tools.provision import validate
+            from client.models import HARDWARE
 
-            for model in ("AK50", "EF47"):
+            for model in HARDWARE:
                 folder = Path(updates) / model
+                if not folder.exists():
+                    continue
                 manifest, _ = validate(folder)
                 require(manifest["model"] == model, "固件目录板型不符")
                 self.updates[model] = {
                     "manifest": manifest,
                     "image": base64.b64encode((folder / "update.bin").read_bytes()).decode(),
                 }
+            require(bool(self.updates), "没有找到可用的板型和固件")
         self.rate = Rate()
         self.demo_id = secrets.token_hex(8) if self.demo else None
         self.secure = bool(cert and key)
@@ -282,7 +286,7 @@ class Handler(BaseHTTPRequestHandler):
                     db.session(token.value if token else None)
                 model = body.get("model") if type(body) is dict else None
                 require(
-                    model in ("AK50", "EF47") and model in self.server.updates,
+                    isinstance(model, str) and model in self.server.updates,
                     "未提供该板型的固件",
                     404,
                 )

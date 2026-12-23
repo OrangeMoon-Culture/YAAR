@@ -1,0 +1,28 @@
+YAAR D2 / saved board assembly checks / mm, F view, origin top left, +Y down
+100 um rectangular apertures. Fabrication registration tolerances are not included.
+
+AK50D SHA256 (LF) dc0fcabd0831646b579166ea2fd9968e9d11835a9307196886c76e4d368be328
+PASS J1 slots/pegs/CC, J2 battery, J3 display, J4 motor and two side keys
+PASS 6 mm JST disengagement paths against other F lands
+PASS E73 S1C 43 assignments, 26 x 3.6 antenna clearance, max SPI clock/data or SW run below shield 0.000
+PASS 10 APFA orientations, VSSOP LRA, isolated active-high switch, 24 FH12 contacts, pump polarities and passives, PTCs and status
+PASS SGM2210 RCP, TLV803EA30 charge / TLV803EA26 MCU reset, C23 discharge path and 4 NTC divider values
+PASS MEMS pad escape, poured ground exclusion, no via or centre trace, 79.12% paste target
+PASS 148 machine placement candidates, 4 PTH stakes, J4 leads and test pads excluded
+PASS 528 apertures, minimum web: mask 0.100 stencil 0.150
+PASS lowest area ratio 0.7333 at 100 um, min aspect 2.00. Reject 120 um unmodified (0.6111)
+PASS EP nominal paste ratios: U2 59.88%, U4 61.89%, U9 87.50%, U10 58.13%
+PASS 53 controlled assembly mutations rejected
+
+EF47D SHA256 (LF) a3d1ca9a7c21982c516044cafaa33a2fae848596a9154eb693ec7278940e6cac
+PASS J1 slots/pegs/CC, J2 battery, J3 display, J4 motor and two side keys
+PASS 6 mm JST disengagement paths against other F lands
+PASS E73 S1C 43 assignments, 26 x 3.6 antenna clearance, max SPI clock/data or SW run below shield 0.000
+PASS 10 APFA orientations, VSSOP LRA, isolated active-high switch, 24 FH12 contacts, pump polarities and passives, PTCs and status
+PASS SGM2210 RCP, TLV803EA30 charge / TLV803EA26 MCU reset, C23 discharge path and 4 NTC divider values
+PASS MEMS pad escape, poured ground exclusion, no via or centre trace, 79.12% paste target
+PASS 148 machine placement candidates, 4 PTH stakes, J4 leads and test pads excluded
+PASS 528 apertures, minimum web: mask 0.100 stencil 0.150
+PASS lowest area ratio 0.7333 at 100 um, min aspect 2.00. Reject 120 um unmodified (0.6111)
+PASS EP nominal paste ratios: U2 59.88%, U4 61.89%, U9 87.50%, U10 58.13%
+PASS 53 controlled assembly mutations rejected

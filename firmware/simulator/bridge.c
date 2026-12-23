@@ -3,6 +3,7 @@
  * share the radio/LED engine in volatile memory. Link RSSI is an input, not range.
  */
 #include "link.h"
+#include "optics.h"
 #include "screen.h"
 #include "controls.h"
 #include "mock_ring.h"
@@ -125,7 +126,7 @@ EXPORT(nv) uint8_t *sim_nv(void){return nor;}
 EXPORT(nv_size) unsigned nv_size(void){return EP_STORAGE_SIZE;}
 EXPORT(revision) unsigned revision(void){return flash_rev;}
 EXPORT(boot) int sim_boot(unsigned model,unsigned resume,uint32_t epoch,uint32_t generation){
- if(model<1||model>2)return -1;
+ if(!y_valid_model(model))return -1;
  if(!resume){memset(nor,255,sizeof nor);memset(&meter,0,sizeof meter);}
  meter.base_ms=meter.soc_at=0;meter.epoch=epoch;meter.fault=0;
  meter.start=74*256;meter.rate=-15;be(8,0x11);
@@ -148,7 +149,7 @@ EXPORT(boot) int sim_boot(unsigned model,unsigned resume,uint32_t epoch,uint32_t
   if(y_restore(&control))return -1;
  }else{
   for(unsigned i=0;i<16;i++)control.salt[i]=(uint8_t)(16+i);
-  if(model==2)control.salt[15]=32;
+  control.salt[15]=(uint8_t)(30+model);
   s->cfg.mode=EP_RADAR;s->cfg.brightness=142;s->cfg.color=1;s->pending=s->cfg;
   if(y_persist(&control))return -1;
  }
@@ -172,8 +173,11 @@ static void actions(unsigned i){
 EXPORT(link) void sim_link(unsigned a,unsigned b,int db){
  if(a<N&&b<N&&a!=b&&db>=-127&&db<=10)rssi[a][b]=db;
 }
-EXPORT(identity) void sim_identity(unsigned i){
- if(i>0&&i<N)ep_identity(&nodes[i],io);
+EXPORT(identity) int sim_identity(unsigned i,unsigned model){
+ if(!i||i>=N||!y_valid_model(model))return 0;
+ nodes[i].edge_lights=y_raw_glass(model);
+ ep_identity(&nodes[i],io);
+ return 1;
 }
 EXPORT(configure) int sim_config(unsigned i){
  if(i>=N||nodes[i].connected)return 0;
@@ -246,7 +250,9 @@ EXPORT(state) uint8_t *sim_state(unsigned i){
  if(!i&&window)out.indicator=s->now%500<250?EP_BLUE:EP_DARK;
  struct lamp_model *m=&lamps[i];
  if(!i)y_test_pattern(&control,&out);
- memset(io,0,74);memcpy(io,m->regs+0x14,30);
+ memset(io,0,74);
+ if(s->edge_lights)y_apfa_reverse(io,m->regs+0x14);
+ else memcpy(io,m->regs+0x14,30);
  io[72]=!i&&control.usb_high;io[73]=i?s->usb:y_usb_limit(&control);
  io[65]=m->reason;io[66]=m->ring.active;io[67]=m->fault;
  ep_put16(io+68,m->starts);ep_put16(io+70,m->frames);

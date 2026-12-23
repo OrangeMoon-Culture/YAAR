@@ -156,7 +156,7 @@ def two_columns(b, ref, n, x, y_pitch, w, h):
 
 
 def qfn(b, ref, nx, ny, pitch, x, y, a, t, epw, eph):
-    flip = ref == "U4" and b.rev == "D1"
+    flip = ref == "U4" and b.rev == "D2"
     b.place(ref, 0, "B" if flip else "F")
     sign = -1 if flip else 1
     for i in range(ny):
@@ -189,7 +189,7 @@ def semiconductors(b):
     b.require_nets("U11", "RTC_BACK SDA NC GND GND +3V3 NC SCL")
     two_columns(b, "U11", 4, 0.60, 0.90, 0.8, 0.5)
     for ref, output in [("U3", "+3V3"), ("U8", "VMOT")]:
-        if ref == "U8" and b.rev == "D1":
+        if ref == "U8" and b.rev == "D2":
             continue
         b.place(ref, 0)
         b.require_nets(ref, "SYS GND SYS NC " + output)
@@ -229,7 +229,7 @@ def semiconductors(b):
     for i, nets in enumerate(
         ["GATE_M GND MOTOR_N", "T_OK GND CE_N", "PG_N +3V3 T_BIAS", "T_OK GND THERM_N"], 1
     ):
-        if i == 1 and b.rev == "D1":
+        if i == 1 and b.rev == "D2":
             continue
         ref = f"Q{i}"
         b.place(ref, 0)
@@ -241,7 +241,7 @@ def semiconductors(b):
     b.require_nets("L1", "SYS SW")
     b.geometry("L1", 1, 0, -1.185, 3.4, 0.98)
     b.geometry("L1", 2, 0, 1.185, 3.4, 0.98)
-    if b.rev == "D1":
+    if b.rev == "D2":
         from slim_audit import active
 
         active(b)
@@ -315,7 +315,7 @@ def connectors(b):
             "USB locating peg",
         )
     b.require_nets("J2", "PACK+ TS NTC2 GND GND GND")
-    if b.rev == "D1":
+    if b.rev == "D2":
         from slim_audit import flex
 
         flex(b)
@@ -325,7 +325,7 @@ def connectors(b):
         b.require_nets("J4", "VMOT MOTOR_N")
     b.place("J4", 0)
     for ref, count, dy in [("J2", 4, -1), ("J3", 8, 1)]:
-        if ref == "J3" and b.rev == "D1":
+        if ref == "J3" and b.rev == "D2":
             continue
         b.place(ref, 180 if dy < 0 else 0)
         x, y, _, _ = b.pos[ref]
@@ -395,9 +395,10 @@ def module(b, reference=None):
     b.require_nets(
         "U1",
         "KEY_R MOTION CC_A_ADC CC_B_ADC GND USB_HIGH VBAT_SENSE PG_N LED_BLUE LED_AMBER "
-        "NC SDA NC SCL LED_GREEN LIGHT_EN CHG_N HAPTIC +3V3 PAPER_EN GND EPD_BUSY +3V3 GND "
-        "NC RESET_N NC EPD_RST NC EPD_DC NC EPD_CS EPD_SCK PACK_OK_N EPD_MOSI LED_PG "
-        "SWDIO NC SWDCLK KEY_L NC NC NC",
+        "NC SDA NC SCL LED_GREEN LIGHT_EN "
+        + ("HAP_SDA HAPTIC +3V3 PAPER_EN GND HAP_SCL " if b.rev == "D2" else "CHG_N HAPTIC +3V3 PAPER_EN GND EPD_BUSY ")
+        + "+3V3 GND NC RESET_N NC EPD_RST NC EPD_DC NC EPD_CS EPD_SCK PACK_OK_N EPD_MOSI LED_PG SWDIO "
+        + ("EPD_BUSY SWDCLK KEY_L NC CHG_N NC" if b.rev == "D2" else "NC SWDCLK KEY_L NC NC NC"),
     )
     require(b.mpn["U1"] == "Ebyte E73-2G4M08S1C", "wrong radio variant")
     x, y, _, _ = b.pos["U1"]
@@ -480,7 +481,7 @@ def closest(items):
 
 
 def stencil(b):
-    require(len(b.paste) == (457 if b.rev == "C2" else 514), "missing or extra aperture")
+    require(len(b.paste) == (457 if b.rev == "C2" else 528), "missing or extra aperture")
     ep = {"U2": (17, 4, 0.5988), "U4": (47, 6, 0.619), "U9": (9, 2, 0.875), "U10": (9, 2, 0.58125)}
     row = []
     covered = set()
@@ -488,7 +489,7 @@ def stencil(b):
     for p in b.paste:
         require(p.shape == "rect" and min(p.w, p.h) > 0, "aperture " + p.name())
         name = p.name()
-        separate = p.ref == "J3" and b.rev == "D1" and not p.pin
+        separate = p.ref == "J3" and b.rev == "D2" and not p.pin
         if separate:
             matches = [
                 k
@@ -631,7 +632,7 @@ def fault_tests(b):
     reject(semiconductors, b.mpn, "D17", b.mpn["D19"])
     reject(semiconductors, b.lands, "D18.1", replace(b.lands["D18.1"], h=0.90))
     reject(semiconductors, b.lands, "D19.1", replace(b.lands["D19.1"], net="AN_GREEN"))
-    if b.rev == "D1":
+    if b.rev == "D2":
         from slim_audit import mutations
 
         mutations(b, reject, stencil)
@@ -654,7 +655,7 @@ def run(reference=None):
     pick = {}
     for model in BOARDS:
         b = ReadBoard(model)
-        require(b.rev == REV and len(b.lands) == (469 if REV == "C2" else 526), (model, b.rev))
+        require(b.rev == REV and len(b.lands) == (469 if REV == "C2" else 541), (model, b.rev))
         semiconductors(b)
         connectors(b)
         error = module(b, reference)
@@ -663,7 +664,7 @@ def run(reference=None):
         allrows.extend(rows)
         pick[model] = placement(b)
         ar = min(r[8] for r in rows)
-        require(len(pick[model]) == (125 if REV == "C2" else 143), model + " placement count")
+        require(len(pick[model]) == (125 if REV == "C2" else 148), model + " placement count")
         n = fault_tests(b)
         report.extend(
             [
@@ -677,7 +678,7 @@ def run(reference=None):
                 % max(rf.values()),
                 "PASS PTC variants, ICs, switch parts, coil dot end, RGB, charger, status and flyback polarity"
                 if REV == "C2"
-                else "PASS 10 APFA orientations, VSSOP LRA, 24 FH12 contacts, pump polarities and passives, PTCs and status",
+                else "PASS 10 APFA orientations, VSSOP LRA, isolated active-high switch, 24 FH12 contacts, pump polarities and passives, PTCs and status",
                 "PASS SGM2210 RCP, TLV803EA30 charge / TLV803EA26 MCU reset, C23 discharge path and 4 NTC divider values",
                 "PASS MEMS pad escape, poured ground exclusion, no via or centre trace, 79.12% paste target",
                 f"PASS {len(pick[model])} machine placement candidates, 4 PTH stakes, J4 leads and test pads excluded",

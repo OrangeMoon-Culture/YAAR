@@ -212,12 +212,13 @@ export function diagnose(d) {
           ? hint('灯环电源曾异常。请检查供电和反馈线路。故障记录保留至重启。', 'alert')
           : ''
     }
+    ${s.faults & 8192 ? hint('振动已停用。请先检查电池、振动马达和驱动器，排除故障后再重启。', 'alert') : ''}
     <div class="actions">${button('refresh-device', '重新读取', 'sync')}${s.bound && s.health ? button('energy', '留电到散场', 'battery') : ''}</div>
     ${
       !d.version?.demo
         ? `<h3>硬件自测</h3>
      <p>每种灯色点亮约 3 秒。振动持续约 85 毫秒。低电时不启动。</p>
-     <div class="actions">${['停止', '红灯', '绿灯', '蓝灯', '振动'].map((x, i) => button('test', x, '', 'small', `data-index="${i}"`)).join('')}</div>
+     <div class="actions">${['停止', '红灯', '绿灯', '蓝灯', '振动'].map((x, i) => button('test', x, '', 'small', `data-index="${i}"${i === 4 && s.faults & 8192 ? ' disabled' : ''}`)).join('')}</div>
      ${s.bound ? button('update', '检查固件更新', 'download') : ''}`
         : hint('试验台模拟协议与闪存。它不测量电池、射频或实际硬件故障。', 'lab')
     }

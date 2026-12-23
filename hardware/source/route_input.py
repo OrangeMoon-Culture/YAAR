@@ -40,11 +40,11 @@ def create(model):
     done('U10.9 U10.4 U10.6 U10.2 U10.3 C29.1')
     # Wide unswitched path. Sense branches at the fuse rather than the charger.
     origin=0,h
-    if REV=='D1':
+    if REV=='D2':
         run('BAT',.22,[(8.5,-29.4),(9.4,-29.4),(10.4,-28.4),(10.6,-28.4)])
     else:
         run('BAT',.22,[(9.4,-29.4),(10.4,-29.4),(11.4,-28.4),(12.4,-28.4)])
-    fuse=[(8.5,-29.4),(8.5,-27.2),(10.5,-25.2)] if REV=='D1' else [(9.4,-29.4),(9.4,-27.7),(11.9,-25.2)]
+    fuse=[(8.5,-29.4),(8.5,-27.2),(10.5,-25.2)] if REV=='D2' else [(9.4,-29.4),(9.4,-27.7),(11.9,-25.2)]
     run('BAT',.5,fuse+[(m-9.6,-25.2),
                   (m-9.6,-16.5),(m-8.3,-15.2),(m-5.5,-15.2)])
     done('F2.2')
@@ -177,7 +177,7 @@ def create(model):
     done('C6.1 C7.1 U6.2 U6.3 U6.9 U6.10 U6.6 U6.7 U6.8')
     # I2C trunk is on B, with a continuous In4 reference. The two drops to U1 attach to this tree.
     origin=0,0
-    if REV=='D1':
+    if REV=='D2':
         from slim_routes import analog,flex
         origin=m,0
         analog(run,via,done,m)

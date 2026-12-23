@@ -1,4 +1,4 @@
-"""Hermetic configuration for the two YAAR boards with Zephyr, GNU Arm and MCUboot.
+"""Hermetic configuration for the YAAR boards with Zephyr, GNU Arm and MCUboot.
 The key is supplied by the operator or generated only under the ignored development tree.
 """
 import argparse, sys, os, shutil, subprocess, hashlib, json, re, struct
@@ -6,6 +6,9 @@ from intelhex import IntelHex
 from pathlib import Path
 
 ROOT = Path(__file__).absolute().parents[1]
+sys.path.insert(0, str(ROOT))
+from client.models import HARDWARE, IMAGE_TAGS, key_name
+
 FW = ROOT / "firmware"
 WORK = ROOT / ".work"
 OUT = WORK / "firmware"
@@ -43,11 +46,11 @@ def run(*cmd, cwd=ROOT):
 
 def signing(model, args):
     if args.keys:
-        key = args.keys.absolute() / (model + "-revC.pem")
+        key = args.keys.absolute() / key_name(model)
         if not key.is_file():
             raise SystemExit("No board signing key at " + str(key))
     elif args.dev:
-        key = WORK / "signing-dev" / (model + "-revC.pem")
+        key = WORK / "signing-dev" / key_name(model)
         key.parent.mkdir(exist_ok=True, parents=True)
         if not key.exists():
             run(PYTHON, imgtool, "keygen", "-k", key, "-t", "ecdsa-p256")
@@ -73,7 +76,7 @@ def configure(model, args, boot, key):
         text = (
             f'CONFIG_MCUBOOT_SIGNATURE_KEY_FILE="{key.as_posix()}"\n'
             f'CONFIG_MCUBOOT_IMGTOOL_SIGN_VERSION="{args.version}"\n'
-            f'CONFIG_MCUBOOT_EXTRA_IMGTOOL_ARGS="--custom-tlv 0xa0 {model}REVC"\n'
+            f'CONFIG_MCUBOOT_EXTRA_IMGTOOL_ARGS="--custom-tlv 0xa0 {IMAGE_TAGS[model]}"\n'
         )
         extra += [
             "-DEXTRA_CONF_FILE=" + conf.as_posix(),
@@ -128,7 +131,7 @@ def pack(model, args, key):
     )
     tail = 512 + struct.unpack_from("<I", blob, 12)[0]
     require(
-        blob[tail : tail + 16] == struct.pack("<HHHH", 0x6908, 16, 0xA0, 8) + (model + "REVC").encode(),
+        blob[tail : tail + 16] == struct.pack("<HHHH", 0x6908, 16, 0xA0, 8) + IMAGE_TAGS[model].encode(),
         "model not covered by signature",
     )
     pub = bytes(
@@ -156,7 +159,7 @@ def pack(model, args, key):
     meta = dict(
         schema=1,
         model=model,
-        hardware="C",
+        hardware=HARDWARE[model],
         version=args.version,
         provisioned=False,
         development_key=bool(args.dev),
@@ -208,7 +211,7 @@ if __name__ == "__main__":
         or max(map(int, args.version.split("."))) > 255
     ):
         ap.error("Firmware version needs three decimal numbers between 0 and 255")
-    for name in args.boards or ["AK50", "EF47"]:
-        if name not in ("AK50", "EF47"):
+    for name in args.boards or HARDWARE:
+        if name not in HARDWARE:
             ap.error("unknown board")
         build(name, args)

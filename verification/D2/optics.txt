@@ -1,0 +1,9 @@
+D2 APFA coloured emitter model. 2 mA datasheet typicals. No diffuser or measured spectrum.
+Gaussian peak and width, CIE 1931 2 degree colour matching, linear sRGB target D65.
+PASS both KiCad component maps, side, channel nets and physical order vs observer.
+Signed Q12 matrix [[2356, 1665, 75], [56, 818, 37], [5, -24, 550]] matches the firmware. Clip negative blue to zero.
+Uncapped neutral PWM: [255, 57, 33]
+Neutral u'v' distance before / after: [0.102793, 0.000717]
+Maximum modeled distance across eight colours + neutral: 0.002579.
+Worst +/-15% independent gain trial: 0.038243.
+Pre-brightness values. Verify actual LED bins, guide, shell, colour, off-axis and low code quantization.

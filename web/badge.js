@@ -2,12 +2,15 @@ import { e, SWATCHES } from './ui.js'
 
 // All points below are in mm, viewed from the light-facing side. Card art is illustrative.
 export function layout(model) {
-  const [w, h] = model === 'EF47' ? [47, 120] : [50, 100]
-  const dots = Array.from({ length: 10 }, (_, i) => [
-    i < 5 ? w - 5.5 : 5.5,
-    13 + ((h - 30) / 4) * Math.min(i, 9 - i),
-  ])
-  return { w, h, dots }
+  const [w, card] = model.startsWith('EF47') ? [47, 120] : [50, 100]
+  const side = model.endsWith('D')
+  const h = card + (side ? 14 : 0)
+  const dots = Array.from({ length: 10 }, (_, i) =>
+    side
+      ? [i < 5 ? w - 1 : 1, 12 + ((h - 33) * Math.min(i, 9 - i)) / 4]
+      : [i < 5 ? w - 5.5 : 5.5, 13 + ((h - 30) / 4) * Math.min(i, 9 - i)]
+  )
+  return { w, h, dots, card, side }
 }
 function contours(w, h) {
   // An original print made of cross-sections of two peaks.
@@ -41,7 +44,7 @@ function textile(w) {
   </g>`
 }
 export function badge(model = 'AK50', color = 1, id = 'badge', lit = true) {
-  const { w, h, dots } = layout(model)
+  const { w, h, dots, side } = layout(model)
   const W = w - 4,
     H = h - 4,
     mid = w / 2,
@@ -101,8 +104,10 @@ export function badge(model = 'AK50', color = 1, id = 'badge', lit = true) {
     <rect x="1" y="1" width="${w}" height="${h}" fill="url(#${id}shine)"/>
    </g>
    ${dots
-     .map(
-       ([x, y], i) => `<g transform="translate(${x} ${y})">
+     .map(([x, y], i) =>
+       side
+         ? `<g transform="translate(${x} ${y})"><rect x="-1.04" y="-3.3" width="2.08" height="6.6" rx=".74" fill="#16252b" stroke="#ddd" stroke-width=".17"/><rect class="led" data-led="${i}" x="-.72" y="-2.8" width="1.44" height="5.6" rx=".4" fill="var(--glow)"/><rect class="led-core" x="-.24" y="-2.6" width=".48" height="5.2" fill="#fff"/></g>`
+         : `<g transform="translate(${x} ${y})">
      <rect x="-1.76" y="-1.55" rx=".5" width="3.52" height="3.1" fill="#223d47" stroke="#93b9bf" stroke-width=".24"/>
      <circle data-led="${i}" class="led" r="1.24" fill="var(--glow)"/>
      <circle class="led-core" r=".71" fill="#fff"/>

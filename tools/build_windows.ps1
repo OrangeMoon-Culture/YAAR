@@ -5,7 +5,8 @@ param(
     [switch]$Dev,
     [string]$Keys,
     [ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+$')][string]$FirmwareVersion=(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../firmware/release.txt') -Raw).Trim(),
-    [ValidateSet('AK50','EF47','Both')][string]$Board='Both',
+    [ValidateSet('AK50','EF47','AK50D','EF47D','C2','D2','Both','All')][string]$Board='All',
+    [switch]$BootOnly,
     [ValidateRange(1,64)][int]$Jobs=8,
     [switch]$Incremental,
     [switch]$RefreshDependencies
@@ -64,6 +65,11 @@ if ($RefreshDependencies -or -not (Test-Path -LiteralPath (Join-Path $stage 'z/z
     Copy-YaarTree (Join-Path $work 'z') (Join-Path $stage 'z')
 }
 foreach($folder in 'firmware','tools') {Copy-YaarTree (Join-Path $root $folder) (Join-Path $stage $folder)}
+$profileDir=Join-Path $stage 'client'
+if(-not (Test-Path -LiteralPath $profileDir)){New-Item -ItemType Directory -Path $profileDir | Out-Null}
+foreach($name in '__init__.py','models.py'){
+    Copy-Item -LiteralPath (Join-Path $root "client/$name") -Destination (Join-Path $profileDir $name)
+}
 $previousBase=$env:ZEPHYR_BASE
 $previousUtf8=$env:PYTHONUTF8
 Push-Location -LiteralPath $stage
@@ -73,10 +79,18 @@ try {
     $cli=@('tools/build_firmware.py','--version',$FirmwareVersion,'--jobs',"$Jobs")
     if($Dev){$cli+='--dev'}else{$cli+=@('--keys',$Keys)}
     if($Incremental){$cli+='--incremental'}
-    if($Board -ne 'Both'){$cli+=$Board}
+    $models=switch($Board){
+        'All'  { 'AK50'; 'EF47'; 'AK50D'; 'EF47D' }
+        'Both' { 'AK50'; 'EF47' }
+        'C2'   { 'AK50'; 'EF47' }
+        'D2'   { 'AK50D'; 'EF47D' }
+        default { $Board }
+    }
+    if($BootOnly){$cli+=@('--only','boot')}
+    $cli+=@($models)
     & (Join-Path $stageWork 'venv/Scripts/python.exe') @cli
     if ($LASTEXITCODE -ne 0) {throw "Firmware build failed ($LASTEXITCODE)"}
-    $models=if($Board -eq 'Both'){@('AK50','EF47')}else{@($Board)}
+    if($BootOnly){Write-Host 'Bootloader build only';return}
     foreach ($model in $models) {
         $rel="images/$FirmwareVersion/$model"
         Copy-YaarTree (Join-Path $stageWork $rel) (Join-Path $work $rel)

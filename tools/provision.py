@@ -20,7 +20,9 @@ from intelhex import IntelHex
 import segno
 
 ROOT = Path(__file__).absolute().parents[1]
-MODELS = {"AK50": 1, "EF47": 2}
+sys.path.insert(0, str(ROOT))
+from client.models import HARDWARE, IDS as MODELS, IMAGE_TAGS
+
 OWNER_PAGE = 0xFF000
 PSELRESET = 0x10001200
 PIN_PAIR = struct.pack("<II", 18, 18)
@@ -42,7 +44,7 @@ def validate(folder):
         model in MODELS
         and meta["schema"] == 1
         and meta["provisioned"] is False
-        and meta.get("hardware") == "C",
+        and meta.get("hardware") == HARDWARE[model],
         "wrong factory manifest",
     )
     payload = (folder / "update.bin").read_bytes()
@@ -64,7 +66,7 @@ def validate(folder):
     tag = 512 + app_len
     check(
         payload[tag : tag + 16]
-        == struct.pack("<HHHH8s", 0x6908, 16, 0xA0, 8, (model + "REVC").encode()),
+        == struct.pack("<HHHH8s", 0x6908, 16, 0xA0, 8, IMAGE_TAGS[model].encode()),
         "wrong model tag",
     )
     end = tag + 16

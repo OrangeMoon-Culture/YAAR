@@ -1,8 +1,9 @@
-YAAR D1 bench envelope: plugged/weak/removed source, loaded raw glass or LRA
+YAAR D2 bench envelope: plugged/weak/removed source, loaded raw glass or LRA
 * Deliberately forced constant demands above the controller's estimated waveform.
 * No emulation of the proprietary charger, OTP, or haptic feedback loops.
 .param cell=3.62 path=.59 lead=.3u gap=.040 wake=2u cbat=10u csys=13u ccore=13u
 .param maxin=.366 fallat=1.15m after=0 width=550u cglass=5.5u rf=.52
+.param rh=1meg ch=10p
 .param e=260m h=0 vmax=3.25 dropout=1.25 vbase=.005 lim=.30 step=300n
 * Nominal DC starting state. Measurements begin after >=850 us of settling.
 .param ib0='max(0,.055-maxin)' vb0='cell-path*ib0' vg0='min(1,ib0*1000)'
@@ -37,7 +38,14 @@ Rfeed rail ep {rf}
 Rglass ep ve .025
 Cglass ve 0 {cglass} IC={v30}
 Ipanel ep 0 DC 0 PWL(0 0 1m 0 1.001m {e} {1.001m+width} {e} {1.002m+width} 0)
-Ihaptic rail 0 DC 0 PWL(0 0 1m 0 1.001m {h} {1.001m+width} {h} {1.002m+width} 0)
+* For haptic requests include U14 on-resistance and U8 switched decoupling.
+* Treat QOD as inactive for this already-enabled state. See hap_supply for gating.
+Rsw rail driver {rh}
+Rh driver chcap .025
+Ch chcap 0 {ch} IC={v30}
+Bhm hmin 0 V=V(driver)-.7*V(rail)
+Bhr hrev 0 V=V(driver,rail)
+Ihaptic driver 0 DC 0 PWL(0 0 1m 0 1.001m {h} {1.001m+width} {h} {1.002m+width} 0)
 * Consider both BUSY high -> nRF and CS/DC high -> display across rail differences.
 Bdelta high 0 V=V(rail,ep)
 Bbusy busy 0 V=.9*V(ep)-.7*V(rail)
@@ -47,6 +55,9 @@ Bdlo dlo 0 V=.2*V(ep)-.4
 .tran {step} {1.8m+width} 0 {step} uic
 .meas tran syslo MIN V(sys) FROM=850u
 .meas tran logic MIN V(rail) FROM=850u
+.meas tran haplo MIN V(driver) FROM=850u
+.meas tran hmin MIN V(hmin) FROM=850u
+.meas tran hrev MAX V(hrev) FROM=850u
 .meas tran panel MIN V(ep) FROM=850u
 .meas tran batlo MIN V(bat) FROM=850u
 .meas tran maxdrop MAX V(high) FROM=850u

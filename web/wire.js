@@ -1,7 +1,8 @@
 // YAAR v1 central. The same code talks to the browser bench and Web Bluetooth.
 export const SERVICE = '56934110-6497-4a4c-8f17-2d452fd4db7b'
 export const CONTROL = '56934111-6497-4a4c-8f17-2d452fd4db7b'
-export const MODELS = ['', 'AK50', 'EF47']
+export const MODELS = ['', 'AK50', 'EF47', 'AK50D', 'EF47D']
+export const revision = (name) => (MODELS.indexOf(name) > 2 ? 'D' : MODELS.indexOf(name) > 0 ? 'C' : null)
 export const MODES = ['暂停', '信标', '雷达', '同频', '组队', '灯塔']
 export const OP = Object.freeze({
   AUTH: 1,
@@ -62,7 +63,7 @@ export function unhex(s) {
 }
 export function ownerCode(value) {
   const clean = value.trim().replace(/[\s-]/g, '')
-  const parts = /^(?:YAAR1:(AK50|EF47):)?([a-fA-F0-9]{32})$/.exec(clean)
+  const parts = /^(?:YAAR1:(AK50D?|EF47D?):)?([a-fA-F0-9]{32})$/.exec(clean)
   if (!parts || /^(?:0{32}|[fF]{32})$/.test(parts[2]))
     throw new Error('请提供随设备生成的 32 位十六进制归属码')
   return { model: parts[1], key: unhex(parts[2]) }
@@ -316,7 +317,8 @@ export async function verifyImage(model, version, manifest, image) {
   if (
     model !== manifest.model ||
     manifest.schema !== 1 ||
-    manifest.hardware !== 'C' ||
+    !revision(model) ||
+    manifest.hardware !== revision(model) ||
     image.length < 532 ||
     image.length > 0x61000 ||
     get32(image) !== 0x96f3b83d ||
@@ -331,7 +333,10 @@ export async function verifyImage(model, version, manifest, image) {
   if (v.join('.') !== manifest.version || num(v) <= num(current))
     throw new Error('请使用高于当前版本的升级包')
   if (
-    !equal(image.slice(at, at + 16), join(u16(0x6908), u16(16), u16(0xa0), u16(8), utf8(model + 'REVC'))) ||
+    !equal(
+      image.slice(at, at + 16),
+      join(u16(0x6908), u16(16), u16(0xa0), u16(8), utf8(model.slice(0, 4) + 'REV' + revision(model)))
+    ) ||
     image.length !== manifest.application_bytes ||
     hex(await sha256(image)) !== manifest.update_sha256
   )

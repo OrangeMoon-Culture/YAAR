@@ -7,9 +7,9 @@ PASS motor_comparison x 12
 PASS load x 72
 PASS warm_low_supply x 12
 PASS switching x 486
-PASS startup_D1 x 144
+PASS startup_D2 x 144
 PASS startup_C2 x 144
-PASS startup_D1_overload_control x 144
+PASS startup_D2_overload_control x 144
 PASS startup_C2_overload_control x 144
 guard por_v                      0.0222637 .. 0.0809813
 guard open_start                 3.93 .. 4.4
@@ -59,20 +59,20 @@ switching ilmax                  0.275086 .. 0.746733
 switching syslow                 3.00531 .. 4.37787
 switching syshigh                3.05 .. 4.40004
 switching steady                 4.66904 .. 5.15765
-startup_D1 held_reset            0.204688 .. 0.204903
-startup_D1 tc10                  0.00020697 .. 0.00165868
-startup_D1 tc90                  0.000828597 .. 0.00398029
-startup_D1 tc1                   0.000302982 .. 0.00243122
-startup_D1 tc2                   0.000570096 .. 0.00299656
-startup_D1 boot_175              0.000497695 .. 0.00272785
-startup_D1 boot_1                0.000130713 .. 0.00057148
-startup_D1 boot_3                0.000850612 .. 0.00408837
-startup_D1 sys_floor             3.88389 .. 4.28369
-startup_D1 rail_floor            3.2428 .. 3.24621
-startup_D1 restored              3.2456 .. 3.24901
-startup_D1 draw                  -0.1 .. -0.06
-startup_D1 enable_counts         1 .. 23
-startup_D1 por_entries           1 .. 1
+startup_D2 held_reset            0.204688 .. 0.204903
+startup_D2 tc10                  0.000210622 .. 0.0017624
+startup_D2 tc90                  0.000861311 .. 0.00431788
+startup_D2 tc1                   0.00030914 .. 0.00224255
+startup_D2 tc2                   0.000591094 .. 0.00324956
+startup_D2 boot_175              0.000515909 .. 0.00298073
+startup_D2 boot_1                0.000130713 .. 0.00057148
+startup_D2 boot_3                0.000884173 .. 0.00443521
+startup_D2 sys_floor             3.88389 .. 4.28369
+startup_D2 rail_floor            3.2428 .. 3.24621
+startup_D2 restored              3.2456 .. 3.24901
+startup_D2 draw                  -0.1 .. -0.06
+startup_D2 enable_counts         1 .. 26
+startup_D2 por_entries           1 .. 1
 startup_C2 held_reset            0.204688 .. 0.204904
 startup_C2 tc10                  0.000217894 .. 0.0020457
 startup_C2 tc90                  0.000850324 .. 0.00460689
@@ -87,20 +87,20 @@ startup_C2 restored              3.2456 .. 3.24901
 startup_C2 draw                  -0.1 .. -0.06
 startup_C2 enable_counts         1 .. 24
 startup_C2 por_entries           1 .. 2
-startup_D1_overload_control held_reset 0.204688 .. 0.204903
-startup_D1_overload_control tc10 0.00020697 .. 0.00165868
-startup_D1_overload_control tc90 0.000828597 .. 0.00398029
-startup_D1_overload_control tc1  0.000302982 .. 0.00243122
-startup_D1_overload_control tc2  0.000570096 .. 0.00299656
-startup_D1_overload_control boot_175 0.000497695 .. 0.00272785
-startup_D1_overload_control boot_1 0.000130713 .. 0.00057148
-startup_D1_overload_control boot_3 0.000850612 .. 0.00408837
-startup_D1_overload_control sys_floor 0.614335 .. 1.04296
-startup_D1_overload_control rail_floor 1.02451 .. 2.54521
-startup_D1_overload_control restored 3.2456 .. 3.24901
-startup_D1_overload_control draw -0.1 .. -0.06
-startup_D1_overload_control enable_counts 1 .. 23
-startup_D1_overload_control por_entries 1 .. 1
+startup_D2_overload_control held_reset 0.204688 .. 0.204903
+startup_D2_overload_control tc10 0.000210622 .. 0.0017624
+startup_D2_overload_control tc90 0.000861311 .. 0.00431788
+startup_D2_overload_control tc1  0.00030914 .. 0.00224255
+startup_D2_overload_control tc2  0.000591094 .. 0.00324956
+startup_D2_overload_control boot_175 0.000515909 .. 0.00298073
+startup_D2_overload_control boot_1 0.000130713 .. 0.00057148
+startup_D2_overload_control boot_3 0.000884173 .. 0.00443521
+startup_D2_overload_control sys_floor 0.614335 .. 1.04296
+startup_D2_overload_control rail_floor 1.12251 .. 2.63891
+startup_D2_overload_control restored 3.2456 .. 3.24901
+startup_D2_overload_control draw -0.1 .. -0.06
+startup_D2_overload_control enable_counts 1 .. 26
+startup_D2_overload_control por_entries 1 .. 1
 startup_C2_overload_control held_reset 0.204688 .. 0.204904
 startup_C2_overload_control tc10 0.000217894 .. 0.0020457
 startup_C2_overload_control tc90 0.000850324 .. 0.00460689

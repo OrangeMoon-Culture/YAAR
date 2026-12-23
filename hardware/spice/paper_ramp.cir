@@ -1,4 +1,4 @@
-YAAR D1 - open gate before controller activation. Local rise time is prescribed.
+YAAR D2 - open gate before controller activation. Local rise time is prescribed.
 * This does not model the load-switch silicon, the core regulator or the panel IC.
 .param vin=3.30 rp=.25 ci=10.4u induct=47u dcr=.27 ramp=1.25m
 .param poscap=1.1u fly=4.7u di=2e-8 dn=1.13 dr=.1 cj=85p

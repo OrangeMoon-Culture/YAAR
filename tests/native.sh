@@ -5,6 +5,8 @@ mkdir -p .work/test verification
 flags=(-std=c11 -Wall -Wextra -Wpedantic -Werror -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie -Ifirmware/core)
 gcc "${flags[@]}" firmware/core/echo.c firmware/core/lights.c tests/core.c -o .work/test/core
 .work/test/core | tee verification/core.txt
+gcc "${flags[@]}" firmware/core/echo.c firmware/core/lights.c tests/optics.c -o .work/test/optics
+.work/test/optics | tee verification/D2/colour-frames.txt
 gcc "${flags[@]}" firmware/core/echo.c firmware/core/nvm.c tests/nvm.c -o .work/test/nvm
 .work/test/nvm | tee verification/flash.txt
 gcc "${flags[@]}" firmware/core/controls.c tests/controls.c -o .work/test/controls
@@ -13,8 +15,14 @@ gcc "${flags[@]}" firmware/core/echo.c tests/demand.c -o .work/test/demand
 .work/test/demand | tee verification/demand.txt
 gcc "${flags[@]}" firmware/core/ring.c firmware/core/lamp_policy.c firmware/core/echo.c tests/ring.c -o .work/test/ring
 .work/test/ring | tee verification/ring.txt
+gcc "${flags[@]}" firmware/core/haptics.c tests/haptics.c -o .work/test/haptics
+.work/test/haptics | tee verification/D2/haptics.txt
+gcc "${flags[@]}" -Itests/hbus_mock tests/hbus.c -o .work/test/hbus
+.work/test/hbus | tee verification/D2/hbus.txt
 gcc "${flags[@]}" firmware/core/panel.c tests/panel.c -o .work/test/panel
 .work/test/panel | tee verification/panel.txt
+gcc "${flags[@]}" firmware/core/panel.c tests/glass.c -o .work/test/glass
+.work/test/glass | tee verification/D2/glass.txt
 gcc "${flags[@]}" firmware/core/{echo,nvm,link,screen,energy,instruments}.c tests/screen.c -o .work/test/screen
 .work/test/screen | tee verification/screen.txt
 gcc "${flags[@]}" firmware/core/instruments.c tests/instruments.c -o .work/test/instruments

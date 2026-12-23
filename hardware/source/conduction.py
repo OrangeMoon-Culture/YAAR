@@ -79,8 +79,8 @@ class Network:
                     else:
                         add((x, y, z), SHEET, BARREL)
             else:
-                add((x, y, 0), (x, y, 1), BARREL * (0.75 if REV == "D1" else 0.65))
-                add((x, y, 1), (x, y, 2), BARREL * (0.25 if REV == "D1" else 0.35))
+                add((x, y, 0), (x, y, 1), BARREL * (0.75 if REV == "D2" else 0.65))
+                add((x, y, 1), (x, y, 2), BARREL * (0.25 if REV == "D2" else 0.35))
         pts = list(self.parent)
         for p in component_map(model).values():
             for pad in p.absolute():
@@ -217,7 +217,7 @@ def report(board, table, log):
     log.append(
         f"  USB 366 mA worst single-pad round trip {1000*usb:.2f} mV, U2 IN {usb_pin:.3f} V incl. 0.290 Ohm F1 and 4 mV planes"
     )
-    compact = REV == "D1"
+    compact = REV == "D2"
     actuator = "LRA" if compact else "ERM"
     sys = sweep(
         "SYS",
@@ -229,7 +229,9 @@ def report(board, table, log):
     sweep("SYS", "U2.10 U2.11", {"U5.5": 0.001}, "detector", 0.002)
     core = sweep("+3V3", "U3.5", {"U1.19": 0.03, "U7.1": 0.06, "Q3.2": 0.01}, "logic", 0.012)
     if compact:
-        sweep("+3V3", "U3.5", {"U8.10": 0.10, "U1.19": 0.04}, "cue", 0.012)
+        sweep("+3V3", "U3.5", {"U14.1": 0.10, "U1.19": 0.04}, "cue", 0.012)
+        haptic = sweep("HAP_V", "U14.6", {"U8.10": 0.15}, "cue", 0.012)
+        log.append(f"  U14 to U8 switched path at 150 mA {haptic*1000:.3f} mV excluding switch")
         motor = sweep("HPLUS", "U8.7", {"J4.1": 0.10}, "LRA", 0.010)
         motor += sweep("HMINUS", "J4.2", {"U8.9": 0.10}, "LRA", 0.010)
         epd = sweep("EPD_V", "U7.6", {"J3.16": 0.020, "L2.1": 0.24}, "panel", 0.035)

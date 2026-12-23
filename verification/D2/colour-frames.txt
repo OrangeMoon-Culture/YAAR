@@ -1,0 +1,1 @@
+PASS two-sided physical mapping, 16777216 APFA RGB inputs, 307200 D2 frames and current caps

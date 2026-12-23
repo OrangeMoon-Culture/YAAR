@@ -17,7 +17,7 @@ REPORT = report_path("cam.txt")
 TABLES = {"assembly.csv", "placement.csv", "BOM.csv", "pins.csv", "via_fill.csv"}
 DOC = "READ-FIRST.txt"
 MANIFEST = "sha256.json"
-SLIM = REV == "D1"
+SLIM = REV == "D2"
 
 
 def normalized(path):
@@ -64,10 +64,10 @@ def notes(m):
     w, h = BOARDS[m]
     if SLIM:
         notice = (
-            "D1   /   SGM2210 + dual supervisors, APFA side LEDs, APHD1608 indicators, raw glass and differential LRA.\n"
-            "D1 专用。两列侧灯分别朝板外，灯号按装配图。禁用 C2 电子件、固件和开孔图替代。"
+            "D2   /   SGM2210 + dual supervisors, APFA side LEDs, APHD1608 indicators, raw glass and differential LRA.\n"
+            "D2 专用。两列侧灯分别朝板外，灯号按装配图。禁用 C2 电子件、固件和开孔图替代。"
         )
-        layers, label, places = 8, "八", 143
+        layers, label, places = 8, "八", 148
         order = (
             "In3 3V3 / In4 GND / In5 信号与地 / In6 GND / B。\n"
             "介质厚度设计值 77 / 200 / 77 / 294 / 77 / 200 / 77 um。"
@@ -77,6 +77,7 @@ def notes(m):
             "  Verify FPC length, width, stiffener, contact, curvature and solder joints before fitting.\n"
             "  Disconnect power and verify discharge on all HV nodes before handling.\n"
             "- J4 for C08-00A LRA. Both leads are driven. Neither may be grounded.\n"
+            "- U14 active high TPS22917DBVR only. Confirm mark 1IAF and 180 pF C47 to VIN. Scope TP17 before motor.\n"
             "- Verify D1-D10 optical direction outwards. D21-D23 cathodes follow assembly drawing.\n"
             "  Confirm L2 height, J3 toe solder volume and EP coverage on the first articles."
         )
@@ -118,7 +119,7 @@ Assembly references in the outer archive
   Verify feeder orientation and nozzle offset. J1 also needs all 4 plated shield joints soldered.
 - placement.csv includes test lands and J4. Do NOT feed it directly to the placement machine.
 - U12: TLV803EA30DBZR (330A, charge). U13: TLV803EA26DBZR (326A, CPU). Pin 1 ground. Never fit the R pinout. Do not substitute non-RCP LDOs.
-- J4 receives motor wires only. TP1..16 are test points. Keep F1 and F2 distinct.
+- J4 receives motor wires only. TP1..{17 if SLIM else 16} are test points. Keep F1 and F2 distinct.
 - J2 is for the custom protected 1S pack with two independent NTCs only.
   Check polarity and wiring unpowered. Use a limited supply and battery emulator for bring-up.
 {wiring}

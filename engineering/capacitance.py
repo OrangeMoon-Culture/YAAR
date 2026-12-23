@@ -55,7 +55,7 @@ CURVES = {
     "CL31B226KPHNNNE": (22, "22u 10V X7R", "1206", {4.3: (-25.2, 1.8), 5.3: (-34.0, 1.8)}),
 }
 D_BIASES = {k: v for k, v in BIASES.items() if k != "VMOT"}
-D_BIASES.update(VREG_H=2.5, EPD_CORE=2.5)
+D_BIASES.update(VREG_H=2.5, EPD_CORE=2.5, HAP_V=3.4)
 D_BIASES.update(dict.fromkeys("VGH VGL EPD_SW VSH1 VSH2 VSL VCOM".split(), 25))
 # Lower and upper envelopes used for transient tests, rounded outwards.
 # The C23 lower bound is shared with the independent charge-delay check.
@@ -111,7 +111,7 @@ def recheck(folder):
 def read(board, basename):
     folder = ROOT / "hardware"
     if board.endswith("D"):
-        folder /= "D1"
+        folder /= "D2"
     with (folder / board / (basename + ".csv")).open(
         encoding="utf-8-sig", newline=""
     ) as f:
@@ -120,7 +120,7 @@ def read(board, basename):
 
 def scan(board):
     raw = board.endswith("D")
-    excluded = EXCLUDED - {"C15"} if raw else EXCLUDED
+    excluded = (EXCLUDED - {"C15"}) | {"C47"} if raw else EXCLUDED
     biases = D_BIASES if raw else BIASES
     nets = defaultdict(dict)
     for pin in read(board, "pins"):
@@ -176,7 +176,7 @@ def scan(board):
                     source(code),
                 ]
             )
-    require(set(values) == set(nets) - excluded and len(values) == (40 if raw else 27), board)
+    require(set(values) == set(nets) - excluded and len(values) == (41 if raw else 27), board)
     lines.append(f"{board}   uF                nominal     screen low    screen high")
     for rail in sorted(biases):
         group = [v[1:] for v in values.values() if v[0] == rail]
@@ -200,18 +200,19 @@ def scan(board):
     ]
     if raw:
         checks += [
-            (13, "VREG_H", .55), (14, "+3V3", .55), (15, "+3V3", 2.0),
+            (13, "VREG_H", .55), (14, "HAP_V", .55), (15, "HAP_V", 2.0), (46, "+3V3", 4),
             (33, "EPD_SW", 1.2), (35, "VGL", .35), (37, "VGH", .35),
             (42, "VGL", .045), (43, "VGH", .045)
         ]
         for refs, lo, hi in [
-            ([9,32,40], 5.2, 13.3), ([33], 1.2, 6.1), ([35], .35, 1.3),
+            ([14,15], 3, 7.5), ([9,32,40], 5.2, 13.3), ([33], 1.2, 6.1), ([35], .35, 1.3),
             ([37], .35, 1.3), ([42], .045, .13), ([43], .045, .13)
         ]:
             low = sum(values["C" + str(n)][2] for n in refs)
             high = sum(values["C" + str(n)][3] for n in refs)
             require(lo <= low <= high <= hi, (board, refs, low, high))
-            lines.append(f"  paper.py C{refs}   {low:.4f}..{high:.4f} in [{lo:g}, {hi:g}] uF")
+            script = "hap_supply.py" if 14 in refs else "paper.py"
+            lines.append(f"  {script} C{refs}   {low:.4f}..{high:.4f} in [{lo:g}, {hi:g}] uF")
     else:
         checks += [(13, "SYS", 2.0), (14, "VMOT", 1.5)]
     for num, rail, target in checks:
@@ -229,7 +230,7 @@ def main():
     args = parser.parse_args()
     if args.recheck:
         recheck(args.recheck)
-    for group, subdir in [(("AK50","EF47"),""),(("AK50D","EF47D"),"D1")]:
+    for group, subdir in [(("AK50","EF47"),""),(("AK50D","EF47D"),"D2")]:
         publish(group, subdir)
 
 

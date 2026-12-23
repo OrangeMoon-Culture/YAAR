@@ -27,7 +27,7 @@ import {
   checked,
   selected,
 } from './ui.js'
-import { badge } from './badge.js'
+import { badge, layout } from './badge.js'
 import { MODES, thresholds } from './wire.js'
 import { DEFAULT_CFG } from './device.js'
 
@@ -64,6 +64,7 @@ const ftitles = [
   '时钟',
   '硬件保护',
   '灯环电源未就绪',
+  '振动驱动保护',
 ]
 const msgTypes = {
   request: '想加你为好友',
@@ -316,7 +317,7 @@ export function desk(d) {
   return `<div class="overview">
     <section class="hero">
       <div class="sweep"></div>
-      <div class="specimen">${badge(model, s?.cfg.color ?? b.color, 'hero', online)}<span class="mono">${model === 'AK50' ? '50 × 100' : '47 × 120'} MM &nbsp; / &nbsp; 示意</span></div>
+      <div class="specimen">${badge(model, s?.cfg.color ?? b.color, 'hero', online)}<span class="mono">${layout(model).w + ' × ' + layout(model).h} MM &nbsp; / &nbsp; 示意</span></div>
       <div class="hero-content">
         <div class="hero-status"><i class="lamp ${online ? '' : 'dead'}"></i> ${online ? (d.version?.demo ? '模拟连接' : '蓝牙已连接') : '未连接'}
         <span class="mono">${e(model)}</span></div>

@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'hardware/source'))
 from family import component_map, REV, BOARDS, BASE, report as result_path
 D=component_map(next(iter(BOARDS)))
-SLIM=REV=='D1'
+SLIM=REV=='D2'
 
 def R(n):
     s=D[f'R{n}'].value.split()[0].lower()
@@ -154,7 +154,7 @@ def report():
     out('LED static headroom',f'{lo-vf-.35-drop:.3f} V above {vf} V LED + 0.35 V sink plus {drop*1e3:.1f} mV trace scenario')
     verify(vf+.35+drop<lo<hi<5.15,'LED rail margin')
     # LP5030 default LEDx_BRIGHTNESS=FF. Use linear PWM, a 12-bit rounding
-    # allowance per channel, and ceiling per channel of 5.5 mA (C2) or 2.5 mA (D1).
+    # allowance per channel, and ceiling per channel of 5.5 mA (C2) or 2.5 mA (D2).
     code=ROOT/'firmware/core'
     pwm=int(re.search(r'#define Y_USB_PWM (\d+)u',(code/'lamp_policy.h').read_text('utf8'))[1])
     verify('config=0x1c;' in (code/'ring.c').read_text('utf8'),'LP5030 linear mode and dithering')
@@ -199,15 +199,24 @@ def report():
         verify(tr<300e-9,'I2C slope')
     for model in BOARDS:
         rows=[v.split() for v in (BASE/model/'routes.txt').read_text('utf8').splitlines()]
-        for net in ('SDA','SCL'):
+        nets=('SDA','SCL')+(('HAP_SDA','HAP_SCL') if SLIM else ())
+        if SLIM:
+            verify(R(52)==R(53)==2200 and R(17)==100000,'switch bias')
+            verify(3.38/(.99*R(52))<.003,'TWIM1 sink')
+            verify(.8473*R(52)*1.01*200e-12<1e-6,'100 kHz haptic I2C slope')
+            verify(D['U14'].part=='TI TPS22917DBVR' and D['C47'].value=='180p 50V C0G','slew control')
+        for net in nets:
             length=sum(math.dist(list(map(float,v[4:6])),list(map(float,v[6:8])))
                        for v in rows if v[:2]==['T',net])
             via=sum(1 for v in rows if v[:2]==['V',net])
-            # Design estimate only. 60 pF gauge, 4/5 x 12 pF for other receivers,
-            # 0.20 pF/mm, 1 pF/via and 20 pF extra for pads, cross-coupling and probe.
-            pf=60+(5 if SLIM else 4)*12+length*.20+via+20
-            out(model+' '+net+' geometry estimate',f'{length:.1f} mm, {via} vias, {pf:.1f} pF, {pf*.8473*R(2)*.00101:.0f} ns')
-            verify(pf<200,'I2C geometric screen')
+            # Main bus: 60 pF gauge, 4 x 12 pF (nRF, MEMS, RTC, LP5030).
+            # Switched bus: nRF and DRV2605L only. Each estimate adds 0.20 pF/mm,
+            # 1 pF/via and 20 pF for pads, coupling and probe. Bench-confirm.
+            switched=net.startswith('HAP_')
+            pf=(24 if switched else 60+4*12)+length*.20+via+20
+            rise=pf*.8473*R(52 if switched else 2)*.00101
+            out(model+' '+net+' geometry estimate',f'{length:.1f} mm, {via} vias, {pf:.1f} pF, {rise:.0f} ns')
+            verify(pf<200 and rise<300,'I2C geometric screen')
     verify(R(41)==47000 and R(43)==1000,'interlock feedback')
     # 2 uA total drain leakage and 1 uA logic input leakage for voltage tests.
     sense_high=3.24-2e-6*R(41)*1.01-1e-6*R(43)*1.01

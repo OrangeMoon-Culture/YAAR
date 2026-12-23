@@ -1,4 +1,4 @@
-"""Bound D1 panel and haptic supply demands. ngspice sensitivity, not controller validation."""
+"""Bound D2 panel and haptic supply demands. ngspice sensitivity, not controller validation."""
 from concurrent.futures import ThreadPoolExecutor
 from itertools import product
 import csv
@@ -7,7 +7,7 @@ import spice
 from spice import check
 from slim import BOARDS, component_map
 
-OUT = spice.ROOT / "verification/D1"
+OUT = spice.ROOT / "verification/D2"
 SOURCES = {
     "battery": dict(maxin=0, after=0, fallat="1.01m"),
     "default": dict(maxin=0.09, after=0.09, fallat="1.01m"),
@@ -42,11 +42,11 @@ def cases():
                 **load,
                 cbat=("10u", "29u")[k],
                 csys=("13u", "34u")[k],
-                ccore=("13u", "36u")[k],
+                ccore=("14u", "42u")[k],
                 cglass=("5.5u", "13.5u")[k],
             )
             if motor:
-                cfg.update(cglass="10p", rf=1e6)
+                cfg.update(cglass="10p", rf=1e6, rh=0.24, ch=("3u", "7.5u")[k])
             yield (demand, source, corner, k, "normal"), cfg
             if (
                 corner == 1
@@ -62,6 +62,8 @@ def cases():
                     ("overlap", dict(h=0.10, width="100u")),
                     ("overlap_long", dict(h=0.10, width="240u")),
                 ):
+                    if fault.get("h"):
+                        fault.update(rh=0.24, ch=("3u", "7.5u")[k])
                     yield (demand, source, corner, k, name), dict(cfg, **fault)
 
 
@@ -69,7 +71,7 @@ def acceptable(demand, m):
     if m["logic"] < 2.85 or m["syslo"] < 2.7 or m["passpk"] > 0.3001 or m["packpk"] > 0.75:
         return False
     if demand == "haptic":
-        return True
+        return m["haplo"] >= 2.70 and m["hmin"] >= 0.1 and m["hrev"] <= 0.20
     # Panel logic, high and low levels, and rail differential in both directions.
     return (
         m["panel"] >= 2.80
@@ -94,6 +96,9 @@ def evaluate(item):
         "gpiol",
         "passpk",
         "packpk",
+        "haplo",
+        "hmin",
+        "hrev",
     )
     requested = 0.04 + cfg["e"] + cfg["h"]
     voltage = acceptable(tag[0], m)
@@ -116,6 +121,7 @@ def verify_components():
             ("U7", "TPS22919"),
             ("U8", "DRV2605L"),
             ("U13", "TLV803EA26"),
+            ("U14", "TPS22917"),
         ]:
             check(cm[ref].value == model, (board, ref))
     text = (OUT / "paper.txt").read_text("utf8")
@@ -125,8 +131,9 @@ def verify_components():
     for rail, lower, upper in [
         ("BAT", 10, 29),
         ("SYS", 13, 34),
-        ("+3V3", 13, 36),
+        ("+3V3", 14, 42),
         ("EPD_V", 5.5, 13.5),
+        ("HAP_V", 3, 7.5),
     ]:
         entries = [
             line.split() for line in text.splitlines() if line.strip().startswith(rail + " ")
@@ -147,7 +154,7 @@ def run():
         neg = [i for i, r in enumerate(rows) if r["type"] != "normal"]
         check(len(normal) == 324 and len(neg) == 20, "incomplete scenarios")
         report = [
-            "YAAR D1 / forced DC draws at the panel and haptic rail. No feedback or lithium qualification.",
+            "YAAR D2 / forced DC draws at the panel and haptic rail. No feedback or lithium qualification.",
             "Input 40 mA logic plus 15 mA SYS. Glass 260 mA for 40 us / 2 ms. LRA driver 100 mA for 2 ms.",
             "Totals include pressure controls. Check only panel-related columns for glass cases.",
             "Assume <=0.59 ohm battery path and <=0.52 ohm from the regulator output to glass.",
@@ -159,9 +166,11 @@ def run():
             metrics = ["syslo", "logic", "packpk", "passpk"]
             if demand != "haptic":
                 metrics += ["panel", "maxdrop", "reverse", "busyh", "gpioh", "gpiol"]
+            else:
+                metrics += ["haplo", "hmin", "hrev"]
             scores = []
             for key in metrics:
-                pick = max if key in ("maxdrop", "packpk", "passpk") else min
+                pick = max if key in ("maxdrop", "hrev", "packpk", "passpk") else min
                 index = pick(ids, key=lambda j: rows[j][key])
                 extrema.add(index)
                 scores.append(f"{key}={rows[index][key]:.5f}")
@@ -181,7 +190,7 @@ def run():
         change = 0
         for i, y in zip(sorted(extrema), pool.map(evaluate, fine)):
             check(y["accepted"] == rows[i]["accepted"], "step-sensitive decision")
-            for k in ("syslo", "panel", "logic", "maxdrop", "packpk", "passpk"):
+            for k in ("syslo", "panel", "logic", "maxdrop", "packpk", "passpk", "haplo", "hrev"):
                 if y["demand"] == "haptic" and k in ("panel", "maxdrop"):
                     continue
                 change = max(change, abs(y[k] - rows[i][k]))

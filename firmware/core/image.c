@@ -4,7 +4,7 @@
 _Static_assert(Y_SLOT1==YAAR_IMAGE_LIMIT+2*Y_PAGE,"one spare sector and one trailer");
 static bool profile(const uint8_t *p,size_t n,unsigned model,uint32_t *version,
                     const uint8_t **keyid,bool exact){
- if(!p||!keyid||!version||(model!=1&&model!=2)||n<Y_HEADER+8||n>YAAR_IMAGE_LIMIT)return false;
+ if(!p||!keyid||!version||!y_valid_model(model)||n<Y_HEADER+8||n>YAAR_IMAGE_LIMIT)return false;
  /* Fixed ARM image with unencrypted payload, one protected model and revision TLV. */
  if(ep_get32(p)!=0x96f3b83du||ep_get32(p+4)!=0||ep_get16(p+8)!=Y_HEADER||
     ep_get16(p+10)!=16||ep_get32(p+16)!=0||ep_get32(p+24)!=0)return false;
@@ -15,7 +15,7 @@ static bool profile(const uint8_t *p,size_t n,unsigned model,uint32_t *version,
     entry<0x10201u||entry>=0x10200u+bytes)return false;
  const uint8_t *q=p+Y_HEADER+bytes;
  if(ep_get16(q)!=0x6908||ep_get16(q+2)!=16||ep_get16(q+4)!=0xa0||
-    ep_get16(q+6)!=8||memcmp(q+8,model==1?"AK50REVC":"EF47REVC",8))return false;
+    ep_get16(q+6)!=8||memcmp(q+8,y_image_tag(model),8))return false;
  q+=16;
  unsigned tail=ep_get16(q+2);
  if(ep_get16(q)!=0x6907||tail<4||tail>n-(size_t)(q-p)||
@@ -47,7 +47,7 @@ void y_cancel(struct y_writer *w){
 int y_begin(struct y_writer *w,const struct ep_nvm *slot,const uint8_t *primary,
             unsigned model,uint32_t size){
  if(!w||!slot||!slot->base||!slot->write||!slot->erase||!primary||size<Y_HEADER+8||
-    size>YAAR_IMAGE_LIMIT||model<1||model>2)return -1;
+    size>YAAR_IMAGE_LIMIT||!y_valid_model(model))return -1;
  *w=(struct y_writer){.slot=*slot,.current=primary,.expected=size,.model=(uint8_t)model,
                       .next=Y_PAGE};
  /* The swap-using-offset algorithm starts in sector 1, not sector 0.

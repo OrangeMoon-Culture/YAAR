@@ -40,9 +40,9 @@ static int power(bool on){
     gpio_pin_configure_dt(&busy,GPIO_INPUT)||pm_device_runtime_get(spi))return -EIO;
  acquired=true;return 0;
 }
-static int reset(void){
+static int reset(unsigned low_ms){
  if(gpio_pin_set_dt(&rst,1))return -EIO;
- k_msleep(2);
+ k_msleep(low_ms);
  return gpio_pin_set_dt(&rst,0);
 }
 static int read_busy(void){return gpio_pin_get_dt(&busy);}
@@ -71,8 +71,8 @@ int paper_init(void){
     gpio_pin_configure_dt(&supply,GPIO_OUTPUT_INACTIVE))return -ENODEV;
  if(!pm_device_runtime_is_enabled(spi)&&pm_device_runtime_enable(spi))return -EIO;
  if(shutdown_bus())return -EIO;
- const struct y_panel_ops ops={power,reset,read_busy,command,send_data};
- panel_init(&panel,ops,k_uptime_get_32(),!badge.cooled);
+ const struct y_panel_ops ops={power,reset,read_busy,command,send_data,k_uptime_get_32};
+ panel_init(&panel,ops,k_uptime_get_32(),!badge.cooled,YAAR_D2?Y_GDEY_D67:Y_WS_V2);
  initialized=true;return 0;
 }
 bool paper_busy(void){return panel.stage!=Y_PANEL_OFF||isolating||preparing;}

@@ -10,6 +10,7 @@ from pathlib import Path
 from dataclasses import replace
 from .archive import save_offline
 from .ble import scan, connection
+from .models import HARDWARE, IMAGE_TAGS
 from .protocol import Op, MODELS, MODES, Config, DeviceError, ProtocolError
 
 
@@ -73,7 +74,7 @@ def image_from(path, expected, current=None):
     if (
         manifest.get("schema") != 1
         or manifest["model"] != expected
-        or manifest.get("hardware") != "C"
+        or manifest.get("hardware") != HARDWARE.get(expected)
         or expected not in MODELS.values()
     ):
         raise ValueError("升级包与板型或硬件修订号不符")
@@ -85,7 +86,7 @@ def image_from(path, expected, current=None):
     ):
         raise ValueError("升级包长度或格式错误")
     offset = 512 + struct.unpack_from("<I", blob, 12)[0]
-    tag = struct.pack("<HHHH8s", 0x6908, 16, 0xA0, 8, (expected + "REVC").encode())
+    tag = struct.pack("<HHHH8s", 0x6908, 16, 0xA0, 8, IMAGE_TAGS[expected].encode())
     version = struct.unpack_from("<BBH", blob, 20)
     if blob[offset : offset + 16] != tag or ".".join(map(str, version)) != manifest["version"]:
         raise ValueError("固件硬件标记或版本不一致")

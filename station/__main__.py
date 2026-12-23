@@ -28,7 +28,7 @@ def main():
     serve.add_argument("--cert", type=Path)
     serve.add_argument("--key", type=Path)
     serve.add_argument("--origin", help="反向代理或 HTTPS 域名，如 https://pass.example.org")
-    serve.add_argument("--updates", type=Path, help="可信固件目录，下面应有 AK50 和 EF47")
+    serve.add_argument("--updates", type=Path, help="可信固件目录，可含 AK50、EF47、AK50D、EF47D 子目录")
     sub.add_parser("devices", help="列出本地已绑定的匿名设备索引，不列凭据")
     edit = sub.add_parser("anchor", help="在已绑定的公开设备上登记活动灯塔")
     edit.add_argument("unit")

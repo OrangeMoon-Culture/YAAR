@@ -28,7 +28,10 @@ def trace():
             cwd=ROOT,
             check=True,
         )
-        return subprocess.check_output([str(exe)], cwd=ROOT, text=True).splitlines()
+        return {
+            rev: subprocess.check_output([str(exe), rev], cwd=ROOT, text=True).splitlines()
+            for rev in ("C2", "D2")
+        }
 
 
 def evaluate(rev, lines):
@@ -120,12 +123,12 @@ def itineraries(systems):
 def run():
     lines = trace()
     rows, systems = [], {}
-    for rev in ("C2", "D1"):
-        result, systems[rev] = evaluate(rev, lines)
+    for rev in ("C2", "D2"):
+        result, systems[rev] = evaluate(rev, lines[rev])
         rows.extend(result)
         print(rev, {name: round(val, 3) for name, val in systems[rev].items()})
     itineraries(systems)
-    assert systems["D1"]["solid-max"] < systems["C2"]["solid-max"]
+    assert systems["D2"]["solid-max"] < systems["C2"]["solid-max"]
     table(
         "load_scenes.csv",
         "rev,scene,profile,brightness,visible_fraction,updates_Hz,unlit_mA,indicators_mA,"

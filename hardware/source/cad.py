@@ -23,7 +23,9 @@ def pin_type(part,p):
     n=int(p.number)
     if r=='U1':
         if n in (5,19,21,23,24):return 'power_in'
-        if n in (1,2,3,4,7,8,17,22,34,36,39,40):return 'input'
+        if p.net in ('HAP_SDA','HAP_SCL'):return 'bidirectional'
+        if p.net in ('CHG_N','EPD_BUSY'):return 'input'
+        if n in (1,2,3,4,7,8,34,36,39,40):return 'input'
         if n in (6,9,10,15,16,18,20,28,30,32,33,35):return 'output'
         return 'bidirectional'
     types={
@@ -31,7 +33,7 @@ def pin_type(part,p):
       'U3':'v v i n w','U8':'v v i n w',
       'U5':'d v i i v d','U6':'i i i b n v p v v v o o',
       'U7':'v v i n p w','U9':'v w i p d i p v v',
-      'U10':'p p v v d i i b v','U11':'p b d i v v o i','U12':'v d v','U13':'v d v',
+      'U10':'p p v v d i i b v','U11':'p b d i v v o i','U12':'v d v','U13':'v d v','U14':'v v i p p w',
       'U4':' '.join(['d']*30+['n']*6)+' v i i v b i i p p v v'}
     if part.pkg=='DGS10':types['U8']='w i b i i p o v o v'
     if part.pkg=='FH12_24':

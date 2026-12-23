@@ -1,0 +1,2 @@
+PASS D67 40000 unique pixel IDs through 16 bit planes, CCW glass compensated, original storage unchanged.
+PASS D67 exact full-update transcript, 40 interruption sites, BUSY missing/stuck/read error/mid-frame/timeout, recovery cooldown and clock wrap.

@@ -29,7 +29,12 @@ export const MODES_NOTE = [
   '只收发同队信号',
   '播发活动签到编号',
 ]
-export const MODEL_NAMES = { AK50: '明日方舟', EF47: '终末地' }
+export const MODEL_NAMES = {
+  AK50: '明日方舟',
+  EF47: '终末地',
+  AK50D: '明日方舟 · 侧灯',
+  EF47D: '终末地 · 侧灯',
+}
 export const BLANK = '暂无'
 export const signals = ['无', '集合', '已就位', '合影', '等一下']
 const paths = {

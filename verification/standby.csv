@@ -15,19 +15,20 @@ C2,U13,TLV803EA26,0.25,1,"3.3 V, reset released"
 C2,R4+R5,ADC,2.517,2.9066,"divider, 3.70 / 4.23 V"
 C2,R21,CE_N,11.1446,17.1582,assumed CE pull-down 285k / 200k; possible overlap with BQ sleep spec
 C2,PCB,parasitics,5,25,"allocation: FET/TVS leakage, pads, pack protector"
-D1,U1,E73-2G4M08S1C,5,20,"assumed: System ON, retained RAM, LFRC, WDT, GPIO"
-D1,U2,BQ24074,4.3,6.5,"sleep, battery only, no VBUS"
-D1,U3,SGM2210-3.3,36.3,61,IQ + EN; extrapolated VIN headroom
-D1,U4,LP5030,0.2,1,EN low
-D1,U5,TPS3700,6,13,"5 V reference, assumed near battery voltage"
-D1,U6,LIS2DW12,1,4,12.5 Hz LP1 / LP4 sensitivity
-D1,U7,TPS22919,0.002,0.8,EN low
-D1,U8,DRV2605L,4,7,EN low
-D1,U9,TPS61252,0.85,3.5,EN low
-D1,U10,MAX17048,4,40,"hibernate / active (23 typ, 40 max in active mode)"
-D1,U11,RV-3032-C7,0.16,0.21,"3 V, no backup, CLKOUT unloaded"
-D1,U12,TLV803EA30,0.25,1,"3.3 V, reset released"
-D1,U13,TLV803EA26,0.25,1,"3.3 V, reset released"
-D1,R4+R5,ADC,2.517,2.9066,"divider, 3.70 / 4.23 V"
-D1,R21,CE_N,11.1446,17.1582,assumed CE pull-down 285k / 200k; possible overlap with BQ sleep spec
-D1,PCB,parasitics,5,25,"allocation: FET/TVS leakage, pads, pack protector"
+D2,U1,E73-2G4M08S1C,5,20,"assumed: System ON, retained RAM, LFRC, WDT, GPIO"
+D2,U2,BQ24074,4.3,6.5,"sleep, battery only, no VBUS"
+D2,U3,SGM2210-3.3,36.3,61,IQ + EN; extrapolated VIN headroom
+D2,U4,LP5030,0.2,1,EN low
+D2,U5,TPS3700,6,13,"5 V reference, assumed near battery voltage"
+D2,U6,LIS2DW12,1,4,12.5 Hz LP1 / LP4 sensitivity
+D2,U7,TPS22919,0.002,0.8,EN low
+D2,U8,DRV2605L,0,0,"switched HAP_V off, powered leakage charged to U14"
+D2,U9,TPS61252,0.85,3.5,EN low
+D2,U10,MAX17048,4,40,"hibernate / active (23 typ, 40 max in active mode)"
+D2,U11,RV-3032-C7,0.16,0.21,"3 V, no backup, CLKOUT unloaded"
+D2,U12,TLV803EA30,0.25,1,"3.3 V, reset released"
+D2,U13,TLV803EA26,0.25,1,"3.3 V, reset released"
+D2,U14,TPS22917,0.01,0.25,"off, VOUT at ground; 25 C typ / up to 105 C"
+D2,R4+R5,ADC,2.517,2.9066,"divider, 3.70 / 4.23 V"
+D2,R21,CE_N,11.1446,17.1582,assumed CE pull-down 285k / 200k; possible overlap with BQ sleep spec
+D2,PCB,parasitics,5,25,"allocation: FET/TVS leakage, pads, pack protector"

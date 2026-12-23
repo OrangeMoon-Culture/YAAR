@@ -12,7 +12,7 @@ static int hw_power(bool high){
  if((high&&++op==fail_at)||(!high&&mode==4))return -1;
  return 0;
 }
-static int hw_reset(void){CHECK(on);return ++op==fail_at?-1:0;}
+static int hw_reset(unsigned ms){CHECK(on&&ms==2);return ++op==fail_at?-1:0;}
 static int hw_busy(void){
  CHECK(on);
  if(mode==1)return 1;
@@ -31,14 +31,14 @@ static int hw_send(const uint8_t *data,size_t n){
  memcpy(seen+rx,data,n);rx+=(unsigned)n;
  return ++op==fail_at?-1:0;
 }
-static const struct y_panel_ops hw={hw_power,hw_reset,hw_busy,hw_command,hw_send};
+static const struct y_panel_ops hw={hw_power,hw_reset,hw_busy,hw_command,hw_send,NULL};
 static int trial(unsigned problem,unsigned at){
  struct y_panel p;
  uint32_t now=UINT32_MAX-250;
  mode=problem;fail_at=at;
  rx=op=refreshes=turns=0;on=slept=false;
  memset(seen,0,sizeof seen);
- panel_init(&p,hw,now,true);
+ panel_init(&p,hw,now,true,Y_WS_V2);
  CHECK(!panel_can_refresh(&p,now));
  CHECK(!panel_can_refresh(&p,now+Y_REFRESH_MIN-1));
  now+=Y_REFRESH_MIN;

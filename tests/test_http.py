@@ -113,9 +113,9 @@ class TestHTTP(unittest.TestCase):
         self.c.send("demo", {})
         one = self.c.send("home", {})
         peers = self.c.send("demo.peers", {})["peers"]
-        self.assertEqual(len(peers), 3)
-        self.assertTrue(all(set(row) == {"name", "eid"} and len(row["eid"]) == 12 for row in peers))
-        self.assertEqual({b["model"] for b in one["devices"]}, {"AK50", "EF47"})
+        self.assertEqual([p["model"] for p in peers], ["EF47", "AK50D", "EF47D"])
+        self.assertTrue(all(set(row) == {"name", "eid", "model"} and len(row["eid"]) == 12 for row in peers))
+        self.assertEqual({b["model"] for b in one["devices"]}, {"AK50", "EF47", "AK50D", "EF47D"})
         self.assertEqual(one["stats"]["visits"], 1)
         self.c.send("demo", {"as": "friend"})
         two = self.c.send("home", {})
@@ -129,7 +129,7 @@ class TestHTTP(unittest.TestCase):
     def test_published_images(self):
         self.stop_server()
         self.start(updates=IMAGES)
-        self.assertEqual(self.c.send("/api/version")["firmware"], {"AK50": VERSION, "EF47": VERSION})
+        self.assertEqual(self.c.send("/api/version")["firmware"], {m:VERSION for m in ("AK50","EF47","AK50D","EF47D")})
         self.c.send("firmware", {"model": "AK50"}, 401)
         self.register()
         fw = self.c.send("firmware", {"model": "EF47"})

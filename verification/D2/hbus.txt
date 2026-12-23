@@ -1,0 +1,2 @@
+PASS production TWIM1 adapter against register mock: 13 DMA/STOP faults, 4 off-state pin combinations, open-drain only, wrap-safe deadlines.
+PASS 256 addresses, only 8 writable registers, no generic internal pulls or recovery path.

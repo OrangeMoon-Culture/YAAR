@@ -1,12 +1,12 @@
-"""D1. The module, USB sink, battery protection interface and dual thermal
+"""D2. The module, USB sink, battery protection interface and dual thermal
 interlock inherit C2's net assignments. Coordinates refer to the F-side view.
 """
-import parts as c1
+import parts as c2
 from parts import Pad, Part, chip, line
 
-BASE = c1.BASE / "D1"
+BASE = c2.BASE / "D2"
 EXTRA = 14.0
-BOARDS = {m + "D": (w, h + EXTRA) for m, (w, h) in c1.BOARDS.items()}
+BOARDS = {m + "D": (w, h + EXTRA) for m, (w, h) in c2.BOARDS.items()}
 
 
 def mounts(model):
@@ -54,7 +54,7 @@ def dgs():
 def component_map(model):
     w, h = BOARDS[model]
     m = w / 2
-    d = c1.component_map(model[:-1])
+    d = c2.component_map(model[:-1])
 
     def move(ref, x, y, rot=None, side=None):
         p = d[ref]
@@ -103,6 +103,7 @@ def component_map(model):
 
     def cap(ref, x, y, net, rot=0, side=0, volts=50, low="GND", value="1u"):
         pkg, part = {
+            ("10u", 16): ("0805", "CL21B106KOQNNNE"),
             ("100n", 50): ("0603", "CL10B104KB8NNNC"),
             ("1u", 25): ("0603", "CL10B105KA8NNNC"),
             ("4u7", 25): ("0805", "CL21B475KAFNNNE"),
@@ -141,7 +142,7 @@ def component_map(model):
         move(ref, p.x, h / 2 + 1.2 - (p.y - origin), -p.rot, 1)
     d["R14"].part = "Yageo RC0603FR-0737K4L"
     d["R14"].value = "37k4 1%"
-    d["R14"].note = "1.97 mA/channel nominal. Use D1 optical profile."
+    d["R14"].note = "1.97 mA/channel nominal. Use D2 optical profile."
     for i in range(10):
         left = i < 5
         slot = 4 - i if left else i - 5
@@ -307,14 +308,63 @@ def component_map(model):
         dgs(),
         8,
         63.4,
-        ["VREG_H", "SCL", "SDA", "GND", "HAPTIC", "", "HPLUS", "GND", "HMINUS", "+3V3"],
+        ["VREG_H", "HAP_SCL", "HAP_SDA", "GND", "HAP_V", "", "HPLUS", "GND", "HMINUS", "HAP_V"],
         ["REG", "SCL", "SDA", "IN/TRIG", "EN", "VDD_OR_NC", "OUT+", "GND", "OUT-", "VDD"],
         side=1,
     )
-    cap("C13", 4.0, 64.4, "VREG_H", 90, 1, 25)
-    cap("C14", 12, 64.4, "+3V3", 90, 1, 25)
-    cap("C15", 14.1, 64.4, "+3V3", 90, 1, 25, value="4u7")
-    resistor("R17", "100k", 5.4, 60.7, ["HAPTIC", "GND"], 180, 1)
+    cap("C13", 3.65, 64.4, "VREG_H", 90, 1, 25)
+    cap("C14", 12, 64.4, "HAP_V", 90, 1, 25)
+    cap("C15", 14.1, 64.4, "HAP_V", 90, 1, 25, value="4u7")
+    # TPS22917, active HIGH. CT is referenced to VIN. Hardware timer owns ON.
+    # Power-cycle VDD and EN together, with both I2C pullups in that power domain.
+    add(
+        "U14",
+        "TPS22917",
+        "TI TPS22917DBVR",
+        "DBV6",
+        (
+            (1.75, 3.05, 1.45),
+            [Pad(i + 1, -1.3, (i - 1) * 0.95, 1.1, 0.60) for i in range(3)]
+            + [Pad(i + 4, 1.3, (1 - i) * 0.95, 1.1, 0.60) for i in range(3)],
+        ),
+        12.8,
+        56.9,
+        ["+3V3", "GND", "HAPTIC", "HAP_CT", "HAP_V", "HAP_V"],
+        ["VIN", "GND", "ON", "CT", "QOD", "VOUT"],
+        rot=270,
+        note="Active HIGH only. 1IAF. Do not substitute TPS22917L.",
+    )
+    cap("C46", 12.85, 53.25, "+3V3", 180, volts=16, value="10u")
+    add(
+        "C47",
+        "180p 50V C0G",
+        "Samsung CL10C181JB8NNNC",
+        "C_0603",
+        chip("0603"),
+        10.0,
+        57.4,
+        ["HAP_CT", "+3V3"],
+        rot=90,
+        note="5% C0G. CT to VIN.",
+    )
+    resistor("R17", "100k", 9.75, 55.35, ["HAPTIC", "GND"], 180)
+    # P1.02/P1.06 are standard drive and <=10 kHz. Only assign
+    # slow status inputs there. The 100 kHz bus uses P0.07 and P1.09.
+    for pin, net in ((17, "HAP_SDA"), (22, "HAP_SCL"), (38, "EPD_BUSY"), (42, "CHG_N")):
+        d["U1"].pads[pin - 1].net = net
+    resistor("R52", "2k2", 4.25, 59.3, ["HAP_SCL", "HAP_V"], 0, 1)
+    resistor("R53", "2k2", 4.25, 60.8, ["HAP_SDA", "HAP_V"], 0, 1)
+    add(
+        "TP17",
+        "HAP_V",
+        "PCB test land",
+        "TP_1_1",
+        line(1, 1.1, 1.1, 1.1, False, "circle"),
+        11.7,
+        60.1,
+        ["HAP_V"],
+        ["TP"],
+    )
     add(
         "J4",
         "LRA",

@@ -1,4 +1,4 @@
-"""Single-page D1 schematic. Dimensions are multiples of 50 mil."""
+"""Single-page D2 schematic. Dimensions are multiples of 50 mil."""
 
 
 def groups():
@@ -69,15 +69,16 @@ def groups():
     row("L1 C26 C27 C28 R39 R40 R44 C31 R45 R46", 94, 209, 36, 15)
     row("TP14 TP16", 22, 255, 34, 10)
     area(3, 287, 62, "13   Resonant haptics", "DRV2605L   0x5A   /   differential output")
-    at("U8", 38, 321)
-    row("C13 C14 C15 R17 J4", 94, 308, 36, 14)
+    at("U8", 38, 310)
+    at("U14", 38, 336)
+    row("C13 C14 C15 R17 J4 R52 R53 C46 C47 TP17", 94, 302, 36, 10)
     area(3, 355, 53, "14   State indicators", "Active low   /   power, link, state, alert")
     row("R35 R36 R37 R38 D17 D18 D19 D20", 21, 374, 36, 14, 4)
     return boxes, pos
 
 
 def header(model, t):
-    t(17, 16, "YAAR     /     " + model + "    D1", 4.2, True)
+    t(17, 16, "YAAR     /     " + model + "    D2", 4.2, True)
     t(
         122,
         16,
@@ -120,7 +121,7 @@ def header(model, t):
     t(
         17,
         435,
-        "Do not fit C2 firmware, display module, ERM or optical components on D1.   /   See pins.csv and via_fill.csv.",
+        "Do not fit C2 firmware, display module, ERM or optical components on D2.   /   See pins.csv and via_fill.csv.",
         1.8,
     )
 
@@ -129,7 +130,7 @@ def silk(model, d, w, h, txt, line):
     m = w / 2
     yield txt(m, 2.0, "RF   /   NO METAL", 0.9, "B")
     yield txt(m, 7.9, "Y A A R", 2.15, "B")
-    yield txt(m, 11.4, f"{model}    /    D1", 1.1, "B")
+    yield txt(m, 11.4, f"{model}    /    D2", 1.1, "B")
     yield txt(m, h - 4.7, "5 V IN", 0.89, "B")
     yield txt(m, h - 15, "OPTICAL SIDE", 0.92, "B")
     for j, label in enumerate(("V", "D", "G", "C", "R")):
@@ -139,10 +140,11 @@ def silk(model, d, w, h, txt, line):
     yield txt(w - 4.0, 40.2, "LEFT")
     yield txt(7.8, h - 39.1, "4   1S   1")
     yield txt(7.8, h - 37.5, "-   T2 T1   +")
-    yield txt(9.0, 70.6, "+  LRA  -")
+    yield txt(8.9, 69.97, "+  LRA  -")
+    yield txt(12.2, 61.48, "HAP")
     yield txt(m + 5, h - 44.5, "PROTECTED   1S", 1.20)
     yield txt(m + 5, h - 41.5, "4.20 V     /     2 NTC", 0.9)
-    yield txt(m + 5, h - 37.8, model + "    D1", 1.3)
+    yield txt(m + 5, h - 37.8, model + "    D2", 1.3)
     yield txt(m + 18.1, 23.7, "GDEY0154D67", 0.84, "F", 90)
     yield txt(m + 15.9, 28.25, "1", 0.84)
     yield txt(m + 16.0, 17.8, "24", 0.84)
@@ -181,6 +183,7 @@ def silk(model, d, w, h, txt, line):
         ("U3", -1.75, -1.72),
         ("U5", -1.85, -1.72),
         ("U8", -2.2, 1.72),
+        ("U14", 1.88, -1.3),
         ("U7", -1.58, -1.31),
         ("Q5", 1.1, -1.58),
         *[(q, -1.25, -1.86) for q in ("Q2", "Q3", "Q4")],

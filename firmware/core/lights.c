@@ -1,5 +1,6 @@
 #include "echo.h"
 #include "demand.h"
+#include "optics.h"
 #include <string.h>
 static const uint8_t colors[][3]={
  {242,244,255},{28,218,255},{255,166,32},{150,82,255},
@@ -111,6 +112,7 @@ void ep_render(const struct ep *s,struct ep_output *o){
  if(s->tone&&y_may_start(s,Y_LOAD_MOTOR)&&pulse<700&&pulse/220u<s->haptic&&pulse%220u<85)o->motor=1;
  pattern(s,o);
  if(!ep_high_load(s)){memset(o->pixel,0,sizeof o->pixel);o->motor=0;return;}
+ if(s->edge_lights)for(unsigned i=0;i<EP_PIXELS;i++)y_apfa_mix(o->pixel[i]);
  unsigned brightness=s->cfg.brightness;
  if(s->conserve){
   unsigned limit=s->conserve==1?56:24;

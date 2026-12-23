@@ -1,0 +1,22 @@
+AK50D   /   KiCad 10.0.9
+PASS   ERC (0 violations), DRC (0 violations, 0 unconnected, 0 schematic parity issues)
+PASS   Grid topology on 111 nets with 507 connected pads
+PASS   541 pin nets checked against KiCad XML, including NC pins
+PASS   541 placed electrical lands match schematic and absolute geometry
+PASS   1417 segments, 4104.54 mm, minimum track 0.15 mm
+PASS   333 through vias, 8 designated filled and capped, remaining vias >=0.12 mm from all lands
+PASS   SW total 3.600 mm, FB total 4.721 mm
+PASS   All 8 copper layers filled
+
+EF47D   /   KiCad 10.0.9
+PASS   ERC (0 violations), DRC (0 violations, 0 unconnected, 0 schematic parity issues)
+PASS   Grid topology on 111 nets with 507 connected pads
+PASS   541 pin nets checked against KiCad XML, including NC pins
+PASS   541 placed electrical lands match schematic and absolute geometry
+PASS   1459 segments, 4516.90 mm, minimum track 0.15 mm
+PASS   336 through vias, 8 designated filled and capped, remaining vias >=0.12 mm from all lands
+PASS   SW total 3.600 mm, FB total 4.721 mm
+PASS   All 8 copper layers filled
+
+PASS   Both variants have identical logical pin-to-net assignments.
+Scope: file-based checks, not a bench, RF or production qualification.

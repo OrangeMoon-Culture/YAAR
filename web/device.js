@@ -109,6 +109,7 @@ export class Bench {
     const gen = (crypto.getRandomValues(new Uint32Array(1))[0] % 1000000000) + 4096
     if (this.x.boot(MODELS.indexOf(this.model), resume ? 1 : 0, epoch, gen))
       throw new Error('虚拟设备启动失败，请重置试验台')
+    this.models = [this.model, 'EF47', 'AK50', 'EF47']
     this.configure(1, { mode: 2, color: 3 })
     this.configure(2, { mode: 2, color: 2 })
     this.configure(3, { mode: 5, color: 6, anchor: 1008 })
@@ -146,10 +147,12 @@ export class Bench {
     this.io.set(configBytes({ ...DEFAULT_CFG, ...overrides }))
     if (!this.x.configure(i)) throw new Error('请先断开配置连接，再更改试验条件')
   }
-  peer(i, identity) {
-    if (i === 0 || identity.length !== 6) throw new Error('需要六字节的同伴标识')
+  peer(i, identity, model = this.models[i]) {
+    if (!Number.isInteger(i) || i < 1 || i > 3 || identity.length !== 6)
+      throw new Error('需要六字节的同伴标识')
     this.io.set(identity)
-    this.x.identity(i)
+    if (!this.x.identity(i, MODELS.indexOf(model))) throw new Error('无效的同伴型号')
+    this.models[i] = model
   }
   press(i, code) {
     this.x.press(i, code)

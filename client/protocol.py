@@ -15,7 +15,7 @@ from enum import IntEnum
 
 SERVICE = "56934110-6497-4a4c-8f17-2d452fd4db7b"
 CONTROL = "56934111-6497-4a4c-8f17-2d452fd4db7b"
-MODELS = {1: "AK50", 2: "EF47"}
+from .models import MODELS
 MODES = ["暂停", "信标", "雷达", "同频", "组队", "灯塔"]
 KINDS = ["无效", "相遇", "贴贴", "队友", "灯塔", "书签", "计时"]
 ERRORS = [
@@ -193,6 +193,7 @@ class Info:
             usb_light_limit=bool(self.cards & 64),
             ring_cold_limited=bool(self.cards & 16),
             ring_rail_fault=bool(self.faults & 4096),
+            haptic_fault=bool(self.faults & 8192),
             lamp_driver_fault=bool(self.faults & 2),
         )
         return obj

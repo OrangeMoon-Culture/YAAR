@@ -1,0 +1,7 @@
+/dts-v1/;
+#include "pass.dtsi"
+#include "side.dtsi"
+/ {
+    model = "YAAR EF47D Rev D";
+    compatible = "yaar,ef47d";
+};

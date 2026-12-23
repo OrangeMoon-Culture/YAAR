@@ -1,4 +1,4 @@
-"""Independent D1 population and polarity checks on a saved board.
+"""Independent D2 population and polarity checks on a saved board.
 Uses library-independent reference dimensions, looking from the component face.
 """
 from dataclasses import replace
@@ -35,10 +35,24 @@ def active(b):
     # DRV2605L DGS0010A. B mounted, pin row order reverses in the F view.
     b.place("U8", 0, "B")
     require(b.mpn["U8"] == "TI DRV2605LDGSR", "U8 variant")
-    b.require_nets("U8", "VREG_H SCL SDA GND HAPTIC NC HPLUS GND HMINUS +3V3")
+    b.require_nets("U8", "VREG_H HAP_SCL HAP_SDA GND HAP_V NC HPLUS GND HMINUS HAP_V")
     b.require_nets("C13", "VREG_H GND")
-    b.require_nets("C14", "+3V3 GND")
-    b.require_nets("C15", "+3V3 GND")
+    b.require_nets("C14", "HAP_V GND")
+    b.require_nets("C15", "HAP_V GND")
+    b.place("U14", 270)
+    require(b.mpn["U14"] == "TI TPS22917DBVR", "active high switch")
+    b.require_nets("U14", "+3V3 GND HAPTIC HAP_CT HAP_V HAP_V")
+    for k in range(3):
+        b.geometry("U14", 1 + k, (1 - k) * 0.95, -1.3, 0.60, 1.10)
+        b.geometry("U14", 6 - k, (1 - k) * 0.95, 1.3, 0.60, 1.10)
+    for r, n in (("R52", "HAP_SCL"), ("R53", "HAP_SDA")):
+        b.require_nets(r, n + " HAP_V")
+        require(b.mpn[r] == "Yageo RC0603FR-072K2L", "switched I2C bias")
+    b.require_nets("C46", "+3V3 GND")
+    b.require_nets("C47", "HAP_CT +3V3")
+    b.require_nets("TP17", "HAP_V")
+    require(b.mpn["C46"] == "Samsung CL21B106KOQNNNE", "switch input decoupling")
+    require(b.mpn["C47"] == "Samsung CL10C181JB8NNNC", "CT 180 pF 5% required")
     b.require_nets("R17", "HAPTIC GND")
     for k in range(5):
         b.geometry("U8", 1 + k, -2.2, 1.0 - 0.5 * k, 1.45, 0.3)
@@ -133,11 +147,21 @@ def mutations(b, reject, stencil):
         (active, "C33.2", {"net": "GND"}),
         (active, "Q5.2", {"net": "GND"}),
         (active, "U8.4", {"net": "HAPTIC"}),
+        (active, "U8.3", {"net": "SDA"}),
+        (active, "U8.5", {"net": "HAPTIC"}),
+        (active, "U8.10", {"net": "+3V3"}),
+        (active, "R52.2", {"net": "+3V3"}),
+        (active, "R53.2", {"net": "+3V3"}),
+        (active, "C47.2", {"net": "GND"}),
+        (active, "U14.5", {"net": "NC"}),
+        (active, "U14.3", {"net": "GND"}),
         (active, "J4.2", {"net": "GND"}),
         (active, "D6.1", {"net": "L5R"}),
         (active, "D5.2", {"x": 1.30}),
     ):
         reject(fn, b.lands, key, replace(b.lands[key], **values))
+    reject(active, b.mpn, "U14", "TI TPS22917LDBVR")
+    reject(active, b.mpn, "C47", b.mpn["C32"])
     reject(active, b.mpn, "R48", b.mpn["R47"])
     reject(active, b.mpn, "R48", "Vishay CRCW08052R20FKEA")
     reject(active, b.mpn, "L2", b.mpn["L1"])

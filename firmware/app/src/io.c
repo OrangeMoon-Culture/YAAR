@@ -60,6 +60,7 @@ void io_render(struct ep_output *o){
   * The brief dark interval also prevents a cold boost start alongside motor inrush. */
  tx_power=!ep_high_load(&pass)||paper_busy()||badge.job==Y_FW_JOB;
  if(tx_power)o->motor=0;
+ if(badge.faults&YF_HAPTIC)o->motor=0;
  if(o->motor||tx_power){
   bool off=lights_off();
   guard_haptic(off&&o->motor!=0);

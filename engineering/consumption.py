@@ -36,14 +36,15 @@ CHIPS = {
     "TPS3700": (6, 13, "5 V reference, assumed near battery voltage"),
     "LIS2DW12": (1, 4, "12.5 Hz LP1 / LP4 sensitivity"),
     "TPS22919": (0.002, 0.8, "EN low"),
-    "DRV2605L": (4, 7, "EN low"),
+    "DRV2605L": (0, 0, "switched HAP_V off, powered leakage charged to U14"),
+    "TPS22917": (0.010, 0.25, "off, VOUT at ground; 25 C typ / up to 105 C"),
     "TPS61252": (0.85, 3.5, "EN low"),
     "MAX17048": (4, 40, "hibernate / active (23 typ, 40 max in active mode)"),
     "RV-3032-C7": (0.16, 0.21, "3 V, no backup, CLKOUT unloaded"),
     "TLV803EA30": (0.25, 1, "3.3 V, reset released"),
     "TLV803EA26": (0.25, 1, "3.3 V, reset released"),
 }
-FAMILIES = {"C2": parts, "D1": slim}
+FAMILIES = {"C2": parts, "D2": slim}
 
 
 def budget(rev):
@@ -52,7 +53,7 @@ def budget(rev):
     for board in group.BOARDS:
         cm = group.component_map(board)
         rows = [[ref, c.value, *CHIPS[c.value]] for ref, c in cm.items() if ref.startswith("U")]
-        assert len(rows) == 13 and cm["R21"].value == "47k 1%"
+        assert len(rows) == (14 if rev == 'D2' else 13) and cm["R21"].value == "47k 1%"
         assert cm["R4"].value == "1M 1%" and cm["R5"].value == "470k 1%"
         assert cm["R14"].value == ("14k7 1%" if rev == "C2" else "37k4 1%")
         rows.sort(key=lambda row: int(row[0][1:]))
@@ -121,7 +122,7 @@ def publish():
     assert (
         current("beacon", "C2") < 0.15 < current("beacon", "C2", True)
     ), "re-evaluate 150 uA sensitivity"
-    assert abs(current("paused", "C2") - current("paused", "D1") - 0.0323) < 1e-8
+    assert abs(current("paused", "C2") - current("paused", "D2") - 0.03629) < 1e-8
     table("standby.csv", "rev,ref,value,typ_scenario_uA,alternative_uA,assumption", base)
     table(
         "radio_power.csv",
