@@ -61,6 +61,11 @@ void fixture_epoch(unsigned epoch){
  y_agenda_poll(&dev);
 }
 void fixture_event(unsigned when){ep_tick(&state,when);ep_press(&state,EP_BOTH);}
+void fixture_tick(uint32_t ms){ep_tick(&state,ms);}
+void fixture_lamp(int hold){dev.lamp_hold=hold!=0;}
+int fixture_photo(void){
+ return state.message_visible&&state.msg.cmd==EP_PHOTO?(int32_t)(state.msg.due-state.now):-1;
+}
 int fixture_mode(void){return state.cfg.mode;}
 int fixture_rotate(void){return y_rotate(&dev);}
 int fixture_closed(void){return dev.closed;}

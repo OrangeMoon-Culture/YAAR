@@ -2,7 +2,8 @@
 
 import argparse
 import csv
-from io import StringIO
+from io import BytesIO, StringIO
+import tarfile
 import os
 from pathlib import Path
 import subprocess
@@ -12,12 +13,14 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = "313619ce8e7263538c13d2062eb41d66e3398dc1"
 REPORT = ROOT / "verification/radio"
+CANDIDATE = "41bd0181345415266723263acc5617588832c19b"
+BUILD = ROOT
 FLAGS = ["-Wall", "-Wextra", "-Werror", "-O3"]
 ENV = {**os.environ, "OMP_NUM_THREADS": os.environ.get("OMP_NUM_THREADS", "6")}
 
 
 def run(*args):
-    return subprocess.check_output(args, cwd=ROOT, env=ENV)
+    return subprocess.check_output(args, cwd=ROOT if args[0] == "git" else BUILD, env=ENV)
 
 
 def require(test, why):
@@ -180,6 +183,24 @@ if __name__ == "__main__":
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     with TemporaryDirectory() as root:
+        if (ROOT / "firmware/release.txt").read_text().strip() != "1.8.0":
+            # Use the historical C implementation when a later protocol changes its timing.
+            BUILD = Path(root) / "v180"
+            archive = run(
+                "git",
+                "archive",
+                "--format=tar",
+                CANDIDATE,
+                "firmware/core",
+                "firmware/simulator/mock_ring.c",
+                "firmware/simulator/mock_ring.h",
+                "engineering/paired.cpp",
+                "engineering/corridor.cpp",
+                "engineering/receipt_trace.c",
+                "engineering/window_search.cpp",
+            )
+            with tarfile.open(fileobj=BytesIO(archive)) as files:
+                files.extractall(BUILD, filter="data")
         outputs = generate(Path(root))
     REPORT.mkdir(parents=True, exist_ok=True)
     for title, data in outputs.items():

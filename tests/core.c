@@ -185,6 +185,64 @@ static void receipt_steps(void){
  }
  printf("PASS %u contact frames, all brightness codes, both boards, dark gaps, isolated top pair and low-cell cutoff\n",n);
 }
+static void photos(void){
+ struct ep *nodes[]={&a,&b,&c,&d,&e};
+ const uint32_t t[]={UINT32_MAX-600,1300,UINT32_MAX-9000,45000,0};
+ uint8_t frames[3][EP_LEN];
+ for(unsigned i=0;i<5;i++){
+  start(nodes[i],i+1,EP_TEAM);ep_tick(nodes[i],t[i]);nodes[i]->cfg.options|=EP_RELAY;
+ }
+ ep_tick(&a,t[0]+1200);CHECK(ep_countdown(&a,t[0]));
+ CHECK(a.msg.due==t[0]+8000&&a.msg.until==a.msg.due);
+ for(unsigned i=0;i<3;i++){
+  struct ep *src=nodes[i],*dst=nodes[i+1];
+  uint32_t dt=1200+i*900,age=i*250;
+  ep_tick(src,t[i]+dt);CHECK(ep_make(src,frames[i]));
+  CHECK(frames[i][9]==((3-i)<<4|EP_PHOTO)&&frames[i][12]==68-10*i);
+  ep_tick(dst,t[i+1]+dt+age);
+  CHECK(ep_receive_at(dst,frames[i],EP_LEN,-67,t[i+1]+dt));
+  CHECK(dst->team_seen==t[i+1]+dt&&dst->msg.ttl==2-i);
+  CHECK(dst->msg.due==t[i+1]+8000&&dst->msg.until==dst->msg.due-100u*(i+1));
+  CHECK(dst->forwarding==(i!=2));
+  CHECK(ep_receive(dst,frames[i],EP_LEN,-58)&&dst->relay_allowance==3);
+ }
+ CHECK(tx(&d,&e,-40)&&!e.message_visible); /* No fourth hop */
+ ep_tick(&d,t[3]+7200);frames[2][9]=(1<<4)|EP_CALL;frames[2][12]=6;frames[2][10]++;
+ CHECK(ep_receive(&d,frames[2],EP_LEN,-55)&&d.msg.cmd==EP_PHOTO);
+ for(unsigned i=0;i<4;i++){
+  struct ep *s=nodes[i];
+  ep_tick(s,s->msg.until);CHECK(!s->forwarding&&s->message_visible);
+  ep_tick(s,t[i]+8000);ep_render(s,&out);CHECK(out.signal==EP_PHOTO);
+  for(unsigned variant=0;variant<2;variant++)for(unsigned level=1;level<=255;level++){
+   s->edge_lights=variant;s->cfg.brightness=level;
+   ep_render(s,&out);unsigned sum=0;
+   for(unsigned k=0;k<EP_PIXELS;k++){
+    uint8_t *v=out.pixel[k];CHECK(v[0]|v[1]|v[2]);sum+=v[0]+v[1]+v[2];
+   }
+   CHECK(sum<=level*12u+15u);
+  }
+  ep_tick(s,t[i]+10999);CHECK(s->message_visible);
+  ep_tick(s,t[i]+11000);CHECK(!s->message_visible);
+ }
+ /* Invalid TTL/slot, stale and future events must not displace a valid one. */
+ start(&a,1,EP_TEAM);start(&b,2,EP_TEAM);ep_tick(&b,1000);
+ CHECK(ep_send(&a,EP_PHOTO)&&ep_make(&a,buf));
+ CHECK(!ep_receive_at(&b,buf,EP_LEN,-45,499)&&!ep_receive_at(&b,buf,EP_LEN,-45,1001));
+ for(unsigned ttl=0;ttl<=4;ttl++){
+  buf[9]=(uint8_t)(EP_PHOTO|(ttl<<4));buf[12]=(uint8_t)(ttl==0||ttl>3?6:78+ttl);
+  CHECK(ep_receive(&b,buf,EP_LEN,-42)&&!b.message_visible);
+ }
+ buf[9]=(3<<4)|EP_PHOTO;buf[12]=6;
+ CHECK(ep_receive_at(&b,buf,EP_LEN,-45,500)&&!b.message_visible);
+ CHECK(ep_receive_at(&b,buf,EP_LEN,-45,501)&&b.message_visible&&b.msg.due==1101);
+ ep_tick(&b,3001);CHECK(ep_send(&b,EP_CALL)&&b.msg.cmd==EP_CALL);
+ start(&c,3,EP_TEAM);ep_tick(&c,820);
+ CHECK(ep_make(&b,buf)&&ep_receive_at(&c,buf,EP_LEN,-40,500));
+ CHECK(c.msg.due==8400&&c.msg.due==c.msg.until);
+ start(&a,1,EP_TEAM);ep_tick(&a,1251);CHECK(!ep_countdown(&a,0)&&ep_countdown(&a,1));
+ CHECK(a.msg.due==8001);
+ puts("PASS scheduled photo, three queue-corrected hops over wrap, hard TTL, local override, 2040 visible hold frames");
+}
 static void group(void){
  struct ep *nodes[]={&a,&b,&c,&d,&e};
  for(int i=0;i<5;i++){start(nodes[i],i+1,EP_TEAM);nodes[i]->cfg.options|=EP_RELAY|EP_GUARD;}
@@ -259,6 +317,6 @@ static void fuzz(void){
  printf("PASS 60000 random frames, timer transitions and light current limit\n");
 }
 int main(void){
- modes();matching();touch();receipt();receipt_steps();group();journal();sync_clock();fuzz();
+ modes();matching();touch();receipt();receipt_steps();photos();group();journal();sync_clock();fuzz();
  printf("TOTAL %u assertions, state %zu bytes\n",checks,sizeof(a));return 0;
 }

@@ -197,6 +197,23 @@ static void partial(void){
  button(EP_BOTH_LONG);quiet();assert(!sightings.used);
  puts("PASS partial scan setup, stop retries, 80-frame queue limit, bounded drain and purge on local pause");
 }
+static void group_delay(void){
+ struct ep_config cfg=pass.cfg;cfg.mode=EP_TEAM;cfg.team=27;cfg.options|=EP_RELAY;
+ assert(ep_configure(&pass,&cfg));poll(1000);
+ uint8_t frame[31]={30,BT_DATA_SVC_DATA128};
+ memcpy(frame+2,discover_uuid,16);
+ uint8_t *p=frame+18;p[0]=16|EP_TEAM;p[1]=77;p[7]=27;p[9]=(3<<4)|EP_PHOTO;p[10]=9;p[12]=77;
+ struct net_buf_simple data_in={frame,31};
+ received(NULL,-45,0,&data_in);poll(501);assert(!pass.message_visible);
+ uint32_t actual=ms;
+ received(NULL,-45,0,&data_in);poll(340);
+ assert(pass.message_visible&&pass.msg.due==actual+7700&&pass.msg.until==actual+7600);
+ assert(pass.team_seen==actual&&pass.forwarding);
+ poll(7260);assert(!pass.forwarding&&pass.message_visible);
+ poll(3100);assert(!pass.message_visible);
+ button(EP_BOTH_LONG);quiet();
+ puts("PASS BLE callback time debits 340 ms of foreground delay, stale and late frames cannot extend a photo");
+}
 static void receipt_periods(void){
  struct ep_config cfg=pass.cfg;cfg.mode=EP_RADAR;
  assert(ep_configure(&pass,&cfg));poll(1000);
@@ -226,6 +243,6 @@ int main(void){
  ep_init(&pass,(uint8_t[]){1,2,3,4,5,6},ms,1,true);
  badge.s=&pass;badge.ready=true;badge.model=YAAR_MODEL;badge.n=&unused_storage;
  assert(!radio_init());
- stop_trials();windows();partial();receipt_periods();
+ stop_trials();windows();partial();receipt_periods();group_delay();
  return 0;
 }

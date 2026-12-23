@@ -232,6 +232,7 @@ bool radio_control_active(void){return controlling;}
 void radio_poll(void){
  if(!ready)return;
  uint32_t now=k_uptime_get_32();
+ ep_tick(&pass,now); /* Account for power / NVM delay before a request or disconnect. */
  if(pass.actions&EP_W_CANCEL){
   pass.actions&=~EP_W_CANCEL;
   controlling=false;
@@ -251,14 +252,15 @@ void radio_poll(void){
  struct sighting sight;
  for(unsigned i=0;i<12&&!k_msgq_get(&sightings,&sight,K_NO_WAIT);i++){
   uint32_t time=k_uptime_get_32();
-  if(time-sight.at>500){atomic_inc(&discarded);continue;}
+  if(time-sight.at>EP_QUEUE_MS){atomic_inc(&discarded);continue;}
   ep_tick(&pass,time);
-  ep_receive(&pass,sight.p,sizeof sight.p,sight.db);
+  ep_receive_at(&pass,sight.p,sizeof sight.p,sight.db,sight.at);
  }
  if(k_msgq_num_used_get(&sightings))k_sem_give(&y_wake);
  unsigned lost=(unsigned)atomic_set(&discarded,0);
  if(lost){badge.drops+=lost;badge.faults|=YF_OVERRUN;}
  if(k_uptime_get_32()-last_ad<45)return;
+ ep_tick(&pass,k_uptime_get_32());
  uint8_t frame[EP_LEN];
  if(ep_make(&pass,frame)&&memcmp(frame,data+16,EP_LEN)){
   memcpy(data+16,frame,EP_LEN);

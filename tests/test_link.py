@@ -32,6 +32,75 @@ class TestLink(unittest.IsolatedAsyncioTestCase):
             await self.s.call(op, body)
         self.assertEqual(ctx.exception.code, code)
 
+    async def test_group_light(self):
+        await self.s.login(NOW)
+        team = b"\x7b\x00"
+        await self.rejects(Op.GROUP_LIGHT, team, 4)
+        await self.s.call(Op.BIND)
+        for body in (b"", b"x", bytes(2), b"xxx", b"\x10\x27"):
+            await self.rejects(Op.GROUP_LIGHT, body, 3)
+        for value in (None, 0, 10000, -1, True, "12", 1.5):
+            with self.assertRaises(ValueError):
+                await self.s.group_light(value)
+        await self.rejects(Op.GROUP_LIGHT, team, 5)
+        await self.s.call(Op.CONFIG, Config(mode=4, team=123).pack())
+        await self.rejects(Op.GROUP_LIGHT, b"\x7c\x00", 5)
+        await self.s.call(Op.PAPER, bytes(5))
+        await self.rejects(Op.GROUP_LIGHT, team, 9)
+        await self.s.call(Op.ABORT)
+        await self.s.call(Op.TEST, bytes([1]))
+        await self.rejects(Op.GROUP_LIGHT, team, 9)
+        await self.s.call(Op.TEST, bytes(1))
+        self.b.hw.fixture_lamp(1)
+        await self.rejects(Op.GROUP_LIGHT, team, 4)
+        self.b.hw.fixture_lamp(0)
+        self.b.hw.fixture_battery(3649)
+        await self.rejects(Op.GROUP_LIGHT, team, 7)
+        self.b.hw.fixture_battery(3800)
+        await self.s.call(Op.TIMER, bytes([1]))
+        self.b.hw.fixture_tick(49000)
+        await self.rejects(Op.GROUP_LIGHT, team, 9)
+        await self.s.call(Op.TIMER, bytes(1))
+        self.b.hw.fixture_tick(0xFFFFFC00)
+        self.assertEqual((await self.s.group_light(123))["duration_ms"], 3000)
+        await self.rejects(Op.GROUP_LIGHT, team, 9)
+        await self.rejects(Op.CALL, bytes([3]), 9)
+        await self.rejects(Op.CONFIG, Config().pack(), 9)
+        self.assertEqual((await self.s.info()).config.team, 123)
+        self.assertEqual(self.b.hw.fixture_photo(), -1)
+        self.b.hw.fixture_tick(226)
+        self.b.close()
+        self.assertEqual(self.b.hw.fixture_photo(), 6750)
+
+    async def test_group_light_veto(self):
+        for event in ("abort", "late", "power", "fault", "cancel", "other"):
+            self.b = Board()
+            self.s = self.b.connect()
+            await self.owner()
+            await self.s.call(Op.CONFIG, Config(mode=4, team=9999).pack())
+            if event == "other":
+                await self.s.call(Op.CALL, bytes([1]))
+                await self.rejects(Op.GROUP_LIGHT, b"\x0f\x27", 9)
+            else:
+                await self.s.group_light(9999)
+                if event == "abort":
+                    await self.s.call(Op.ABORT)
+                elif event == "late":
+                    self.b.hw.fixture_tick(1251)
+                elif event == "power":
+                    self.b.hw.fixture_battery(3649)
+                elif event == "fault":
+                    self.b.hw.fixture_lamp(1)
+                else:
+                    self.b.hw.fixture_tick(1260)
+                    await self.s.call(Op.CONFIG, Config().pack())
+            self.b.close()
+            self.assertEqual(self.b.hw.fixture_photo(), -1, event)
+            self.b.boot()
+            self.b.open()
+            self.b.close()
+            self.assertEqual(self.b.hw.fixture_photo(), -1, event)
+
     async def test_next(self):
         await self.owner()
         await self.s.call(Op.CONFIG, Config(mode=6).pack())

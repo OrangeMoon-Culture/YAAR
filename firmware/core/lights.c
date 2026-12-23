@@ -175,11 +175,12 @@ void ep_render(const struct ep *s,struct ep_output *o){
   uint8_t *v=o->pixel[i];
   bool contact=(s->confirmed&&t-s->touched_at<5200u)||
                (!s->confirmed&&(s->armed||s->targeting)&&!s->reminding&&!s->locating);
-  bool marked=(s->peek_band||contact)&&(v[0]|v[1]|v[2]);
+  bool picture=s->cfg.mode==EP_TEAM&&s->message_visible&&s->msg.cmd==EP_PHOTO&&!s->reminding;
+  bool marked=(s->peek_band||contact||picture)&&(v[0]|v[1]|v[2]);
   unsigned peak=v[0]>=v[1]?0:1;
   if(v[2]>v[peak])peak=2;
   for(int k=0;k<3;k++)v[k]=(uint8_t)(((uint32_t)v[k]*brightness*12u+div/2)/div);
-  /* Preserve one PWM count on an active cue, query or touch if all channels
+  /* Preserve one PWM count on an cue, query, photo or touch if all channels
    * round to zero. Never lift an intentionally blank, busy or motor frame. */
   if(brightness&&(marked||(cue&&(i+1==s->cue_row||EP_PIXELS-i==s->cue_row)))&&
      !(v[0]|v[1]|v[2]))v[peak]=1;

@@ -17,8 +17,12 @@ PASS T6 stock and shutter, custom night scene order, offline PDF, e-paper draft,
 PASS Solo lesson isolation, four explicit vibration requests, missing API, keyboard quiz, 320 px, silent warning, reconnect, retained options and offline practice
 PASS Five-row agenda, simultaneous planning warnings, tab-only names, local A4, paper staging, two real C cues, reboot, read-back and clear
 PASS EF47D paper variants and one-click minimum-MTU rehearsal from a blank agenda
+PASS Offline entry, four-WASM-node dress rehearsal, three distinct frames, uncropped JPEG strip, discard confirmation
+PASS Denied and late permission, stream interruption, hidden page, frozen fallback frame, all tracks closed
+PASS Portrait video, fresh-frame fallback, camera stops before review, quality suggestion, local JPEG only
+PASS Offline phone/BLE camera, one authenticated group light per start, lost or slow ACK drops capture, no photo HTTP traffic
 PASS Non-demo registration, consent controls, profile changes, secondary account login
 PASS Normal station with GATT test double: owner JSON → first binding → bookmark → server sync, no owner in request bodies
 PASS Idle link loss and a lost agenda reply recover tab-only drafts without replaying the write
 PASS Release clears both simulated device and station, then deletes temporary user and aliases
-PASS axe-core WCAG 2 A/AA, 2.1 AA and best practice rule checks, 35 page/dialog states
+PASS axe-core WCAG 2 A/AA, 2.1 AA and best practice rule checks, 42 page/dialog states

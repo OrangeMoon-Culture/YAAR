@@ -3,8 +3,9 @@ PASS all 65536 topic pairs, mutual exchange, private mode
 PASS two-way consent, ambiguity veto, asymmetric links, interruption and dropout
 PASS two-tip echo only after local acceptance and matching peer, 255 flag variants, energy fallback, wrapping expiry
 PASS 777240 contact frames, all brightness codes, both boards, dark gaps, isolated top pair and low-cell cutoff
+PASS scheduled photo, three queue-corrected hops over wrap, hard TTL, local override, 2040 visible hold frames
 PASS limited relay, chain partition, TTL, no phantom encounters, guard and relay budget
 PASS 1536 unique tokens, duplicate rejection, full, write fault, failed erase, ACK and retry
 PASS distributed phase, leader expiry, invalid clock and millisecond wrap
 PASS 60000 random frames, timer transitions and light current limit
-TOTAL 8222158 assertions, state 39392 bytes
+TOTAL 8244662 assertions, state 39392 bytes

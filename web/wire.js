@@ -35,6 +35,7 @@ export const OP = Object.freeze({
   AGENDA: 68,
   AGENDA_INFO: 69,
   NEXT: 70,
+  GROUP_LIGHT: 71,
 })
 const errors = [
   '完成',
@@ -552,6 +553,16 @@ export class Session {
     }
     this.state = status
     return status
+  }
+  async groupLight(team) {
+    if (!Number.isInteger(team) || team < 1 || team > 9999) throw new Error('请核对小队号')
+    const [major, minor] = (this.state?.version || '').split('.').map(Number)
+    if (!(major > 1 || (major === 1 && minor >= 9))) throw new Error('合照联动需要 1.9.0 或更新固件')
+    if (!this.state.bound || this.state.cfg.mode !== 4 || this.state.cfg.team !== team)
+      throw new Error('请先切到组队模式，核对挂件的小队号')
+    const reply = await this.call(OP.GROUP_LIGHT, u16(team))
+    if (!equal(reply, join(u16(8000), u16(1250), u16(3000)))) throw new WireError('合照灯光回执异常')
+    return { countdown: 8000, disconnect: 1250, duration: 3000 }
   }
   async setAgenda(rows, dark = false) {
     const data = agendaBytes(rows, dark)

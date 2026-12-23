@@ -17,6 +17,7 @@ import {
 } from './ui.js'
 import { ownerCode, OP, bytes, unb64, utf8, verifyImage, receiptOf, verifyReceipt } from './wire.js'
 import { chooseBadge } from './device.js'
+import { startPortrait } from './portrait.js'
 import { api, StationError, stage, syncRow, listLocal, removeLocal, portableBatch } from './archive.js'
 import * as V from './views.js'
 import * as C from './controls.js'
@@ -707,6 +708,18 @@ async function act(action, ds) {
       return confirmFn?.()
     case 'guide':
       return modal('按键速查', C.guide())
+    case 'portrait':
+      if (!document.querySelector('dialog.portrait[open]'))
+        startPortrait(
+          () => (d.version?.demo ? null : d.session),
+          (s) => {
+            if (d.session === s) {
+              d.session = null
+              render()
+            }
+          }
+        )
+      return
     case 'tickets':
       modal('回声折票 · 无料交换', Tickets.studio(d.session?.state, d.paper.page), true)
       return Tickets.mount($('.t-studio', dialog), d.session)

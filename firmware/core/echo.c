@@ -260,21 +260,32 @@ static void show_signal(struct ep *s,unsigned cmd,uint16_t id,uint8_t ttl,unsign
  const uint32_t now=s->now;
  if(!origin){
   if(!s->relay_allowance|| (s->message_visible&&alive(now,s->signal_at,2000)))return;
-  if(s->forwarding&&s->msg.cmd==EP_PHOTO&&alive(now,s->msg_at,11000))return;
+  if(s->message_visible&&s->msg.cmd==EP_PHOTO)return;
   s->relay_allowance--;
  }
  s->last_cmd=(uint8_t)cmd;s->message_visible=true;s->signal_at=now;
- s->msg=(struct ep_msg){now+delay,now+delay,id,(uint8_t)cmd,ttl};
+ /* Never propagate the display correction on air. A relay still consumes
+  * a slot every hop. Only the local photo cue adds back the slots spent. */
+ unsigned correction=cmd==EP_PHOTO?(3u-ttl)*100u:0;
+ s->msg=(struct ep_msg){now+delay+correction,now+delay,id,(uint8_t)cmd,ttl};
  s->forwarding=origin||((s->cfg.options&EP_RELAY)&&s->conserve<2&&!s->low&&ttl>0);
  s->msg_at=now;
  buzz(s,cmd==EP_READY?1:2);
 }
-bool ep_send(struct ep *s,unsigned cmd){
+static bool send_for(struct ep *s,unsigned cmd,unsigned delay){
  if(!can_rx(s)||s->cfg.mode!=EP_TEAM||cmd<EP_CALL||cmd>EP_WAIT)return false;
  if(s->message_visible&&alive(s->now,s->signal_at,2000))return false;
  uint16_t id=(uint16_t)(++s->counter+rank_of(s->id)+(uint16_t)s->now);
  (void)repeated(s,cmd,id);
- show_signal(s,cmd,id,3,8000,true);return true;
+ show_signal(s,cmd,id,3,delay,true);return true;
+}
+bool ep_send(struct ep *s,unsigned cmd){
+ return send_for(s,cmd,EP_COUNTDOWN_MS);
+}
+bool ep_countdown(struct ep *s,uint32_t request_ms){
+ unsigned elapsed=s->now-request_ms;
+ if(elapsed>EP_DISCONNECT_MS||!ep_high_load(s))return false;
+ return send_for(s,EP_PHOTO,EP_COUNTDOWN_MS-elapsed);
 }
 bool ep_make(const struct ep *s,uint8_t p[EP_LEN]){
  if(ep_profile_id(s)==EP_OFF||eq(s->id,zero))return false;
@@ -293,7 +304,7 @@ bool ep_make(const struct ep *s,uint8_t p[EP_LEN]){
   ep_put16(p+7,s->cfg.team);
   if(s->forwarding&&!due(s->now,s->msg.until)&&s->msg.ttl){
    p[9]=(uint8_t)((s->msg.ttl<<4)|s->msg.cmd);ep_put16(p+10,s->msg.id);
-   p[12]=(uint8_t)((s->msg.due-s->now)/100);
+   p[12]=(uint8_t)((s->msg.until-s->now)/100);
    if(!p[12])p[9]=0;
   }
   break;
@@ -315,21 +326,21 @@ static void align(struct ep *s,const uint8_t *p){
  if(step< -120)step=-120;
  s->phase=(uint16_t)(((int)s->phase+step+2000)%2000);
 }
-static void team_rx(struct ep *s,const uint8_t *p,int db){
+static void team_rx(struct ep *s,const uint8_t *p,int db,uint32_t age){
  if(ep_get16(p+7)!=s->cfg.team)return;
  if(!s->team_rx||!alive(s->now,s->team_seen,3500))s->filtered=(int8_t)db;
  else s->filtered=(int8_t)((s->filtered*3+db)/4);
  s->trend=s->filtered>=-49?4:s->filtered>=-63?3:s->filtered>=-76?2:1;
- s->team_seen=s->now;s->team_rx=true;s->guard_armed=true;s->guard_state=1;
+ s->team_seen=s->now-age;s->team_rx=true;s->guard_armed=true;s->guard_state=1;
  if(record(s,p+1,db,EP_SQUAD,0,0))buzz(s,1);
  unsigned cmd=p[9]&15,ttl=p[9]>>4;
  unsigned id=ep_get16(p+10);
- if(cmd>=EP_CALL&&cmd<=EP_WAIT&&ttl>=1&&ttl<=3&&p[12]>0&&p[12]<=80
-   &&!repeated(s,cmd,id)) {
-  unsigned left=p[12]*100u;
-  /* A retransmission spends at least one 100ms slot of its life. */
-  if(left>100)show_signal(s,cmd,(uint16_t)id,(uint8_t)(ttl-1),left-100,false);
- }
+ unsigned lifetime=p[12]*100u;
+ /* A received command cannot outlive its maximum original eight seconds.
+  * Debit foreground queue delay before spending a 100 ms relay slot. */
+ if(cmd>=EP_CALL&&cmd<=EP_WAIT&&ttl>=1&&ttl<=3&&p[12]<=77u+ttl&&
+    lifetime>age+100u&&!repeated(s,cmd,id))
+  show_signal(s,cmd,(uint16_t)id,(uint8_t)(ttl-1),lifetime-age-100u,false);
 }
 static void contest(struct ep *s,const uint8_t *p,int db){
  const uint8_t *id=p+1;
@@ -379,12 +390,17 @@ static void contest(struct ep *s,const uint8_t *p,int db){
  }
 }
 bool ep_receive(struct ep *s,const uint8_t *p,size_t n,int db){
+ return ep_receive_at(s,p,n,db,s->now);
+}
+bool ep_receive_at(struct ep *s,const uint8_t *p,size_t n,int db,uint32_t captured_ms){
+ uint32_t age=s->now-captured_ms;
+ if(age>EP_QUEUE_MS)return false;
  if(s->cfg.mode==EP_SOLO||s->cfg.mode==EP_PAUSED||!can_rx(s)||!p||n!=EP_LEN||p[0]>>4!=EP_VERSION||db< -100||db>10)return false;
  unsigned m=p[0]&15;
  if(m==0||m>EP_ANCHOR||eq(p+1,zero)||eq(p+1,s->id))return false;
  if(m==EP_TEAM||s->cfg.mode==EP_TEAM){
   if(m!=EP_TEAM||s->cfg.mode!=EP_TEAM||ep_get16(p+7)!=s->cfg.team)return false;
-  team_rx(s,p,db);return true;
+  team_rx(s,p,db,age);return true;
  }
  if(s->cfg.mode==EP_SYNC&&m==EP_SYNC){align(s,p);return true;}
  if(s->cfg.mode!=EP_RADAR||s->count==EP_CAP||s->io_fault)return false;
@@ -446,6 +462,6 @@ void ep_tick(struct ep *s,uint32_t now){
   s->guard_armed=false;s->guard_state=2;buzz(s,3);
  }
  if(s->forwarding&&due(now,s->msg.until))s->forwarding=false;
- if(s->message_visible&&due(now,s->msg.due+3000))s->message_visible=false;
+ if(s->message_visible&&due(now,s->msg.due+EP_PICTURE_MS))s->message_visible=false;
  if(!alive(now,s->relay_start,60000)){s->relay_allowance=4;s->relay_start=now;}
 }

@@ -1200,3 +1200,127 @@ test('temporary agenda edits survive only one unit, repeated saves preserve prog
   assert.ok(raw.every((n) => n === 255))
   session.close()
 })
+
+import { practice, estimate, available, burst } from '../web/portrait.js'
+import { analyze, pick, sizeFor } from '../web/contactsheet.js'
+
+test('only a verified team session may request the 8 s light window', async () => {
+  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D']) {
+    const b = await bench(model)
+    const s = await b.connect(true)
+    assert.match(available(s), /组队/)
+    await assert.rejects(s.groupLight(12), /组队/)
+    await s.configure({ ...s.state.cfg, mode: 4, team: 12 })
+    assert.equal(available(s), '')
+    const seq = s.seq
+    for (const x of [null, 0, 13, 10000, '12', true, 12.1]) await assert.rejects(s.groupLight(x))
+    const v = s.state.version
+    s.state.version = '1.8.0'
+    assert.match(available(s), /1.9.0/)
+    await assert.rejects(s.groupLight(12), /1.9.0/)
+    s.state.version = v
+    assert.equal(s.seq, seq)
+    assert.deepEqual(await s.groupLight(12), { countdown: 8000, disconnect: 1250, duration: 3000 })
+    assert.equal(b.state().signal, 0)
+    await assert.rejects(s.call(OP.CALL, bytes(3)), DeviceError)
+    b.advance(500)
+    s.close()
+    assert.equal(b.state().signal, 3)
+    b.advance(10499)
+    assert.equal(b.state().signal, 3)
+    b.advance(1)
+    assert.equal(b.state().signal, 0)
+    assert.match(available(s), /连接/)
+    const t = await b.connect()
+    await t.groupLight(12)
+    b.advance(1251)
+    t.close()
+    assert.equal(b.state().signal, 0)
+    const u = await b.connect()
+    await u.groupLight(12)
+    await u.call(OP.ABORT)
+    u.close()
+    assert.equal(b.state().signal, 0)
+  }
+})
+test('group-light reply never silently changes timing', async () => {
+  const b = await bench()
+  b.configure(0, { mode: 4, team: 15 })
+  const s = await b.connect()
+  try {
+    for (let i = 0; i <= 6; i++) {
+      s.call = async () => {
+        const reply = bytes(64, 31, 226, 4, 184, 11)
+        if (i === 6) return reply.slice(1)
+        reply[i] ^= 1
+        return reply
+      }
+      await assert.rejects(s.groupLight(15), WireError)
+    }
+  } finally {
+    s.close()
+  }
+  assert.equal(b.state().signal, 0)
+})
+test('rehearsal lights are four simulated LP5030 registers, no persistent bench data', async () => {
+  const b = await bench()
+  const before = b.nv.slice()
+  const render = await practice(binary)
+  assert.deepEqual(
+    render(0).map((s) => s.signal),
+    [3, 0, 0, 0]
+  )
+  assert.deepEqual(
+    render(300).map((s) => s.signal),
+    [3, 3, 3, 0]
+  )
+  const waiting = render(3200)
+  assert.ok(waiting.every((s) => s.signal === 3 && s.pixels[0] && s.pixels.filter(Boolean).length < 30))
+  for (const ms of burst) {
+    const lit = render(ms)
+    assert.ok(lit.every((s) => s.signal === 3 && s.pixels.every(Boolean) && s.railActive && !s.motor))
+    assert.deepEqual(
+      lit.map((s) => s.pixels[0]),
+      [56, 56, 113, 113]
+    )
+    assert.deepEqual(
+      lit.map((s) => s.count),
+      [1, 2, 2, 1]
+    )
+  }
+  assert.ok(render(11200).every((s) => !s.signal && !s.pixels.some(Boolean)))
+  assert.deepEqual(b.nv, before)
+})
+test('phone budget, conservative disconnect, three in-window exposures', () => {
+  assert.deepEqual(burst, [8920, 9460, 10000])
+  for (const rtt of [0, 0.1, 100, 800]) {
+    const t = estimate(324.5, 324.5 + rtt)
+    assert.ok(Math.abs(t - 324.5 - rtt / 2) < 1e-6)
+    for (const target of burst) {
+      for (const delta of [-150, 150])
+        for (const direction of [-1, 1]) {
+          const x = target + (direction * rtt) / 2 + delta
+          assert.ok(x > 8000 && x < 11000)
+        }
+    }
+  }
+  for (const n of [-1, NaN, 800.01, Infinity]) assert.throws(() => estimate(0, n))
+})
+test('whole-frame ranking penalizes clipping, flat areas and resizes without cropping', () => {
+  const image = (f) =>
+    Uint8ClampedArray.from({ length: 64 * 48 * 4 }, (_, i) => (i % 4 === 3 ? 255 : f(Math.floor(i / 4))))
+  const rank = (f) => analyze(image(f), 64, 48)
+  const base = rank(() => 120),
+    shadow = rank(() => 5),
+    white = rank(() => 255),
+    line = rank((i) => (i % 4 < 2 ? 148 : 70))
+  assert.equal(pick([shadow, base, line]), 2)
+  assert.equal(pick([white, base, shadow]), 1)
+  assert.equal(pick([line, line, base]), 0)
+  assert.equal(shadow.fraction, 1)
+  assert.throws(() => analyze(bytes(0), 5, 4))
+  assert.deepEqual(sizeFor(4096, 3072), [1920, 1440])
+  assert.deepEqual(sizeFor(540, 960), [540, 960])
+  assert.deepEqual(sizeFor(2160, 3840), [1080, 1920])
+  for (const n of [0, -3, NaN, 1.2]) assert.throws(() => sizeFor(100, n))
+})

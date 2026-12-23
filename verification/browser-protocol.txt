@@ -1,5 +1,5 @@
-Node v24.11.1 / WASM a278c4504f6fe5c7367e917531b8368c1cc61e3f7117b4315a77c4fe4f619ae2
-Firmware 1.8.0
+Node v24.11.1 / WASM df6adcc02d262e76a2c053dd8862098db3c2335a9f72fb94b60ba9ab76ffae4b
+Firmware 1.9.0
 ok 1 - charged BAT reading must cover unplugging bias before every high-load start
 ok 2 - wire primitives and ownership QR match the factory encoding
 ok 3 - AK50 · handshake, applied on close, durable configuration, 20-byte transport
@@ -49,7 +49,12 @@ ok 46 - four virtual badges, agenda at MTU 23, same-frame collision, no encounte
 ok 47 - motor-only agenda stays dark in sync, refuses disabled haptics, expires offline and leaves only time data
 ok 48 - local agenda rejects DST gaps, repeated wall times and misleading labels
 ok 49 - temporary agenda edits survive only one unit, repeated saves preserve progress and switching wipes staged paper
-# tests 49
-# pass 49
+ok 50 - only a verified team session may request the 8 s light window
+ok 51 - group-light reply never silently changes timing
+ok 52 - rehearsal lights are four simulated LP5030 registers, no persistent bench data
+ok 53 - phone budget, conservative disconnect, three in-window exposures
+ok 54 - whole-frame ranking penalizes clipping, flat areas and resizes without cropping
+# tests 54
+# pass 54
 # fail 0
 # skipped 0

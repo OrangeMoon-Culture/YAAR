@@ -64,6 +64,7 @@ class Op(IntEnum):
     AGENDA = 68
     AGENDA_INFO = 69
     NEXT = 70
+    GROUP_LIGHT = 71
 
 
 class ProtocolError(Exception):
@@ -484,6 +485,15 @@ class Session:
 
     async def screen_info(self):
         return screen_report(await self.call(Op.SCREEN_INFO))
+
+    async def group_light(self, team: int):
+        """Schedule the 8 s light cue only. End this session immediately on success."""
+        if type(team) is not int or not 1 <= team <= 9999:
+            raise ValueError("请填写 1 至 9999 的小队号")
+        reply = await self.call(Op.GROUP_LIGHT, struct.pack("<H", team))
+        if reply != struct.pack("<HHH", 8000, 1250, 3000):
+            raise ProtocolError("合照灯光应答异常，请断开连接，灯光可能已启动")
+        return dict(countdown_ms=8000, disconnect_ms=1250, duration_ms=3000)
 
     async def next_alert(self):
         return next_report(await self.call(Op.NEXT))

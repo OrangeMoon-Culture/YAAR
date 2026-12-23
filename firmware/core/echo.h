@@ -14,6 +14,10 @@
 #define EP_PEEK_MS 3400u
 #define EP_SPLIT 4u
 #define EP_RECEIPT_MS 5700u
+#define EP_COUNTDOWN_MS 8000u
+#define EP_PICTURE_MS 3000u
+#define EP_DISCONNECT_MS 1250u
+#define EP_QUEUE_MS 500u
 enum ep_mode { EP_PAUSED, EP_BEACON, EP_RADAR, EP_SYNC, EP_TEAM, EP_ANCHOR, EP_SOLO };
 enum ep_effect { EP_HEART, EP_BREATHE, EP_SOLID };
 enum ep_option {
@@ -101,7 +105,9 @@ unsigned ep_profile_id(const struct ep *);
 unsigned ep_advert_ms(const struct ep *,unsigned role);
 bool ep_make(const struct ep *,uint8_t frame[EP_LEN]);
 bool ep_receive(struct ep *,const uint8_t *,size_t,int db);
+bool ep_receive_at(struct ep *,const uint8_t *,size_t,int db,uint32_t captured_ms);
 bool ep_send(struct ep *,unsigned cmd);
+bool ep_countdown(struct ep *,uint32_t request_ms);
 bool ep_restore(struct ep *,unsigned at,const struct ep_record *);
 uint32_t ep_crc(uint32_t,const void *,size_t);
 uint32_t ep_digest(const struct ep *);

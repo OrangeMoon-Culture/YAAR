@@ -109,6 +109,7 @@ export function login(d, register = false) {
               : `<p>可以在本机调整挂件、制作纸卡、加密暂存记录。恢复连接后再同步到档案。</p>
           ${button('standalone', '打开离线工具', 'chip', 'orange wide')}${button('retry', '重新连接站点', 'sync', 'wide')}`
         }
+        ${button('portrait', '全员入镜 · 离线合照', 'camera', 'wide portrait-entry')}
         <footer>${icon('lock', 15)} 归属码仅在浏览器中使用</footer>
       </div>
     </section>
@@ -389,6 +390,7 @@ export function desk(d) {
          .map(([i, a, n]) => `<button data-action="${a}">${icon(i, 22)}${n}</button>`)
          .join('')}
        </div>
+       ${button('portrait', '全员入镜 · 倒数连拍', 'camera', 'wide portrait-entry')}
        ${button('solo', '独行 · 试试下一声', 'offline', 'wide solo-entry')}
        ${button('tickets', '无料交换 · 做一份折票', 'swap', 'wide ticket-entry')}
      </section>

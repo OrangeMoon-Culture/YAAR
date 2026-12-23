@@ -188,6 +188,8 @@ def board(model, path):
             "ep_peek",
             "y_next_info",
             "ep_solo_lock",
+            "ep_countdown",
+            "ep_receive_at",
             "y_owner_read",
         ):
             check(syms.get_symbol_by_name(symbol), "missing from ELF: " + symbol)
@@ -208,7 +210,7 @@ def board(model, path):
     check("MIN_SECTOR_COUNT=99" in ninja, "boot simulator/real sector count")
     return [
         f"PASS {model} Rev {rev}: {len(GPIO|extra)} GPIO maps+polarities, 4 active/sleep bus pins{' and two switched high-speed pins' if extra else ''}, 3 ADC channels, RESET + SWD, boot and app GPIO-as-nRESET",
-        f"PASS {model}: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. PG interrupt, gauge, calendar, power policy, agenda, one-shot progress, solo lock, next alert, screen receipts and isolation",
+        f"PASS {model}: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. PG interrupt, gauge, calendar, power policy, agenda, one-shot progress, solo lock, next alert, group photo, RX timestamp, screen receipts and isolation",
         f"{model}: boot {sizes['boot']}/65536 B, unsigned app {sizes['app']}/401408 B including header space, allocated RAM sections {memory}/262144 B",
     ]
 

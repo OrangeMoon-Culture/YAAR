@@ -93,7 +93,7 @@ int y_rotate(struct y_device *d){
  return 1;
 }
 void y_open(struct y_device *d,const uint8_t nonce[16],uint8_t hello[20]){
- d->seq=0;d->authenticated=false;d->attempts=0;d->send_after=0;d->closed=false;d->released=false;
+ d->seq=0;d->authenticated=false;d->attempts=0;d->send_after=0;d->group_light_pending=false;d->closed=false;d->released=false;
  if(!d->ready||!nonce||uniform(nonce,16,0)||uniform(nonce,16,255)){
   d->closed=true;memset(hello,0,20);return;
  }
@@ -106,9 +106,13 @@ static void abort_job(struct y_device *d){
  d->job=Y_IDLE;d->pos=0;d->size=0;wipe(d->paper,sizeof d->paper);
 }
 void y_close(struct y_device *d){
+ bool photo=d->group_light_pending&&d->authenticated&&!d->closed&&d->s->connected&&
+            !d->reboot&&!d->released&&!d->lamp_hold&&d->screen!=Y_DRAWING&&d->screen!=Y_WAITING;
+ d->group_light_pending=false;
  d->closed=true;d->authenticated=false;d->test=0;d->probe=false;wipe(d->nonce,16);abort_job(d);
  ep_link(d->s,false);
- if(d->send_after&&d->s->bound)ep_send(d->s,d->send_after);
+ if(photo&&y_may_start(d->s,Y_LOAD_RING))ep_countdown(d->s,d->group_light_at);
+ else if(d->send_after&&d->s->bound)ep_send(d->s,d->send_after);
  d->send_after=0;
 }
 /* Standard HMAC-SHA256 supplied by the platform. Different request and reply domains.
@@ -189,6 +193,10 @@ static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,u
  if((op==Y_INFO||op==Y_HEALTH||op==Y_LOCATE||op==Y_ABORT)&&n)return Y_ARGUMENT;
  if(op==Y_INFO){status(d,b);*len=YAAR_INFO;return Y_OK;}
  if(d->reboot||d->released)return Y_BUSY;
+ if(d->group_light_pending){
+  if(op==Y_ABORT||s->now-d->group_light_at>EP_DISCONNECT_MS)d->group_light_pending=false;
+  else return Y_BUSY;
+ }
  if(op==Y_HEALTH){
   y_energy_poll(&d->energy,s,d->salt);
   y_energy_health(&d->energy,s,b);*len=Y_HEALTH_LEN;return Y_OK;
@@ -222,6 +230,18 @@ static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,u
   return transfer(d,(uint8_t)op,p,n,b,len);
  if(d->job!=Y_IDLE)return Y_BUSY;
  switch(op){
+ case Y_GROUP_LIGHT:
+  /* Foreground app explicitly requests group LIGHTS. It must handle any
+   * camera locally and close GATT promptly. No physical shutter command. */
+  if(n!=2||!ep_get16(p)||ep_get16(p)>9999)return Y_ARGUMENT;
+  if(s->pending.mode!=EP_TEAM||s->pending.team!=ep_get16(p))return Y_CONFLICT;
+  if(d->send_after||d->test||s->locating||d->screen==Y_DRAWING||d->screen==Y_WAITING)return Y_BUSY;
+  if(s->reminding||(s->timer_on&&s->timer_ms-(s->now-s->timer_at)<=EP_COUNTDOWN_MS+EP_PICTURE_MS))return Y_BUSY;
+  if(d->lamp_hold)return Y_STATE;
+  if(!y_may_start(s,Y_LOAD_RING))return Y_POWER;
+  d->group_light_at=s->now;d->group_light_pending=true;
+  ep_put16(b,EP_COUNTDOWN_MS);ep_put16(b+2,EP_DISCONNECT_MS);ep_put16(b+4,EP_PICTURE_MS);
+  *len=6;return Y_OK;
  case Y_NEXT:
   if(n)return Y_ARGUMENT;
   y_next_info(d,b);*len=Y_NEXT_BYTES;return Y_OK;

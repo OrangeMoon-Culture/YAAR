@@ -47,6 +47,8 @@ def parser():
         ("abort", "终止传输"),
     ]:
         sub.add_parser(cmd, help=desc)
+    light = sub.add_parser("group-light", help="发送小队合照灯光请求后断开蓝牙，不操作相机")
+    light.add_argument("--team", type=int, required=True, metavar="1…9999")
     agenda = sub.add_parser("agenda", help="离线行程，不加参数可查阅挂件中的时间与提醒进度")
     select = agenda.add_mutually_exclusive_group()
     select.add_argument("--at", action="append", type=appointment, metavar="2026-12-23T12:20+08:00,10",
@@ -134,6 +136,13 @@ async def execute(args):
             raise ValueError("归属码文件与板型不匹配")
         state = await s.login()
         cmd = args.cmd
+        if cmd == "group-light":
+            if tuple(map(int, state.version.split("."))) < (1, 9, 0):
+                raise ValueError("合照灯光联动需要 1.9.0 或更新固件")
+            if not state.bound or state.config.mode != 4 or state.config.team != args.team:
+                raise ValueError("请先绑定并核实挂件已经设置为指定小队")
+            await s.group_light(args.team)
+            return
         if cmd == "next":
             if tuple(map(int, state.version.split("."))) < (1, 7, 0):
                 raise ValueError("下一声需要 1.7.0 或更新固件")

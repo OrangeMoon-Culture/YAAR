@@ -920,6 +920,51 @@ def offline(v, db_path):
     )
 
 
+def bluetooth(v, release=True):
+    # Substitute only navigator.bluetooth. Real JS GATT adapter, wire authentication, C NOR
+    # and cookie-authenticated HTTP/SQLite operate unchanged. The test owner never leaves the page.
+    v.page.evaluate(
+        """async release => {
+      const {Bench}=await import('/device.js')
+      const {OP,utf8,SERVICE,CONTROL}=await import('/wire.js')
+      const b=await Bench.create('EF47')
+      if(release){
+      const s=await b.connect()
+      await s.call(OP.RELEASE,utf8('DROP'))
+      s.close()
+      b.boot()
+      }else b.configure(0,{mode:4,team:7459})
+      window.testingBadge=b
+      Object.defineProperty(navigator,'bluetooth',{value:{async requestDevice(filter){
+        if(filter.filters[0].services[0]!==SERVICE)throw Error('filter')
+        const device=new EventTarget()
+        const w=b.transport()
+        window.loseLink=()=>{w.close();device.dispatchEvent(new Event('gattserverdisconnected'))}
+        let reply=await w.read(),pending=true
+        const c={async writeValueWithResponse(message){
+          reply=await w.exchange(message);pending=true
+          if(message[0]===OP.GROUP_LIGHT){
+            window.lightWrites=(window.lightWrites||0)+1
+            if(window.loseLight)throw Error('模拟未收到灯光应答')
+            if(window.delayLight)await new Promise(resolve=>setTimeout(resolve,1000))
+          }
+          if(message[0]===OP.AGENDA){
+            window.agendaWrites=(window.agendaWrites||0)+1
+            if(window.dropAgenda){window.dropAgenda=false;throw Error('模拟回复丢失')}
+          }
+        },
+          async readValue(){if(pending){pending=false;return new DataView(new Uint8Array([0]).buffer)}
+            return new DataView(reply.buffer,reply.byteOffset,reply.byteLength)}}
+        device.gatt={async connect(){return this},async getPrimaryService(u){
+          if(u!==SERVICE)throw Error('service')
+          return {async getCharacteristic(u){if(u!==CONTROL)throw Error('uuid');return c}}
+        },disconnect(){w.close()}}
+        return device
+      }}})
+    }""", release
+    )
+
+
 def normal(v, path):
     v.snapshot("normal-entry")
     v.act("show-register")
@@ -952,41 +997,7 @@ def normal(v, path):
     assert v.l("input[name=operator]").input_value() == "青岚"
     v.tab("desk")
     passed("Non-demo registration, consent controls, profile changes, secondary account login")
-    # Substitute only navigator.bluetooth. Real JS GATT adapter, wire authentication, C NOR
-    # and cookie-authenticated HTTP/SQLite operate unchanged. The test owner never leaves the page.
-    v.page.evaluate(
-        """async () => {
-      const {Bench}=await import('/device.js')
-      const {OP,utf8,SERVICE,CONTROL}=await import('/wire.js')
-      const b=await Bench.create('EF47')
-      const s=await b.connect()
-      await s.call(OP.RELEASE,utf8('DROP'))
-      s.close()
-      b.boot()
-      window.testingBadge=b
-      Object.defineProperty(navigator,'bluetooth',{value:{async requestDevice(filter){
-        if(filter.filters[0].services[0]!==SERVICE)throw Error('filter')
-        const device=new EventTarget()
-        const w=b.transport()
-        window.loseLink=()=>{w.close();device.dispatchEvent(new Event('gattserverdisconnected'))}
-        let reply=await w.read(),pending=true
-        const c={async writeValueWithResponse(message){
-          reply=await w.exchange(message);pending=true
-          if(message[0]===OP.AGENDA){
-            window.agendaWrites=(window.agendaWrites||0)+1
-            if(window.dropAgenda){window.dropAgenda=false;throw Error('模拟回复丢失')}
-          }
-        },
-          async readValue(){if(pending){pending=false;return new DataView(new Uint8Array([0]).buffer)}
-            return new DataView(reply.buffer,reply.byteOffset,reply.byteLength)}}
-        device.gatt={async connect(){return this},async getPrimaryService(u){
-          if(u!==SERVICE)throw Error('service')
-          return {async getCharacteristic(u){if(u!==CONTROL)throw Error('uuid');return c}}
-        },disconnect(){w.close()}}
-        return device
-      }}})
-    }"""
-    )
+    bluetooth(v)
     owner = "0102030405060708090a0b0c0d0e0f10"
     v.act("connect")
     data = {"schema": 1, "model": "EF47", "owner": owner, "serial": "test-serial"}
@@ -1114,6 +1125,12 @@ def main():
                 agenda(v)
                 audits.extend(v.audits)
                 v.finish()
+            from tests.portrait_browser import portrait
+            with serve(False) as (url, db):
+                v = Visit(browser, url, axe=args.axe)
+                portrait(v, bluetooth, passed)
+                audits.extend(v.audits)
+                v.finish()
             with serve(False) as (url, db):
                 v = Visit(browser, url, width=392, height=852, axe=args.axe)
                 normal(v, db)
@@ -1123,7 +1140,7 @@ def main():
             if "v" in locals() and not v.page.is_closed():
                 v.screen("failure")
                 print(
-                    "Browser error", v.errors, v.texts("#toast"), v.l("dialog").text_content()[:220]
+                    "Browser error", v.errors, v.texts("#toast"), v.l("dialog").last.text_content()[:220]
                 )
             raise
         finally:
