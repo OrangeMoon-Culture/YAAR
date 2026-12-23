@@ -1,0 +1,13 @@
+AK50-CAL1 / 910f424b121da2a43640ff07fe36189efb7c6cb59bf4ec57b63baf60f8452fc3
+PASS  KiCad 10.0.9 ERC/DRC/parity 0, 32 XML/board pin matches
+PASS  service: 13 opens, 78 empty bridges covered. B alone blind to 12 within-bank bridges
+PASS  full: 16 opens, 120 empty bridges covered. B alone blind to 18 within-bank bridges
+PASS  Two-sided X2: 1 common and 5 grouped copper islands, 36 IPC records
+PASS  4 NPTH, empty PTH, no vias or paste, solder mask clearance 0.0205 mm, disjoint gap >= 0.3000 mm
+
+EF47-CAL1 / 36677409ae3867c29c49521626da3512e1d15abb5d6c293e14065308f671ef88
+PASS  KiCad 10.0.9 ERC/DRC/parity 0, 32 XML/board pin matches
+PASS  service: 13 opens, 78 empty bridges covered. B alone blind to 12 within-bank bridges
+PASS  full: 16 opens, 120 empty bridges covered. B alone blind to 18 within-bank bridges
+PASS  Two-sided X2: 1 common and 5 grouped copper islands, 36 IPC records
+PASS  4 NPTH, empty PTH, no vias or paste, solder mask clearance 0.0205 mm, disjoint gap >= 0.3000 mm

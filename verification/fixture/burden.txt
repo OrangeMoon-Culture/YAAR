@@ -1,0 +1,6 @@
+Resistive only, 20 Gohm fixture surface to ground. 1 Gohm or greater on P6/11/12 for DC only.
+Probe-induced temperature window shifts: 24768 cases, selected worst 0.000746 C
+ADC node 1M: battery equivalent loss 578.936 mV at 4.2 V, raw port 0.57888 V
+ADC node 10M: battery equivalent loss 118.693 mV at 4.2 V, raw port 1.18628 V
+ADC node 1G: battery equivalent loss 1.408 mV at 4.2 V, raw port 1.34107 V
+Excludes bias current, surface contamination, calibration and thermal effects. No cell qualification.

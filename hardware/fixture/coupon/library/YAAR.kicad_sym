@@ -1,0 +1,38 @@
+(kicad_symbol_lib (version 20241209) (generator "kicad_symbol_editor")
+(symbol "TP_ENIG_110" (pin_numbers (hide yes)) (pin_names (offset 0.76) (hide yes))
+(exclude_from_sim no)(in_bom yes)(on_board yes)
+(property "Reference" "A" (at 0 2.54 0) (effects (font (size 1.15 1.15))))
+(property "Value" "TP_ENIG_110" (at 0 4.699 0) (effects (font (size 1 1))))
+(property "Footprint" "YAAR:TP_ENIG_110" (at 0 0 0) (effects (font (size 1 1)) (hide yes)))
+(property "Datasheet" "" (at 0 0 0) (effects (font (size 1 1)) (hide yes)))
+(symbol "TP_ENIG_110_0_1"
+(circle (center 0 0) (radius 0.762) (stroke (width 0.254) (type default)) (fill (type none)))
+)
+(symbol "TP_ENIG_110_1_1"
+(pin passive line (at -3.81 0 0) (length 3.81) (name "TIP" (effects (font (size 0.89 0.89)))) (number "1" (effects (font (size 0.8 0.8)))))
+))
+(symbol "TP_ENIG_125" (pin_numbers (hide yes)) (pin_names (offset 0.76) (hide yes))
+(exclude_from_sim no)(in_bom yes)(on_board yes)
+(property "Reference" "A" (at 0 2.54 0) (effects (font (size 1.15 1.15))))
+(property "Value" "TP_ENIG_125" (at 0 4.699 0) (effects (font (size 1 1))))
+(property "Footprint" "YAAR:TP_ENIG_125" (at 0 0 0) (effects (font (size 1 1)) (hide yes)))
+(property "Datasheet" "" (at 0 0 0) (effects (font (size 1 1)) (hide yes)))
+(symbol "TP_ENIG_125_0_1"
+(circle (center 0 0) (radius 0.762) (stroke (width 0.254) (type default)) (fill (type none)))
+)
+(symbol "TP_ENIG_125_1_1"
+(pin passive line (at -3.81 0 0) (length 3.81) (name "TIP" (effects (font (size 0.89 0.89)))) (number "1" (effects (font (size 0.8 0.8)))))
+))
+(symbol "TP_ENIG_42" (pin_numbers (hide yes)) (pin_names (offset 0.76) (hide yes))
+(exclude_from_sim no)(in_bom yes)(on_board yes)
+(property "Reference" "B" (at 0 2.54 0) (effects (font (size 1.15 1.15))))
+(property "Value" "TP_ENIG_42" (at 0 4.699 0) (effects (font (size 1 1))))
+(property "Footprint" "YAAR:TP_ENIG_42" (at 0 0 0) (effects (font (size 1 1)) (hide yes)))
+(property "Datasheet" "" (at 0 0 0) (effects (font (size 1 1)) (hide yes)))
+(symbol "TP_ENIG_42_0_1"
+(circle (center 0 0) (radius 0.762) (stroke (width 0.254) (type default)) (fill (type none)))
+)
+(symbol "TP_ENIG_42_1_1"
+(pin passive line (at -3.81 0 0) (length 3.81) (name "TIP" (effects (font (size 0.89 0.89)))) (number "1" (effects (font (size 0.8 0.8)))))
+))
+)

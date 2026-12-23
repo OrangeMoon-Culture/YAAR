@@ -1,0 +1,17 @@
+AK50D-PF1 / D2 / d5b1fe4b010a005aa804a717e4d47a4f11754bd7ddb903c2e839b0f1c11b6014
+PASS  KiCad 10.0.9 ERC/DRC/parity 0, 88 XML/board pin matches
+PASS  17 plunger sites, 14 fitted, 14 sense ports, SWD 1..10 and individual resistors
+PASS  X2 profile, solder masks min expansion 0.0203 mm, 34 paste, clean silk
+PASS  56 PTH incl 2 vias, 10 NPTH, 100 IPC records
+PASS  X2 minus drills: 37 groups incl 3 NC, 77 islands, min gap 0.2200 mm
+PASS  Rejected 8 injected faults: open-M10, short-TP10.1/TP13.1, short-J1.9/J1.5, short-R11.1/R11.2, tip-drill, pilot, reversed, mirror
+
+EF47D-PF1 / D2 / d8eb7999904542d3fd0dac8397f42b67ab41c2c1f0a8063f737033e36073fc9e
+PASS  KiCad 10.0.9 ERC/DRC/parity 0, 88 XML/board pin matches
+PASS  17 plunger sites, 14 fitted, 14 sense ports, SWD 1..10 and individual resistors
+PASS  X2 profile, solder masks min expansion 0.0203 mm, 34 paste, clean silk
+PASS  56 PTH incl 2 vias, 10 NPTH, 100 IPC records
+PASS  X2 minus drills: 37 groups incl 3 NC, 77 islands, min gap 0.2200 mm
+PASS  Rejected 8 injected faults: open-M10, short-TP10.1/TP13.1, short-J1.9/J1.5, short-R11.1/R11.2, tip-drill, pilot, reversed, mirror
+
+Files and simulated defects only. No measurement or release authority.

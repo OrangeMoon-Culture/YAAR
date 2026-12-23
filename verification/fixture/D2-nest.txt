@@ -1,0 +1,35 @@
+AK50D-PF1 / 1466041d284a138ed8c2dce80bb63bb0d258d9f48b7e599405c17551b330d950
+PASS  Checked 11 lid and 6 board solves against allowances
+PASS  Underside minimum 0.938 mm at C34.2; web 2.250 mm
+PASS  Web at drill 1.665 mm, under counterbore 3.650 mm
+PASS  Face-down shield overlap 198.2 mm2; half-turn interference 0.58 mm
+PASS  1024 signed Z stacks: gap 5.3470..5.8850, stroke 0.2618..1.0838 mm
+PASS  Travel remaining 0.1862 mm, barrel clearance >= 0.4656 mm, component height cap 4.50 mm
+PASS  Limiting tip P1: radial error 0.2123 mm, land left 0.0310 mm
+PASS  Minimum barrel side clearance 0.3149 mm at P16 / R45
+PASS  An extra 0.06 mm of tip offset violates the landing budget, rejected.
+PASS  service: 246 solids, 30135 pairs, 356 exact tests
+PASS  instrument: 249 solids, 30876 pairs, 362 exact tests
+PASS  solder: 75 solids, 2775 pairs, 136 exact tests
+PASS  Nominal harness separation 1.200 mm between Harness_J4_1 and Base (excluding mating and wires in same bundle)
+PASS  4 DXFs, exact counterbore and blind positions, extruded volume agreement
+PASS  9 STEP files / 576 solid positions and volumes
+
+EF47D-PF1 / 1411b9292031f043666d13ecf6771265a28c82dc7e1e5481a4baff2737aa907f
+PASS  Checked 11 lid and 6 board solves against allowances
+PASS  Underside minimum 0.938 mm at C34.2; web 1.450 mm
+PASS  Web at drill 1.665 mm, under counterbore 3.650 mm
+PASS  Face-down shield overlap 198.2 mm2; half-turn interference 0.58 mm
+PASS  1024 signed Z stacks: gap 5.3470..5.8850, stroke 0.2618..1.0838 mm
+PASS  Travel remaining 0.1862 mm, barrel clearance >= 0.4656 mm, component height cap 4.50 mm
+PASS  Limiting tip P1: radial error 0.2085 mm, land left 0.0348 mm
+PASS  Minimum barrel side clearance 0.3164 mm at P16 / R45
+PASS  An extra 0.06 mm of tip offset violates the landing budget, rejected.
+PASS  service: 246 solids, 30135 pairs, 354 exact tests
+PASS  instrument: 249 solids, 30876 pairs, 360 exact tests
+PASS  solder: 75 solids, 2775 pairs, 136 exact tests
+PASS  Nominal harness separation 1.200 mm between Harness_J4_1 and Base (excluding mating and wires in same bundle)
+PASS  4 DXFs, exact counterbore and blind positions, extruded volume agreement
+PASS  9 STEP files / 576 solid positions and volumes
+
+Nominal CAD, tolerance screen, linear FE and simulated defects only. No physical qualification.

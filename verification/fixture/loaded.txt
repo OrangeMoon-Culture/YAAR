@@ -1,0 +1,10 @@
+guard  no_head   n=32   min CE blocked 3.9300 V, max CE enabled 0.0001 V, min gate 2.0569 V, max gate read error 0.000 mV
+guard  service   n=32   min CE blocked 3.9300 V, max CE enabled 0.0001 V, min gate 2.0460 V, max gate read error 28.871 mV
+guard  hi_z      n=32   min CE blocked 3.9300 V, max CE enabled 0.0001 V, min gate 2.0460 V, max gate read error 28.871 mV
+guard  meter_dc  n=32   min CE blocked 3.9300 V, max CE enabled 0.0001 V, min gate 2.0461 V, max gate read error 28.871 mV
+guard  wrong_1M  n=32   min CE blocked 3.9300 V, max CE enabled 0.0001 V, min gate 1.9602 V, max gate read error 247.270 mV
+reset  no_head   n=24   max boot V 0.213 V, min high margin 0.837 V, max late 0.00 us
+reset  service   n=24   max boot V 0.212 V, min high margin 0.692 V, max late 1.00 us
+reset  wrong_1M  n=24   max boot V 0.212 V, min high margin 0.585 V, max late 2.00 us
+Logic gates are inherited behavioural assumptions. wrong_1M is a misuse case, never a recommendation.
+20pF + 8pF fixture, 20G shunt. DC meter uses 600pF on NTC2. Reset adds 1M // 80pF debugger, no active drive.

@@ -1,0 +1,12 @@
+Unclamped lossless line. +/-0.20 V project screen, not an IC specification.
+SWDIO both directions, SWCLK out, 3.38 V. Excursion includes cable and DUT ends.
+47R rejected   delay 0.25 ns: held  51/288, worst excursion 1.147 V, 30-70% rise max 4.641 ns
+47R rejected   delay 1.80 ns: held 130/288, worst excursion 2.167 V, 30-70% rise max 6.326 ns
+220R +/-1%     delay 0.15 ns: held   0/864, worst excursion 0.047 V, 30-70% rise max 9.408 ns
+220R +/-1%     delay 0.25 ns: held   0/864, worst excursion 0.050 V, 30-70% rise max 9.437 ns
+220R +/-1%     delay 0.40 ns: held   0/864, worst excursion 0.088 V, 30-70% rise max 9.484 ns
+220R +/-1%     delay 0.55 ns: held   0/864, worst excursion 0.061 V, 30-70% rise max 9.528 ns
+220R +/-1%     delay 0.65 ns: held   0/864, worst excursion 0.078 V, 30-70% rise max 9.545 ns
+220R +/-1%     delay 1.80 ns: held  40/864, worst excursion 0.829 V, 30-70% rise max 14.679 ns
+Accept only a verified short path. A 100 kHz clock alone does not bound edge rate.
+Check waveforms at the actual device, local return, timing, VTref and drive turnarounds.
