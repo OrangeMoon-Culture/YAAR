@@ -119,8 +119,69 @@ bool ep_displayed(const struct ep_nvm *n,unsigned page,struct ep_revision *id){
  if(!v||page>1||v[31]!=page||v[-15]!=0xd1||v[-14]!=page||v[-13]!=1)return false;
  return ep_card(n,page,id)&&ep_get32(v-12)==id->number&&ep_get32(v-8)==id->crc;
 }
+/* Optional extension at sector bytes 64..127. The legacy 32 byte settings
+ * and display receipt are unchanged. Publish the old header tag LAST, after
+ * both payloads and any previously committed progress have been verified.
+ * CRC binds the extension to the legacy payload, including the owner salt.
+ * A torn status word counts as missed. Never advertise physical delivery. */
+#define EXT_BYTES 64u
+#define EXT_HEADER 24u
+#define AGENDA_TAG 0x31474159u
+#define STAMP_DISPATCH 0x44505344u
+#define STAMP_SKIP 0x50494b53u
+_Static_assert(EXT_HEADER+4u*EP_STAMPS==EXT_BYTES,"agenda extension layout");
+static int plan_bytes(uint8_t out[EXT_BYTES],const uint8_t *data,const struct ep_plan *p){
+ memset(out,255,EXT_BYTES);
+ if(!p||!p->issued)return 0;
+ if(!data[2]||(p->dispatched&p->skipped)||((p->dispatched|p->skipped)>>EP_STAMPS))return -1;
+ ep_put32(out,AGENDA_TAG);ep_put32(out+4,p->issued);
+ memcpy(out+8,p->data,EP_AGENDA_BYTES);out[19]=1;
+ ep_put32(out+20,ep_crc(ep_crc(0,data,32),out,20));
+ for(unsigned i=0;i<EP_STAMPS;i++){
+  unsigned bit=1u<<i;
+  if((p->dispatched|p->skipped)&bit)
+   ep_put32(out+EXT_HEADER+i*4,(p->dispatched&bit)?STAMP_DISPATCH:STAMP_SKIP);
+ }
+ return 0;
+}
+int ep_read_plan(const struct ep_nvm *n,struct ep_plan *p){
+ if(!p)return -1;
+ *p=(struct ep_plan){0};
+ const uint8_t *base=ep_load(n,EP_SETTINGS,32);
+ if(!base||!base[2]||blank(base+32,EXT_BYTES))return 0;
+ const uint8_t *r=base+32;
+ if(ep_get32(r)!=AGENDA_TAG||r[19]!=1||!ep_get32(r+4)||
+    ep_get32(r+20)!=ep_crc(ep_crc(0,base,32),r,20))return -1;
+ p->issued=ep_get32(r+4);memcpy(p->data,r+8,EP_AGENDA_BYTES);
+ for(unsigned i=0;i<EP_STAMPS;i++){
+  uint32_t a=ep_get32(r+EXT_HEADER+i*4);
+  if(a==STAMP_DISPATCH)p->dispatched|=(uint16_t)(1u<<i);
+  else if(a!=UINT32_MAX)p->skipped|=(uint16_t)(1u<<i);
+ }
+ return 1;
+}
+int ep_retire_plan(struct ep_nvm *n,bool powered){
+ int current=active(n,EP_SETTINGS);
+ if(current<0)return -1;
+ uint32_t other=EP_CONFIG_ADDR+(current==(int)EP_CONFIG_ADDR?4096u:0u);
+ const uint8_t *a=n->base+current+64,*b=n->base+other+64;
+ if(blank(b,EXT_BYTES))return 0;
+ if(valid(n,EP_SETTINGS,other)&&!memcmp(a,b,20)&&!memcmp(a-28,b-28,16))return 0;
+ return powered?erase(n,other,4096):1;
+}
+int ep_stamp(struct ep_nvm *n,const struct ep_plan *p,unsigned i,bool dispatch){
+ struct ep_plan actual;
+ if(!p||i>=EP_STAMPS||ep_read_plan(n,&actual)!=1||
+    p->issued!=actual.issued||memcmp(actual.data,p->data,EP_AGENDA_BYTES)||
+    actual.skipped!=p->skipped||actual.dispatched!=p->dispatched||
+    ((p->dispatched|p->skipped)&(1u<<i)))return -1;
+ int off=active(n,EP_SETTINGS);
+ if(off<0)return -1;
+ uint8_t word[4];ep_put32(word,dispatch?STAMP_DISPATCH:STAMP_SKIP);
+ return write_ok(n,(uint32_t)off+64+EXT_HEADER+4*i,word,4);
+}
 static int store_file(struct ep_nvm *n,enum ep_file f,const void *data,size_t len,
-                      const struct ep_revision *proof){
+                      const struct ep_revision *proof,const struct ep_plan *plan){
  if((unsigned)f>EP_SETTINGS||!data||!len||len%4||len>span(f)-32)return -1;
  uint8_t r[32]={0};
  if(proof){
@@ -129,22 +190,37 @@ static int store_file(struct ep_nvm *n,enum ep_file f,const void *data,size_t le
   if(!ep_card(n,page,&id)||id.number!=proof->number||id.crc!=proof->crc)return -1;
   r[17]=0xd1;r[18]=page;r[19]=1;ep_put32(r+20,id.number);ep_put32(r+24,id.crc);
  }
+ uint8_t ext[EXT_BYTES];
+ bool extra=f==EP_SETTINGS&&len==32;
+ if(plan&&!extra)return -1;
+ if(extra&&plan_bytes(ext,data,plan))return -1;
  int prev=active(n,f);uint32_t dst=off_of(f),seq=1;
  if(prev>=0){
   const uint8_t *p=n->base+prev;
-  if(ep_get32(p+8)==len&&!memcmp(p+32,data,len)&&!memcmp(p+17,r+17,11))return 0;
+  if(ep_get32(p+8)==len&&!memcmp(p+32,data,len)&&!memcmp(p+17,r+17,11)&&
+     (!extra||!memcmp(p+64,ext,EXT_BYTES)))return 0;
   seq=ep_get32(p+4)+1;if((uint32_t)prev==dst)dst+=span(f);
  }
  ep_put32(r,MAGIC_FILE);ep_put32(r+4,seq);
  ep_put32(r+8,(uint32_t)len);ep_put32(r+12,ep_crc(0,data,len));r[16]=(uint8_t)f;
  if(erase(n,dst,span(f))||write_ok(n,dst+32,data,len))return -1;
+ if(extra&&plan&&plan->issued){
+  if(write_ok(n,dst+64,ext,EXT_HEADER))return -1;
+  /* Never program an erased progress word, even with the value 0xffffffff. */
+  for(unsigned i=EXT_HEADER;i<EXT_BYTES;i+=4)
+   if(!blank(ext+i,4)&&write_ok(n,dst+64+i,ext+i,4))return -1;
+ }
  return finish(n,dst,r);
 }
 int ep_save(struct ep_nvm *n,enum ep_file f,const void *data,size_t len){
- return store_file(n,f,data,len,NULL);
+ return store_file(n,f,data,len,NULL,NULL);
 }
 int ep_save_settings(struct ep_nvm *n,const uint8_t data[32],const struct ep_revision *proof){
- return store_file(n,EP_SETTINGS,data,32,proof);
+ return store_file(n,EP_SETTINGS,data,32,proof,NULL);
+}
+int ep_save_plan(struct ep_nvm *n,const uint8_t data[32],const struct ep_revision *proof,
+                 const struct ep_plan *plan){
+ return store_file(n,EP_SETTINGS,data,32,proof,plan);
 }
 int ep_retire_previous(struct ep_nvm *n,enum ep_file f){
  if((unsigned)f>EP_SETTINGS)return -1;

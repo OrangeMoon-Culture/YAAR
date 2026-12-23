@@ -1,5 +1,5 @@
-Node v24.11.1 / WASM 759ebdf9cf0ff77d3da07f4164c0ec37315fe9139bde9eb87b54771d95338b2d
-Firmware 1.5.0
+Node v24.11.1 / WASM ef0e3701b76467097a843508f936d996563fd674431d4ee479e5246524fea827
+Firmware 1.6.0
 ok 1 - charged BAT reading must cover unplugging bias before every high-load start
 ok 2 - wire primitives and ownership QR match the factory encoding
 ok 3 - AK50 · handshake, applied on close, durable configuration, 20-byte transport
@@ -39,7 +39,12 @@ ok 36 - EF47 · retained ink, overwrite, low power, erase and restored panel rec
 ok 37 - AK50D · retained ink, overwrite, low power, erase and restored panel receipts
 ok 38 - EF47D · retained ink, overwrite, low power, erase and restored panel receipts
 ok 39 - reject contradictory, stale or incomplete screen reports
-# tests 39
-# pass 39
+ok 40 - agenda encodes the same eleven bytes as the Python client and rejects contradictory status
+ok 41 - four virtual badges, agenda at MTU 23, same-frame collision, no encounter log and no retry replay
+ok 42 - motor-only agenda stays dark in sync, refuses disabled haptics, expires offline and leaves only time data
+ok 43 - local agenda rejects DST gaps, repeated wall times and misleading labels
+ok 44 - temporary agenda edits survive only one unit, repeated saves preserve progress and switching wipes staged paper
+# tests 44
+# pass 44
 # fail 0
 # skipped 0

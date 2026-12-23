@@ -20,6 +20,7 @@ import { chooseBadge } from './device.js'
 import { api, StationError, stage, syncRow, listLocal, removeLocal, portableBatch } from './archive.js'
 import * as V from './views.js'
 import * as C from './controls.js'
+import * as A from './agenda.js'
 import { readPlan, planView } from './energy.js'
 import { paper, blankPaper, drawCard, paperGuide, importArt, pack } from './paper.js'
 import { drawInsert, drawLegend, printModels, printSheet } from './insert.js'
@@ -47,6 +48,8 @@ const makeState = () => ({
   local: [],
   batches: [],
   paper: blankPaper(),
+  agendaNames: null,
+  agendaDraft: null,
   lab: null,
   labModel: 'AK50',
   peers: null,
@@ -138,7 +141,9 @@ async function run(fn) {
     await fn()
   } catch (err) {
     if (d.session?.closed) {
+      A.interrupted(d, $('.ag-form', dialog))
       d.session = null
+      if ($('.ag-form,.ag-overview', dialog)) hide()
       render()
     }
     if (err instanceof StationError && err.status === 401 && d.home) {
@@ -296,6 +301,7 @@ function bindForm() {
 }
 async function afterConnect() {
   const s = session(false)
+  A.reconcile(d)
   d.unit = s.state.unit
   await refreshLocal()
   hide()
@@ -328,10 +334,17 @@ async function connectReal(data) {
   try {
     s = await chooseBadge(owner, data.has('small'), () => {
       if (!s || s !== d.session) return
+      A.interrupted(d, $('.ag-form', dialog))
       d.session = null
       s.close()
+      if ($('.ag-form,.ag-overview', dialog)) hide()
       render()
-      toast('连接已断开，请重新连接后核对未完成的操作', true)
+      toast(
+        d.agendaDraft
+          ? '连接中断。重新连接同一台挂件再打开行程，可恢复临时草稿。'
+          : '连接已断开，请重新连接后核对未完成的操作',
+        true
+      )
     })
   } finally {
     owner.key.fill(0)
@@ -370,7 +383,7 @@ function release(unit) {
   if (same && (d.session.state.count || d.session.state.storageFault))
     throw new Error('请先处理存储异常并同步所有记录')
   const note = same
-    ? '将清除挂件中的两页点阵、发现身份与档案关联。电子纸会保留最后的画面，请先刷白并目视确认。'
+    ? '将清除挂件中的行程、两页点阵、发现身份与档案关联。电子纸会保留最后的画面，请先刷白并目视确认。'
     : '当前未连接对应挂件。只撤销本站发现身份，挂件上的记录、画面和归属码都不会清除，撤销后不能再以此身份上传。若要转交设备，先连接设备完成本机清除。'
   modal(
     same ? '解除设备关联' : '撤销本站关联',
@@ -388,6 +401,7 @@ async function releaseNow(form, data) {
     const s = archiveBoard()
     if (s.state.unit !== unit) throw new Error('目标设备已改变，请重新操作')
     await s.call(OP.RELEASE, utf8('DROP'))
+    A.forgetAgenda(d)
     drop()
     // Once the unit is empty, a lost server reply must not cause a second release on another unit.
     form.dataset.same = '0'
@@ -527,6 +541,7 @@ async function update() {
 
 async function writePaper(white = false) {
   const s = session()
+  if (!white && card().agendaUnit && card().agendaUnit !== s.state.unit) throw Error('行程草稿属于另一台挂件')
   if (!white && card().type === 'image' && !card().image) throw new Error('请先导入一张图片')
   const page = d.paper.page
   const raw = white ? new Uint8Array(5000).fill(255) : painter()
@@ -575,7 +590,10 @@ async function simulate(action, ds) {
   }
   if (action === 'sim-pause') l.paused = !l.paused
   if (action === 'sim-advance') l.advance(+ds.ms)
-  if (action === 'sim-act') l.act()
+  if (action === 'sim-act') {
+    if (l.scene === 'agenda') await l.nextReminder()
+    else l.act()
+  }
   if (action === 'sim-source') l.changeSource(+ds.source)
   if (action === 'sim-rail') l.fault(+ds.fault)
   if (action === 'sim-scene') l.setup(ds.key)
@@ -592,6 +610,7 @@ async function simulate(action, ds) {
   }
   if (['sim-reset', 'sim-reboot'].includes(action)) {
     const restart = (resume) => {
+      if (!resume) A.forgetAgenda(d)
       if (b.state().connected) drop()
       b.boot(resume)
       d.lab = new Lab(b, l.storage, d.peers)
@@ -609,6 +628,52 @@ async function simulate(action, ds) {
     return restart(true)
   }
   render()
+}
+function openAgenda(edit = false, verified = false) {
+  const a = session().state.agenda
+  if (!a) throw Error('请升级到 1.6.0 或更新固件')
+  if (!a.error && !a.cleanup && (edit || d.agendaDraft || !a.rows.length)) {
+    modal('离线行程', A.editor(d), true)
+    A.live($('.ag-form', dialog), session().state)
+  } else {
+    modal('离线行程', A.overview(d, verified), true)
+    A.paint(d)
+  }
+}
+async function submitAgenda(form) {
+  const s = session()
+  const draft = A.readDraft(form)
+  const fresh = await s.info()
+  A.validate(draft, fresh.agenda, fresh.cfg)
+  await s.setAgenda(draft.rows, draft.dark)
+  A.remember(d, draft.rows)
+  d.lab?.persist()
+  render()
+  openAgenda(false, true)
+}
+function putAgenda() {
+  const s = session()
+  const rows = A.namedRows(d)
+  const raw = A.drawAgendaPaper(document.createElement('canvas'), rows)
+  confirmAction(
+    '放入纸卡编辑器',
+    '时间和名称将替换当前 ' +
+      (d.paper.page ? 'B' : 'A') +
+      ' 页草稿。之后如写入挂件，旁人也能看到。清除提醒不会清除已经写入的电子纸。',
+    async () => {
+      if (s !== session()) throw Error('目标设备已改变')
+      card().image?.close()
+      d.paper.cards[d.paper.page] = {
+        ...blankPaper().cards[d.paper.page],
+        raw,
+        type: 'raw',
+        turn: 0,
+        agendaUnit: s.state.unit,
+      }
+      await go('paper')
+    },
+    '使用此草稿'
+  )
 }
 async function act(action, ds) {
   if (Object.hasOwn(V.sections, action)) return go(action)
@@ -648,6 +713,7 @@ async function act(action, ds) {
     case 'switch-unit':
       return modal('切换挂件', C.chooseUnit(d))
     case 'unit':
+      if (d.unit !== ds.unit) A.forgetAgenda(d)
       if (d.session) drop()
       d.unit = ds.unit
       hide()
@@ -662,6 +728,54 @@ async function act(action, ds) {
       return bindForm()
     case 'release':
       return release(ds.unit)
+    case 'agenda':
+      await session().info()
+      render()
+      return openAgenda()
+    case 'agenda-abandon':
+      d.agendaDraft = null
+      await session().info()
+      return openAgenda()
+    case 'agenda-edit':
+      return openAgenda(true)
+    case 'agenda-add':
+    case 'agenda-remove':
+    case 'agenda-sort':
+    case 'agenda-sample':
+    case 'agenda-future':
+      return A.adjust($('.ag-form', dialog), action, Number(ds.row), session().state)
+    case 'agenda-clear': {
+      const s = session()
+      return confirmAction(
+        '清除离线行程',
+        '删除挂件上的时间、提醒进度和本标签页的行程草稿。已写入的电子纸、下载文件和打印件须另外处理。',
+        async () => {
+          if (s !== session()) throw Error('目标设备已改变')
+          await s.setAgenda([])
+          A.forgetAgenda(d)
+          d.lab?.persist()
+          return done('已确认行程为空')
+        },
+        '清除行程',
+        true
+      )
+    }
+    case 'agenda-paper':
+      return putAgenda()
+    case 'agenda-print': {
+      const edition = session().model.endsWith('D') ? 'D2' : 'C2'
+      const plan = { rows: A.namedRows(d), show: $('[name="agPublic"]', dialog).checked }
+      const blob = await printSheet('', edition, plan)
+      return downloadFile('YAAR-' + edition + '-agenda.pdf', blob, 'application/pdf')
+    }
+    case 'agenda-try': {
+      if (!d.version?.demo || !d.lab || !d.lab.b.state().connected) throw Error('只能演练模拟挂件')
+      drop()
+      d.lab.setup('agenda')
+      d.lab.paused = true
+      await go('lab')
+      return
+    }
     case 'configure':
       return modal('设备设置', C.configForm(session().state.cfg))
     case 'diagnose':
@@ -802,12 +916,18 @@ async function act(action, ds) {
        ${field('垫纸下方的称呼（可选）', 'linerTitle', '', 8, 'text', 'autocomplete="off" placeholder="最多 8 个字，留空使用原图"')}
        <p><b id="liner-note" aria-live="polite"></b> 一页含两款垫纸和日常、组队操作贴。只在本机排版。</p>
        ${hint('A4 实际大小打印，先量两条校准线。操作贴放在电子纸下方。', 'file')}
-       ${button('liner-pdf', '下载 A4 裁切图', 'download', 'orange')}
+       <div class="actions">${button('liner-pdf', '下载 A4 裁切图', 'download', 'orange')}
+       ${button('liner-blank', '下载手写行程版', 'clock')}</div>
       </div>`,
         true
       )
       $('[name="linerEdition"]', dialog).value = V.current(d).model.endsWith('D') ? 'D2' : 'C2'
       return drawFronts('')
+    }
+    case 'liner-blank': {
+      const edition = $('[name="linerEdition"]', dialog).value
+      const blob = await printSheet('', edition, { rows: [], show: false })
+      return downloadFile('YAAR-' + edition + '-agenda-blank.pdf', blob, 'application/pdf')
     }
     case 'liner-pdf': {
       const caption = $('input[name="linerTitle"]', dialog).value
@@ -932,6 +1052,8 @@ async function submitForm(form, trigger) {
         code.key.fill(0)
       }
     }
+    case 'agenda':
+      return submitAgenda(form)
     case 'goal': {
       const s = session()
       const { target, reserve } = readPlan(data, (await s.info()).epoch)
@@ -1059,11 +1181,13 @@ dialog.addEventListener('cancel', (ev) => {
 })
 document.addEventListener('change', (ev) => {
   const el = ev.target
+  if (el.name === 'agPublic') return A.paint(d)
   if (el.name === 'linerEdition') return drawFronts($('[name="linerTitle"]', dialog).value)
   if (el.matches('input[type="file"]')) run(() => getFile(el))
 })
 document.addEventListener('input', (ev) => {
   const el = ev.target
+  if (el.closest('.ag-form')) return A.live(el.form, session().state)
   if (el.name === 'linerTitle') return drawFronts(el.value)
   if (el.id === 'friend-search') {
     const term = el.value.toLowerCase().trim()

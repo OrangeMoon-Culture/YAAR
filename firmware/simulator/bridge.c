@@ -100,6 +100,12 @@ EXPORT(plan) int plan(uint32_t duration,unsigned reserve){
  if(s->connected||duration>86400u)return 0;
  return y_energy_goal(&control.energy,s,control.salt,duration?ep_time(s)+duration:0,reserve);
 }
+/* A simulator observation point. Only the authenticated control session can
+ * change the simulated agenda, as on the four hardware targets. */
+EXPORT(agenda_info) uint8_t *agenda_info(void){
+ y_agenda_info(&control,io);
+ return io;
+}
 EXPORT(health) uint8_t *health(void){
  y_energy_health(&control.energy,&nodes[0],io);
  return io;
@@ -161,6 +167,7 @@ static void actions(unsigned i){
  if(!i){
   energy_poll();
   if(s->actions&EP_W_LINK){window=true;window_at=s->now;}
+  y_agenda_poll(&control);
   y_screen_keys(&control);
   /* A simulated panel has no physical BUSY line. It still observes the same
    * authorization, revision and 180 s refresh policy as a mounted module. */
@@ -250,7 +257,8 @@ EXPORT(state) uint8_t *sim_state(unsigned i){
  if(!i&&window)out.indicator=s->now%500<250?EP_BLUE:EP_DARK;
  struct lamp_model *m=&lamps[i];
  if(!i)y_test_pattern(&control,&out);
- memset(io,0,74);
+ memset(io,0,77);
+ io[74]=s->cue_row;io[75]=s->cue_lead;io[76]=s->cue_dark;
  if(s->edge_lights)y_apfa_reverse(io,m->regs+0x14);
  else memcpy(io,m->regs+0x14,30);
  io[72]=!i&&control.usb_high;io[73]=i?s->usb:y_usb_limit(&control);

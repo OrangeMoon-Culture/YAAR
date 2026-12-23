@@ -184,6 +184,114 @@ def layout(v):
     passed("6 pages at 21 widths (320 to 1920 CSS px), signed-in synthetic station")
 
 
+def agenda(v):
+    v.tab("desk")
+    v.act("agenda")
+    v.dlg("agenda-add")
+    assert v.l(".ag-edit-row").count() == 2
+    v.fill("agTime1", v.l('[name="agTime0"]').input_value())
+    v.submit("agenda")
+    assert "排列" in v.texts("dialog [data-feedback]")
+    v.close()
+    v.act("agenda")
+    v.dlg("agenda-sample")
+    assert v.l(".ag-edit-row").count() == 5
+    v.snapshot("agenda-edit")
+    for width in [320, 390, 445, 480, 610, 724, 726, 805, 1360]:
+        v.check_width(width)
+        assert v.page.evaluate("document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth+1")
+        if width == 320:
+            v.snapshot("agenda-mobile")
+    v.l('[name="agLead1"]').select_option("45")
+    assert "可能赶不上" not in v.texts(".ag-notice")  # the departure would already be in the past
+    assert "15 秒" in v.texts(".ag-notice")
+    v.l('[name="agLead1"]').select_option("10")
+    v.l('[name="agLead2"]').select_option("45")
+    assert "可能赶不上" in v.texts(".ag-notice")
+    v.l('[name="agLead2"]').select_option("15")
+    v.dlg("agenda-remove", "[data-row='2']")
+    assert v.l(".ag-edit-row").count() == 4
+    v.dlg("agenda-sample")
+    privacy = "领号<山/>"
+    start = len(v.requests)
+    v.fill("agName0", privacy)
+    v.submit("agenda")
+    assert privacy in v.texts(".ag-schedule") and not v.l(".ag-schedule img, .ag-schedule script").count()
+    assert "已逐项回读" in v.texts("dialog")
+    v.snapshot("agenda")
+    v.click(".ag-art summary")
+    v.l(".ag-art").scroll_into_view_if_needed()
+    v.snapshot("agenda-labels")
+    for w in [320, 375, 445, 480, 610, 724, 726, 805, 1360]:
+        v.check_width(w)
+        if w == 375:
+            v.l(".ag-art").scroll_into_view_if_needed()
+            v.snapshot("agenda-labels-phone")
+    for edition in ["C2"]:
+        first = v.download("agenda-print")
+        assert first.startswith(b"%PDF-1.4") and first.endswith(b"%%EOF\n")
+        assert first.count(b"/Subtype /Image") == 8 and privacy.encode("utf8") not in first
+        (WORK / f"agenda-{edition}.pdf").write_bytes(first)
+        v.click('input[name="agPublic"]')
+        second = v.download("agenda-print")
+        assert second != first
+        (WORK / f"agenda-{edition}-public.pdf").write_bytes(second)
+    assert not any("/api/" in addr for addr, _ in v.requests[start:])
+    assert not any(privacy in str(r) for r in v.requests[start:])
+    assert not v.page.evaluate("n=>[localStorage,sessionStorage].some(x=>JSON.stringify(x).includes(n))",privacy)
+    v.dlg("agenda-paper")
+    v.dlg("confirmed")
+    assert v.l("#paper-canvas").count() == 1
+    preview = v.download("bin")
+    assert len(preview) == 5000 and preview.count(0) > 100
+    v.tab("desk")
+    v.act("agenda")
+    v.dlg("agenda-try")
+    v.act("sim-act")
+    assert "第 1 场 · 出发" in v.texts("#agenda-phase")
+    v.snapshot("agenda-lab")
+    v.act("sim-act")
+    assert "第 1 场 · 开场" in v.texts("#agenda-phase")
+    v.act("sim-reboot")
+    v.act("sim-connect")
+    v.act("agenda")
+    assert v.l(".ag-tag.sent").count() == 2
+    assert privacy in v.texts(".ag-schedule")
+    v.dlg("agenda-edit")
+    v.dlg("agenda-future")
+    assert v.l(".ag-edit-row").count() == 4
+    v.click('input[name="agDark"]')
+    v.submit("agenda")
+    assert "仅振动" in v.texts(".ag-state")
+    v.dlg("agenda-clear")
+    v.dlg("confirmed")
+    v.done()
+    v.tab("paper")
+    assert preview != v.download("bin")
+    passed("Five-row agenda, simultaneous planning warnings, tab-only names, local A4, paper staging, two real C cues, reboot, read-back and clear")
+    v.tab("desk")
+    v.act("disconnect")
+    v.act("switch-unit")
+    v.l("dialog .person-row").filter(has_text="侧光四号").click()
+    v.idle()
+    assert "EF47D" in v.texts(".hero")
+    v.act("agenda")
+    v.dlg("agenda-sample")
+    v.submit("agenda")
+    v.click(".ag-art summary")
+    (WORK / "agenda-D2.pdf").write_bytes(v.download("agenda-print"))
+    v.click('input[name="agPublic"]')
+    (WORK / "agenda-D2-public.pdf").write_bytes(v.download("agenda-print"))
+    v.dlg("agenda-clear")
+    v.dlg("confirmed")
+    v.act("disconnect")
+    v.tab("lab")
+    v.act("sim-scene", "[data-key=agenda]")
+    v.act("sim-act")
+    assert "第 1 场 · 出发" in v.texts("#agenda-phase")
+    passed("EF47D paper variants and one-click minimum-MTU rehearsal from a blank agenda")
+
+
 def energy(v):
     v.tab("desk")
     v.act("energy")
@@ -455,6 +563,7 @@ def card_studio(v):
     original = v.download("liner-pdf")
     assert original.startswith(b"%PDF-1.4") and original.endswith(b"%%EOF\n")
     (WORK / "default-inserts.pdf").write_bytes(original)
+    (WORK / "agenda-C2-blank.pdf").write_bytes(v.download("liner-blank"))
     edition = v.l('dialog [name="linerEdition"]')
     assert edition.input_value() == "C2"
     edition.select_option("D2")
@@ -463,6 +572,7 @@ def card_studio(v):
     side = v.download("liner-pdf")
     assert side != original and side.count(b"/Subtype /Image") == 8
     (WORK / "fd2-inserts.pdf").write_bytes(side)
+    (WORK / "agenda-D2-blank.pdf").write_bytes(v.download("liner-blank"))
     passed("D2 side ticks can replace the C2 transmissive circles in both cut templates")
     start = len(v.requests)
     v.fill("linerTitle", "雨后<山/>")
@@ -708,8 +818,15 @@ def normal(v, path):
         if(filter.filters[0].services[0]!==SERVICE)throw Error('filter')
         const device=new EventTarget()
         const w=b.transport()
+        window.loseLink=()=>{w.close();device.dispatchEvent(new Event('gattserverdisconnected'))}
         let reply=await w.read(),pending=true
-        const c={async writeValueWithResponse(message){reply=await w.exchange(message);pending=true},
+        const c={async writeValueWithResponse(message){
+          reply=await w.exchange(message);pending=true
+          if(message[0]===OP.AGENDA){
+            window.agendaWrites=(window.agendaWrites||0)+1
+            if(window.dropAgenda){window.dropAgenda=false;throw Error('模拟回复丢失')}
+          }
+        },
           async readValue(){if(pending){pending=false;return new DataView(new Uint8Array([0]).buffer)}
             return new DataView(reply.buffer,reply.byteOffset,reply.byteLength)}}
         device.gatt={async connect(){return this},async getPrimaryService(u){
@@ -753,6 +870,31 @@ def normal(v, path):
     passed(
         "Normal station with GATT test double: owner JSON → first binding → bookmark → server sync, no owner in request bodies"
     )
+    v.act("agenda")
+    v.dlg("agenda-sample")
+    v.fill("agName1", "西馆小摊")
+    v.page.evaluate("loseLink()")
+    v.idle()
+    assert "连接中断" in v.texts("#toast")
+    for stage in (0, 1):
+        v.act("connect")
+        v.fill("owner", owner)
+        v.submit("connect")
+        v.act("agenda")
+        assert v.l('input[name="agName1"]').input_value() == "西馆小摊"
+        assert "临时草稿" in v.texts("dialog")
+        assert v.page.evaluate("(window.agendaWrites||0)") == stage
+        if stage == 0:
+            v.page.evaluate("window.dropAgenda=true")
+            v.submit("agenda")
+            assert "模拟回复丢失" in v.texts("#toast")
+            assert v.page.evaluate("testingBadge.agenda().rows.length") == 5
+    v.dlg("agenda-abandon")
+    assert "西馆小摊" not in v.texts("dialog") and len(v.l(".ag-stop").all()) == 5
+    assert v.page.evaluate("window.agendaWrites") == 1
+    assert not any("西馆小摊" in str(r) for r in v.requests)
+    v.close()
+    passed("Idle link loss and a lost agenda reply recover tab-only drafts without replaying the write")
     v.act("edit-unit")
     v.dlg("release")
     v.fill("confirm", "DROP")
@@ -761,6 +903,7 @@ def normal(v, path):
     with database(path) as db:
         assert db.value("SELECT COUNT(*) FROM boards WHERE seed IS NOT NULL") == 0
     assert not v.page.evaluate("testingBadge.state().bound")
+    assert not v.page.evaluate("testingBadge.agenda().issued")
     v.tab("profile")
     v.act("accounts")
     v.dlg("account", "[data-op=erase]")
@@ -801,6 +944,12 @@ def main():
                 card_studio(v)
                 journal_and_friends(v)
                 offline(v, db)
+                audits.extend(v.audits)
+                v.finish()
+            with serve() as (url, db):
+                v = Visit(browser, url, axe=args.axe)
+                v.act("demo", "[data-as=owner]")
+                agenda(v)
                 audits.extend(v.audits)
                 v.finish()
             with serve(False) as (url, db):

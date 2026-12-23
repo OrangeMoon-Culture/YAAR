@@ -1,0 +1,9 @@
+PASS 8 lead codes, 5 rows, packed boundaries, strict order, margin, epoch, 24/48 hours, clock, power, job, haptic-only checks
+PASS 16538 byte-boundary cuts across replacing and clearing two populated banks, including cleanup and late errors
+PASS every byte of start and skip words, late write errors, clock replay, stale and duplicate progress
+PASS 192 extension bit errors and invalid progress fail closed, settings preserved, both tails cleared
+PASS 10 cues, priority at equal timestamps, flash-free retries, wrap, mirrored pixels, pulse timing, motor-only and quiet, no air/log changes
+PASS five simultaneous alerts serialized, countdown wins near coincidence, interrupted cleanup waits for healthy power
+PASS delayed link, manual/timer/team, mute, e-paper, OTA, loss guard, supply, RTC conflict, 44/45 second boundary, stale backlog and release
+PASS 244800 frames across all 255 brightness settings, both lamp types, departure and start, pair never quantized to black
+TOTAL 9963261 assertions

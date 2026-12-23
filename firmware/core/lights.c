@@ -30,7 +30,7 @@ static void set(struct ep_output *o,unsigned i,unsigned color,unsigned level){
 static void fill(struct ep_output *o,unsigned color,unsigned level){
  for(unsigned i=0;i<EP_PIXELS;i++)set(o,i,color,level);
 }
-static void pattern(const struct ep *s,struct ep_output *o){
+static void pattern(const struct ep *s,struct ep_output *o,bool *cue){
  uint32_t now=s->now;
  unsigned p=s->phase;
  bool reduced=s->cfg.options&EP_REDUCE_FLASH;
@@ -46,6 +46,20 @@ static void pattern(const struct ep *s,struct ep_output *o){
   return;
  }
  if(s->reminding){fill(o,4,40+ease(p)*3/4);return;}
+ if(s->cue_row&&!s->armed&&!s->targeting&&
+    !(s->cfg.mode==EP_TEAM&&(s->message_visible||s->guard_state==2))){
+  uint32_t elapsed=now-s->cue_at;
+  /* Keep the boost off between the short haptic pulses. Both pass designs
+   * use the same logical top-to-bottom pairing as the printable schedule. */
+  if(s->cue_dark||(s->cue_pulse&&elapsed<380))return;
+  *cue=true;
+  unsigned row=s->cue_row-1u;
+  unsigned level=s->cue_lead?85+ease((elapsed%2400u)*5/6)*2/3:248;
+  unsigned color=s->cue_lead?2:1;
+  if(!s->cue_lead)fill(o,color,18);
+  set(o,row,color,level);set(o,9-row,color,level);
+  return;
+ }
  if(s->cfg.mode==EP_TEAM) {
   if(s->message_visible){
    int32_t left=(int32_t)(s->msg.due-now);
@@ -110,7 +124,8 @@ void ep_render(const struct ep *s,struct ep_output *o){
  else if(s->cfg.mode==EP_SYNC&&t%2000<120)o->indicator=EP_GREEN;
  uint32_t pulse=t-s->tone_at;
  if(s->tone&&y_may_start(s,Y_LOAD_MOTOR)&&pulse<700&&pulse/220u<s->haptic&&pulse%220u<85)o->motor=1;
- pattern(s,o);
+ bool cue=false;
+ pattern(s,o,&cue);
  if(!ep_high_load(s)){memset(o->pixel,0,sizeof o->pixel);o->motor=0;return;}
  if(s->edge_lights)for(unsigned i=0;i<EP_PIXELS;i++)y_apfa_mix(o->pixel[i]);
  unsigned brightness=s->cfg.brightness;
@@ -123,6 +138,14 @@ void ep_render(const struct ep *s,struct ep_output *o){
  unsigned total=0;
  for(int i=0;i<EP_PIXELS;i++)for(int k=0;k<3;k++)total+=o->pixel[i][k];
  unsigned div=total>12*255?total:12*255;
- for(int i=0;i<EP_PIXELS;i++)for(int k=0;k<3;k++)
-  o->pixel[i][k]=(uint8_t)(((uint32_t)o->pixel[i][k]*brightness*12u+div/2)/div);
+ for(unsigned i=0;i<EP_PIXELS;i++){
+  uint8_t *v=o->pixel[i];
+  unsigned peak=v[0]>=v[1]?0:1;
+  if(v[2]>v[peak])peak=2;
+  for(int k=0;k<3;k++)v[k]=(uint8_t)(((uint32_t)v[k]*brightness*12u+div/2)/div);
+  /* Preserve a single PWM count at the selected pair when all three channels
+   * round to zero. Never lift an intentionally blank, busy or motor frame. */
+  if(cue&&brightness&&(i+1==s->cue_row||EP_PIXELS-i==s->cue_row)&&
+     !(v[0]|v[1]|v[2]))v[peak]=1;
+ }
 }

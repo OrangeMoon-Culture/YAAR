@@ -1,3 +1,5 @@
+test_agenda_codec (tests.test_link.TestLink) ... ok
+test_agenda_session (tests.test_link.TestLink) ... ok
 test_bind_and_restore (tests.test_link.TestLink) ... ok
 test_busy_att (tests.test_link.TestLink) ... ok
 test_cable_flow (tests.test_link.TestLink) ... ok
@@ -11,6 +13,6 @@ test_two_cards_and_minimum_mtu (tests.test_link.TestLink) ... ok
 test_upgrade_transport (tests.test_link.TestLink) ... ok
 
 ----------------------------------------------------------------------
-Ran 11 tests
+Ran 13 tests
 
 OK

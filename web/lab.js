@@ -1,6 +1,7 @@
 import { e, button, tiny, title, hint, icon, signals, TOPICS, tabs, $, all } from './ui.js'
 import { Bench } from './device.js'
 import { energyNote } from './energy.js'
+import { upcoming, samples } from './agenda.js'
 import { MODES, unhex, b64, unb64, energyStages } from './wire.js'
 
 const codes = ['A', 'B', 'C', 'D']
@@ -55,6 +56,12 @@ const scenes = {
     '断灯并打点',
     'A 的灯突然熄灭。模拟电源反馈掉低，再给这一刻做标记，观察振动和记录能否继续。B、C、D 供电正常。',
     [-64, -68, -69, -65, -63, -61],
+  ],
+  agenda: [
+    '离线行程',
+    '到下一次提醒',
+    '时间只在虚拟挂件内快进。没有行程时先写入五场示例。每次最多快进一小时，到提醒后暂停便于看清灯位。',
+    [],
   ],
   manual: ['自由试验', '短按双键', '沿用当前设置。使用下方按键、链路强度和电压输入，自行构建场景。', []],
 }
@@ -133,7 +140,7 @@ export class Lab {
     const cfg = scenes[scene]
     this.rssi.forEach((_, k) => this.setLink(k, cfg[3][k] ?? off))
     this.log('切换到' + cfg[0])
-    if (scene === 'manual') return
+    if (scene === 'manual' || scene === 'agenda') return
     for (let i = 0; i < 4; i++) {
       this.b.power(i, 3800, false)
       this.usb = false
@@ -158,6 +165,43 @@ export class Lab {
       this.log('模拟耗电 12.48 个百分点/小时，开始保电观察')
     }
     this.advance(50)
+  }
+  async nextReminder() {
+    const b = this.b
+    if (b.state().connected) throw Error('请先断开虚拟连接')
+    let a = b.agenda()
+    if (!a.rows.length) {
+      const s = await b.connect(true)
+      try {
+        a = await s.setAgenda(samples(s.state.agenda.epoch))
+        this.log('A · 已写入五场示例')
+      } finally {
+        s.close()
+      }
+      this.persist()
+    }
+    if (a.error || !a.clock) throw Error('请检查虚拟时钟与闪存')
+    if (a.paused) throw Error('请先按 A 的长双键恢复运行')
+    const next = upcoming(a)[0]
+    if (!next) throw Error('所有提醒已经处理，连接后可查看进度并更换行程')
+    this.paused = true
+    const ms = Math.max(0, (next.at - a.epoch) * 1000)
+    this.advance(Math.min(ms, 3600000))
+    if (ms <= 3600000) {
+      // A previous cue, timer, or simultaneous departure may still own the output.
+      const same = () => {
+        const v = b.state()
+        return v.cue === next.index + 1 && v.departure === next.lead
+      }
+      for (let i = 0; i < 180 && !same(); i++) {
+        const result = b.agenda()
+        const bit = 1 << (next.index + (next.lead ? 5 : 0))
+        if ((result.dispatched | result.skipped) & bit) break
+        this.advance(250)
+      }
+      if (same()) this.advance(850)
+      else this.log('A · 未发起提醒，检查电量与忙碌状态')
+    } else this.log('A · 快进 1 小时，尚未到点')
   }
   changeSource(which, percent = this.b.health().percent ?? 75) {
     if (this.b.state().connected) throw new Error('请先断开虚拟挂件')
@@ -220,6 +264,7 @@ export class Lab {
           if (v.guard === 2 && was.guard !== 2) note('同队信号中断')
           if (v.signal && was.signal !== v.signal) note(signals[v.signal])
           if (v.motor && !was.motor) note('振动脉冲')
+          if (v.cue && (v.cue !== was.cue || v.departure !== was.departure)) note(reminderText(v))
           if (v.conserve !== was.conserve) note(energyStages[v.conserve])
           if (v.usbLimit !== was.usbLimit) note(v.usbLimit ? '灯光限亮' : '解除供电限亮')
           if (v.lampReason !== was.lampReason) note(railLabel(v))
@@ -301,6 +346,15 @@ export function lab(d) {
       }
     </section>
     ${
+      l.scene === 'agenda' && !connected
+        ? `<section class="panel stack" id="agenda-lab">
+       <div class="row"><h2>行程提醒 · A</h2><b id="agenda-phase" role="status"></b></div>
+       <p id="agenda-read"></p>
+       <small>左上与右上是第 1 场，向下数到第 5 场。慢呼吸配一振为出发，常亮配两振为开场。只振动时不亮行程灯。</small>
+      </section>`
+        : ''
+    }
+    ${
       l.scene === 'cable' && !connected
         ? `<section class="panel stack" id="cable-lab">
           <div class="row"><h2>电量趋势 · A</h2><b id="cable-source"></b></div>
@@ -357,6 +411,9 @@ export function lab(d) {
     ${hint('只在模拟环境运行。切换场景会改变模拟设置，并保留主挂件已记下的相遇。同一临时身份的贴贴仅记一次，重新演练可重置试验台。真实挂件不受影响。', 'lab')}
   </div>`
 }
+function reminderText(v) {
+  return '第 ' + v.cue + ' 场 · ' + (v.departure ? '出发' : '开场') + (v.dark ? ' · 仅振动' : '')
+}
 function status(v) {
   if (v.restricted) return '供电受限 · 大负载暂停'
   if (v.asleep) return '低压休眠'
@@ -370,6 +427,7 @@ function status(v) {
   if (v.armed) return '等待对方'
   if (v.signal) return '信号 · ' + signals[v.signal]
   if (v.guard === 2) return '同队信号中断'
+  if (v.cue) return reminderText(v)
   if (v.trend) return '同队强度 ' + v.trend + ' / 4'
   if (v.topic) return TOPICS.filter((_, i) => v.topic & (1 << i)).join(' · ')
   if (v.conserve) return energyStages[v.conserve] + ' · ' + powerLabels[v.profile]
@@ -384,6 +442,39 @@ export function paintLab(l) {
   const el = $('#timer-read')
   if (!el) return
   setText(el, (l.b.now / 1000).toFixed(1) + ' s')
+  if ($('#agenda-lab')) {
+    const v = l.b.state(),
+      a = l.b.agenda(),
+      next = upcoming(a)[0]
+    setText(
+      $('#agenda-phase'),
+      v.cue
+        ? reminderText(v)
+        : a.paused
+          ? '挂件暂停'
+          : next
+            ? '等候下一次提醒'
+            : a.rows.length
+              ? '全部已处理'
+              : '尚无行程'
+    )
+    setText(
+      $('#agenda-read'),
+      a.rows.length
+        ? a.rows.length +
+            ' 场 · ' +
+            (next
+              ? '距第 ' +
+                (next.index + 1) +
+                ' 场' +
+                (next.lead ? '出发' : '开场') +
+                '约 ' +
+                Math.max(0, next.at - a.epoch) +
+                ' 秒'
+              : '连接后可查看进度或更换行程')
+        : '点击“到下一次提醒”写入示例并快进。'
+    )
+  }
   if ($('#cable-lab')) {
     const h = l.b.health(),
       v = l.b.state()
@@ -405,10 +496,7 @@ export function paintLab(l) {
   if ($('#rail-lab')) {
     const v = l.b.state()
     setText($('#rail-state'), v.lampReason ? railLabel(v) : v.railActive ? '已上电' : '已关闭')
-    setText(
-      $('#rail-stats'),
-      '启动 ' + v.starts + ' 次 · 写入 ' + v.frames + ' 帧 · 记录 ' + v.count + ' 条'
-    )
+    setText($('#rail-stats'), '启动 ' + v.starts + ' 次 · 写入 ' + v.frames + ' 帧 · 记录 ' + v.count + ' 条')
   }
   if ($('#energy-lab')) {
     const h = l.b.health()

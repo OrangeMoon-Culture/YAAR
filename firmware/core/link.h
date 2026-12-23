@@ -3,6 +3,7 @@
 #include "nvm.h"
 #include "models.h"
 #include "energy.h"
+#include "agenda.h"
 #define YAAR_RX 244
 #define YAAR_TX 244
 #define YAAR_INFO 76
@@ -10,7 +11,7 @@
 #define YAAR_AGE 1800u
 #ifndef YAAR_MAJOR
 #define YAAR_MAJOR 1
-#define YAAR_MINOR 5
+#define YAAR_MINOR 6
 #define YAAR_PATCH 0
 #endif
 #define YAAR_FORMAT 1
@@ -19,7 +20,7 @@ enum y_op {
  Y_READ=16, Y_ACK, Y_RELEASE,
  Y_PAPER=32, Y_PUT, Y_SAVE, Y_SHOW, Y_PANEL, Y_ERASE, Y_PAGE_READ, Y_SCREEN_INFO,
  Y_UPGRADE=48, Y_SEND, Y_APPLY, Y_ABORT,
- Y_TEST=64, Y_HEALTH, Y_GOAL, Y_LAMP_CHECK
+ Y_TEST=64, Y_HEALTH, Y_GOAL, Y_LAMP_CHECK, Y_AGENDA, Y_AGENDA_INFO
 };
 enum y_code {
  Y_OK, Y_UNKNOWN, Y_ACCESS, Y_ARGUMENT, Y_STATE, Y_CONFLICT, Y_IO, Y_POWER, Y_CRC, Y_BUSY, Y_IMAGE
@@ -50,12 +51,13 @@ struct y_device {
  struct ep_nvm *n;
  struct y_port port;
  struct y_energy energy;
+ struct y_agenda agenda;
  uint8_t model,owner[16],salt[16],nonce[16],panel,cards,screen,charging,usb_high;
  uint8_t job,job_page,send_after,test,attempts;
  uint8_t paper[EP_PAPER_BYTES];
  uint16_t faults;
  uint32_t seq,size,pos,crc,desired,last_slot,drops,test_at;
- bool ready,authenticated,reboot,closed,released,lamp_hold,probe;
+ bool ready,authenticated,reboot,closed,released,lamp_hold,probe,lamp_missing;
  uint32_t lamp_failed;
 };
 static inline bool y_usb_limit(const struct y_device *d){

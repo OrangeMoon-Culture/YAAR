@@ -5,6 +5,8 @@ import getpass
 import hashlib
 import json
 import struct
+import re
+from datetime import datetime
 import sys
 from pathlib import Path
 from dataclasses import replace
@@ -12,6 +14,19 @@ from .archive import save_offline
 from .ble import scan, connection
 from .models import HARDWARE, IMAGE_TAGS
 from .protocol import Op, MODELS, MODES, Config, DeviceError, ProtocolError
+
+
+def appointment(text):
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(?:Z|[+-][0-9]{2}:[0-5][0-9]),(?:0|3|5|10|15|20|30|45)", text):
+        raise argparse.ArgumentTypeError("格式示例 2026-12-23T12:20+08:00,10")
+    instant, lead = text.split(",")
+    try:
+        when = datetime.fromisoformat(instant.replace("Z", "+00:00"))
+        if not 2023 <= when.year <= 2100:
+            raise ValueError
+        return int(when.timestamp()), int(lead)
+    except (ValueError, OverflowError, OSError):
+        raise argparse.ArgumentTypeError("请检查日期和时区") from None
 
 
 def parser():
@@ -31,6 +46,12 @@ def parser():
         ("abort", "终止传输"),
     ]:
         sub.add_parser(cmd, help=desc)
+    agenda = sub.add_parser("agenda", help="离线行程，不加参数可查阅挂件中的时间与提醒进度")
+    select = agenda.add_mutually_exclusive_group()
+    select.add_argument("--at", action="append", type=appointment, metavar="2026-12-23T12:20+08:00,10",
+                        help="含时区的整分钟和提前量，按顺序重复 1–5 次会替换整个行程")
+    select.add_argument("--clear", action="store_true", help="清除挂件上的行程和进度")
+    agenda.add_argument("--motor-only", action="store_true", help="仅振动，须已启用振动")
     goal = sub.add_parser("goal", help="按剩余分钟数制定散场保电计划，填 0 清除")
     goal.add_argument("minutes", type=int, metavar="0 或 5…1440")
     goal.add_argument("--reserve", type=int, default=20, metavar="10…50")
@@ -56,7 +77,7 @@ def parser():
     for cmd in ("backup", "sync"):
         s = sub.add_parser(cmd, help="校验后存到本地" + ("，同时确认并清空设备本批次" if cmd == "sync" else "，保留设备原记录"))
         s.add_argument("folder", type=Path)
-    release = sub.add_parser("release", help="解除设备绑定并删除电子纸归档，请先清除屏上显示的私密内容")
+    release = sub.add_parser("release", help="解除设备绑定并删除行程和电子纸归档，请先清除屏上显示的私密内容")
     release.add_argument("--confirm", choices=["DROP"], required=True)
     ota = sub.add_parser("update", help="写入已签名的单板升级镜像，会重启")
     ota.add_argument("manifest", type=Path)
@@ -112,6 +133,21 @@ async def execute(args):
             raise ValueError("归属码文件与板型不匹配")
         state = await s.login()
         cmd = args.cmd
+        if cmd == "agenda":
+            if args.motor_only and not args.at:
+                raise ValueError("仅在设置行程时使用 --motor-only")
+            if tuple(map(int, state.version.split("."))) < (1, 6, 0):
+                raise ValueError("离线行程需要 1.6.0 或更新固件")
+            if args.at or args.clear:
+                result = await s.set_agenda(args.at or [], args.motor_only)
+            else:
+                result = await s.agenda()
+            for row in result["rows"]:
+                row["local"] = datetime.fromtimestamp(row["start"]).astimezone().isoformat(timespec="minutes")
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            if result["rows"]:
+                print("断开后生效。已发起只表示固件提交了提醒，不能确认佩戴者已感知。")
+            return
         if cmd == "screen":
             print(json.dumps(await s.screen_info(), ensure_ascii=False, indent=2))
             print("回执只说明驱动流程，实际画面和残影须目视核对。")

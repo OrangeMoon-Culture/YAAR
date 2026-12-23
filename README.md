@@ -8,7 +8,7 @@
 
 独立实现的离线相遇挂件。AK50 对应约 50 × 100 mm 通行认证，EF47 对应约 47 × 120 mm 白名单凭证。配套程序使用自有协议，不能接入原厂设备或服务。
 
-1.5.0 支持四个独立固件目标和混合型号的离线试验台。查看[四份工程包](hardware/prototype/README.md)、[引脚和内存复核](verification/firmware.txt)及[D2 的上电、振动、屏幕与色彩检查](docs/09-D2振动与裸屏.md)。模拟与软件测试不能替代实板或安全认证。
+1.6.0 增加[离线行程](docs/10-离线行程.md)，四个固件目标与混合型号试验台都可使用。查看[四份工程包](hardware/prototype/README.md)、[引脚和内存复核](verification/firmware.txt)及[D2 的上电、振动、屏幕与色彩检查](docs/09-D2振动与裸屏.md)。模拟与软件测试不能替代实板或安全认证。
 
 ![D2 两种尺寸的卡面与电子纸面](docs/preview/fd2-gallery.png)
 
@@ -31,7 +31,7 @@ Windows 已安装 Python 3.11 或更新版本时，双击 [YAAR-Demo.cmd](YAAR-D
 python -m station serve --demo --port 8724 --open
 ```
 
-选“以云间的身份体验”，进入“四机试验台”，先断开模拟配置连接，再选择“双向贴贴”、“隔人集合”、“散场保电”、“边充边用”或“灯环掉电”。[逐步操作与数据边界](docs/04-应用与试验台.md)。真实挂件使用 [YAAR-Station.cmd](YAAR-Station.cmd) 或 `python -m station serve --open`。
+选“以云间的身份体验”，进入“四机试验台”，先断开模拟配置连接，再选择“双向贴贴”、“隔人集合”、“散场保电”、“边充边用”、“灯环掉电”或“离线行程”。[逐步操作与数据边界](docs/04-应用与试验台.md)。真实挂件使用 [YAAR-Station.cmd](YAAR-Station.cmd) 或 `python -m station serve --open`。
 
 ![设备中枢演示](docs/preview/desk.png)
 
@@ -50,6 +50,7 @@ python -m station serve --demo --port 8724 --open
 - [本地相遇站与隐私规则](station/README.md) 以及 [账户、同步和好友测试](verification/service.txt)
 - [确定性测试](tests/core.c) 与 [运行记录](verification/core.txt)
 - [离线应用](web/app.js)、[四机固件试验台](firmware/simulator/bridge.c)、[协议测试](verification/browser-protocol.txt)和[浏览器回归](verification/browser.txt)
+- [行程的两段提醒、纸卡和进度](docs/10-离线行程.md)、[手写正面灯版](output/pdf/YAAR-C2-agenda-blank.pdf)、[手写侧灯版](output/pdf/YAAR-D2-agenda-blank.pdf)和[闪存断电测试](verification/agenda.txt)
 - [现场问题与改版记录](docs/05-场景评审与改版记录.md)、[保电策略](firmware/core/energy.c)和[故障注入](verification/energy.txt)
 - [逛展功耗、各档续航假设和实测方案](docs/07-功耗与逛展预算.md) · [蓝牙发现模型](engineering/discovery.py)
 - [拔线时的屏幕、马达、灯环与保护门槛](docs/08-拔线与负载交接.md)

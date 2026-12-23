@@ -54,6 +54,12 @@ int fixture_send(const uint8_t *p,int n,uint8_t *q){return (int)y_handle(&dev,p,
 void fixture_fail(int v){fail=(unsigned)v;}
 void fixture_battery(int v){ep_battery(&state,(unsigned)v,false);}
 void fixture_plug(int mv,int good){ep_supply(&state,(unsigned)mv,true,good!=0);}
+/* An independently synchronized, running clock for agenda-only cases.
+ * Default login without this helper models an absent RTC. */
+void fixture_epoch(unsigned epoch){
+ dev.energy.clock_conflict=false;dev.energy.backup=true;ep_clock(&state,epoch);
+ y_agenda_poll(&dev);
+}
 void fixture_event(unsigned when){ep_tick(&state,when);ep_press(&state,EP_BOTH);}
 int fixture_mode(void){return state.cfg.mode;}
 int fixture_rotate(void){return y_rotate(&dev);}

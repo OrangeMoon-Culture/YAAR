@@ -32,6 +32,8 @@ export const OP = Object.freeze({
   HEALTH: 65,
   GOAL: 66,
   LAMP_CHECK: 67,
+  AGENDA: 68,
+  AGENDA_INFO: 69,
 })
 const errors = [
   '完成',
@@ -131,6 +133,88 @@ export function configBytes(c) {
     u16(c.timer),
     u16(c.anchor)
   )
+}
+export const LEADS = Object.freeze([0, 3, 5, 10, 15, 20, 30, 45])
+const epochOK = (n) => Number.isInteger(n) && n >= 1704067200 && n < 4102444800
+export function agendaBytes(rows, dark = false, issued = null) {
+  if (!Array.isArray(rows) || rows.length > 5 || typeof dark !== 'boolean') throw Error('行程最多五场')
+  const out = new Uint8Array(11)
+  if (!rows.length) {
+    if (dark) throw Error('清除行程时无需选择振动')
+    return out
+  }
+  if (issued !== null && !epochOK(issued)) throw Error('请先校时')
+  let first,
+    prev,
+    high = 0
+  for (const [i, row] of rows.entries()) {
+    const { start, lead } = row || {}
+    const code = LEADS.indexOf(lead)
+    if (!epochOK(start) || start % 60 || code < 0) throw Error('请检查第 ' + (i + 1) + ' 场的时间和提前量')
+    if (issued !== null && (start - lead * 60 < issued + 15 || start > issued + 172800))
+      throw Error('第 ' + (i + 1) + ' 场提醒需至少留出 15 秒，开场须在今后 48 小时内')
+    if (!i) {
+      first = start
+      out.set(u32((start / 60) | (code << 27) | (+dark << 30)))
+    } else {
+      if (start <= prev || start - first > 86400)
+        throw Error('请将开场时间从早到晚排列，首尾不能超过 24 小时')
+      const packed = ((start - first) / 60) | (code << 11)
+      out[i + 3] = packed & 255
+      high |= (packed >>> 8) << ((i - 1) * 6)
+    }
+    prev = start
+  }
+  out.set(u32(high).subarray(0, 3), 8)
+  return out
+}
+export function parseAgenda(b) {
+  if (b.length !== 25 || b[0] !== 1) throw new WireError('行程格式不匹配')
+  const flags = b[1],
+    raw = b.slice(2, 13),
+    header = get32(raw),
+    issued = get32(b, 13),
+    dispatched = get16(b, 17),
+    skipped = get16(b, 19),
+    epoch = get32(b, 21),
+    dark = !!(header & (1 << 30))
+  if (!!(flags & 1) !== (epochOK(epoch) && !(flags & 64)) || (flags & 2 && !(flags & 1)))
+    throw new WireError('时钟状态冲突')
+  const rows = []
+  if (issued) {
+    const first = (header & 0x7ffffff) * 60
+    rows.push({ start: first, lead: LEADS[(header >>> 27) & 7] })
+    const high = raw[8] | (raw[9] << 8) | (raw[10] << 16)
+    for (let i = 0; i < 4; i++) {
+      const packed = raw[4 + i] | (((high >>> (i * 6)) & 63) << 8)
+      if (packed) rows.push({ start: first + 60 * (packed & 2047), lead: LEADS[packed >>> 11] })
+    }
+  }
+  let check
+  try {
+    check = agendaBytes(rows, dark, issued || null)
+  } catch {
+    throw new WireError('行程回读损坏')
+  }
+  const mask = rows.reduce((n, r, i) => n | ((r.lead ? 33 : 1) << i), 0)
+  if (!equal(check, raw) || dispatched & skipped || (dispatched | skipped) & ~mask)
+    throw new WireError('行程回读或进度异常')
+  return {
+    rows,
+    dark,
+    issued,
+    dispatched,
+    skipped,
+    epoch,
+    clock: !!(flags & 1),
+    backup: !!(flags & 2),
+    error: !!(flags & 4),
+    paused: !!(flags & 8),
+    motor: !!(flags & 16),
+    lights: !!(flags & 32),
+    conflict: !!(flags & 64),
+    cleanup: !!(flags & 128),
+  }
 }
 export function thresholds(s) {
   const [major, minor, patch] = String(s?.version || '0.0.0')
@@ -288,8 +372,7 @@ export function parseHealth(b) {
     count: b[23],
     lower: get16(b, 16) / 100,
     upper: get16(b, 18) / 100,
-    minutes:
-      trend && target ? [Math.floor(get16(b, 24) / 15) * 15, Math.ceil(get16(b, 26) / 15) * 15] : null,
+    minutes: trend && target ? [Math.floor(get16(b, 24) / 15) * 15, Math.ceil(get16(b, 26) / 15) * 15] : null,
     rtcTime: get32(b, 28),
     budget: target && matched ? get16(b, 32) / 100 : null,
     observed: b[23] === 11 ? get16(b, 34) / 100 : null,
@@ -443,8 +526,21 @@ export class Session {
       status.screen = status.display.stage
       status.page = status.display.page
     }
+    if (status.bound && !status.job && !status.reboot && (major > 1 || (major === 1 && minor >= 6))) {
+      status.agenda = parseAgenda(await this.call(OP.AGENDA_INFO))
+    }
     this.state = status
     return status
+  }
+  async setAgenda(rows, dark = false) {
+    const data = agendaBytes(rows, dark)
+    if (!this.state?.agenda) throw Error('请先连接已关联的挂件，离线行程需要 1.6.0 或更新固件')
+    await this.call(OP.AGENDA, data)
+    const s = await this.info()
+    const a = s.agenda
+    if (!a || a.error || a.cleanup || !equal(data, agendaBytes(a.rows, a.dark)))
+      throw new WireError('行程未能完整核对，请重连检查')
+    return a
   }
   async goal(target = 0, reserve = 0) {
     if (

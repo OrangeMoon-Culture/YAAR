@@ -9,6 +9,8 @@ import {
   DeviceError,
   OP,
   configBytes,
+  agendaBytes,
+  parseAgenda,
   ownerCode,
   hex,
   unhex,
@@ -293,7 +295,7 @@ test('Web Bluetooth API adapter handles busy responses, DataView offsets and dis
   globalThis.isSecureContext = true
   const s = await chooseBadge({ key }, false, () => drops++, bt)
   assert.equal(s.state.model, 'AK50')
-  assert.deepEqual(writes, [OP.AUTH, OP.CLOCK, OP.INFO, OP.HEALTH])
+  assert.deepEqual(writes, [OP.AUTH, OP.CLOCK, OP.INFO, OP.HEALTH, OP.AGENDA_INFO])
   device.dispatchEvent(new Event('gattserverdisconnected'))
   assert.equal(drops, 1)
   await assert.rejects(s.info(), WireError)
@@ -817,4 +819,197 @@ test('reject contradictory, stale or incomplete screen reports', () => {
     assert.throws(() => parseScreen(bad), WireError)
   }
   assert.throws(() => parseScreen(good.slice(1)), WireError)
+})
+
+const day = 1800000000
+const stops = [7, 19, 270, 773, 1447].map((x, i) => ({
+  start: day + 60 * (x + 1),
+  lead: [5, 15, 30, 0, 45][i],
+}))
+test('agenda encodes the same eleven bytes as the Python client and rejects contradictory status', () => {
+  assert.equal(hex(agendaBytes(stops, true, day + 6)), '88c3c9510c07fea0602cf4')
+  for (const pair of [
+    [null],
+    [...stops, stops[4]],
+    [stops[1], stops[0]],
+    [{ start: day, lead: 0 }],
+    [{ start: day + 21, lead: 3 }],
+    [{ start: day + 60, lead: 6 }],
+    [{ start: day + 60, lead: 5 }],
+  ])
+    assert.throws(() => agendaBytes(pair, false, day))
+  const reply = bytes(1, 1, ...agendaBytes(stops, true), 0, 210, 73, 107, 0, 0, 0, 0, 0, 210, 73, 107)
+  // Require a canonical encoding, disjoint progress and a known clock state.
+  const view = new DataView(reply.buffer)
+  view.setUint32(13, day, true)
+  view.setUint32(21, day, true)
+  assert.deepEqual(parseAgenda(reply).rows, stops)
+  assert.throws(() => parseAgenda(reply.slice(0, 24)), WireError)
+  for (const [i, mask] of [
+    [0, 1],
+    [1, 64],
+    [5, 128],
+    [18, 1],
+    [20, 128],
+  ]) {
+    const bad = reply.slice()
+    bad[i] ^= mask
+    assert.throws(() => parseAgenda(bad), WireError)
+  }
+  reply[17] = 1
+  reply[19] = 1
+  assert.throws(() => parseAgenda(reply), WireError)
+})
+test('four virtual badges, agenda at MTU 23, same-frame collision, no encounter log and no retry replay', async () => {
+  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D']) {
+    const b = await bench(model)
+    b.boot(false, day)
+    const transport = b.transport(true)
+    const exchange = transport.exchange,
+      writes = []
+    transport.exchange = async (packet) => {
+      writes.push([packet[0], packet.length])
+      return exchange(packet)
+    }
+    let session = await Session.connect(transport, key)
+    const rows = [
+      { start: day + 240, lead: 3 },
+      { start: day + 420, lead: 3 },
+    ]
+    assert.deepEqual(session.state.agenda.rows, [])
+    const ack = await session.setAgenda(rows)
+    assert.equal(ack.issued, day)
+    assert.ok(ack.clock && ack.backup && ack.motor && ack.lights)
+    assert.deepEqual(
+      writes.filter(([op]) => op === OP.AGENDA),
+      [[68, 20]]
+    )
+    await session.configure({ ...DEFAULT_CFG, mode: 1 })
+    session.close()
+    b.advance(60000)
+    assert.equal(b.state().cue, 1)
+    assert.ok(b.state().departure && b.state().motor)
+    b.advance(680)
+    const px = b.state().pixels
+    assert.ok(px.slice(0, 3).some(Boolean) && !px.slice(3, 27).some(Boolean))
+    assert.deepEqual(px.slice(0, 3), px.slice(27))
+    b.boot(true, day + 62)
+    b.advance(300)
+    assert.equal(b.state().cue, 0)
+    session = await b.connect(true)
+    assert.equal((await session.setAgenda(rows)).dispatched, 32)
+    assert.equal(await session.download(), null)
+    session.close()
+    b.advance(178000)
+    assert.equal(b.state().cue, 1)
+    assert.equal(b.state().departure, false)
+    b.advance(6500)
+    assert.equal(b.state().cue, 2)
+    assert.equal(b.state().departure, true)
+    assert.equal(b.agenda().dispatched, 97)
+    session = await b.connect()
+    assert.deepEqual((await session.setAgenda([])).rows, [])
+    session.close()
+    b.boot(true, day + 420)
+    b.advance(1000)
+    assert.equal(b.state().cue, 0)
+    assert.equal(b.agenda().issued, 0)
+  }
+})
+test('motor-only agenda stays dark in sync, refuses disabled haptics, expires offline and leaves only time data', async () => {
+  const b = await bench()
+  b.boot(false, day)
+  let s = await b.connect()
+  await s.configure({ ...DEFAULT_CFG, mode: 3, options: 16 })
+  await assert.rejects(s.setAgenda(stops, true), DeviceError)
+  await s.configure({ ...DEFAULT_CFG, mode: 3 })
+  await s.setAgenda(
+    stops.map((row) => ({ ...row, title: '不上传的场次' })),
+    true
+  )
+  assert.equal(JSON.stringify(s.state.agenda).includes('不上传'), false)
+  s.close()
+  b.advance(180000)
+  assert.ok(b.state().cue && b.state().dark && b.state().motor)
+  b.advance(1000)
+  assert.equal(b.state().pixels.some(Boolean), false)
+  b.boot(true, day + 90000)
+  b.advance(1500)
+  assert.equal(b.state().cue, 0)
+  const a = b.agenda()
+  assert.equal(a.dispatched, 32)
+  assert.equal(a.dispatched | a.skipped, 767)
+  s = await b.connect()
+  await s.call(OP.RELEASE, utf8('DROP'))
+  s.close()
+  b.boot(true, day)
+  assert.equal(b.agenda().issued, 0)
+})
+
+import {
+  localMinute,
+  parseLocal,
+  reconcile,
+  shortTitle,
+  samples,
+  agendaIssues,
+  remember,
+  upcoming,
+  validate,
+} from '../web/agenda.js'
+import { blankPaper } from '../web/paper.js'
+test('local agenda rejects DST gaps, repeated wall times and misleading labels', () => {
+  const old = process.env.TZ
+  try {
+    process.env.TZ = 'America/New_York'
+    assert.throws(() => parseLocal('2026-11-01T01:30'), /重复/)
+    assert.throws(() => parseLocal('2026-03-08T02:30'), /不存在/)
+    process.env.TZ = 'Australia/Lord_Howe'
+    assert.throws(() => parseLocal('2026-04-05T01:45'), /重复/)
+    process.env.TZ = 'Asia/Shanghai'
+    const t = parseLocal('2028-02-29T23:55')
+    assert.equal(localMinute(t + 600), '2028-03-01T00:05')
+    assert.throws(() => parseLocal('2027-02-29T23:55'))
+    assert.equal(shortTitle('👩‍💻跨\u202E夜签到啦'), '👩‍💻跨夜签到啦')
+    assert.throws(() => shortTitle('一二三四五六七八九'))
+    assert.deepEqual(agendaIssues(samples(day)), [])
+    const tie = [
+      { start: t, lead: 0 },
+      { start: t + 180, lead: 3 },
+    ]
+    assert.match(agendaIssues(tie)[0], /同一分钟/)
+    assert.equal(upcoming({ rows: tie })[0].lead, false)
+    tie[1].lead = 5
+    assert.match(agendaIssues(tie)[0], /开场前/)
+  } finally {
+    if (old === undefined) delete process.env.TZ
+    else process.env.TZ = old
+  }
+})
+test('temporary agenda edits survive only one unit, repeated saves preserve progress and switching wipes staged paper', async () => {
+  const b = await bench()
+  b.boot(false, day)
+  const session = await b.connect()
+  const d = { paper: blankPaper(), session }
+  const a = await session.setAgenda(stops, true)
+  const rows = stops.map((r) => ({ ...r, title: '临时' }))
+  remember(d, rows)
+  d.agendaDraft = { unit: session.state.unit, rows, zone: Intl.DateTimeFormat().resolvedOptions().timeZone }
+  const raw = new Uint8Array(5000)
+  d.paper.cards[0] = { agendaUnit: d.agendaNames.unit, raw }
+  reconcile(d)
+  assert.equal(d.agendaDraft.rows[1].title, '临时')
+  const base = { rows, dark: true }
+  assert.ok(validate(base, { ...a, epoch: day + 10000 }, session.state.cfg))
+  assert.throws(
+    () => validate({ ...base, dark: false }, { ...a, epoch: day + 10000 }, session.state.cfg),
+    /15 秒/
+  )
+  d.session = { state: { ...session.state, unit: 'another-unit' } }
+  reconcile(d)
+  assert.equal(d.agendaDraft, null)
+  assert.equal(d.agendaNames, null)
+  assert.equal(d.paper.cards[0].type, 'meet')
+  assert.ok(raw.every((n) => n === 255))
+  session.close()
 })

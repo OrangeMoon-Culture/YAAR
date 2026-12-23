@@ -72,7 +72,7 @@ void power_poll(void){
  bool settling=path.waiting;
  y_path_read(&path,usb,now);
  if(pg_read<0||contact<0)badge.faults|=YF_GUARD;
- bool heavy=pass.alert||pass.tone||pass.locating||pass.cfg.mode==EP_SYNC||pass.cfg.mode==EP_TEAM;
+ bool heavy=pass.alert||pass.cue_row||pass.tone||pass.locating||pass.cfg.mode==EP_SYNC||pass.cfg.mode==EP_TEAM;
  uint32_t period=usb||pass.connected||pass.low||heavy?1000:15000;
  if(pass.asleep&&!usb)period=30000;
  if(usb&&!pack.on)period=250;

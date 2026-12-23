@@ -30,7 +30,7 @@ int io_init(void){
  if(irq(0,&left,GPIO_INT_EDGE_BOTH)||irq(1,&right,GPIO_INT_EDGE_BOTH)
     ||irq(2,&cable,GPIO_INT_EDGE_BOTH))return -EIO;
  if(guards_init())badge.faults|=YF_GUARD;
- if(lights_init())badge.faults|=YF_LED;
+ if(lights_init()){badge.faults|=YF_LED;badge.lamp_missing=true;}
  if(!motion_init()||irq(3,&movement,GPIO_INT_EDGE_TO_ACTIVE))badge.faults|=YF_SENSOR;
  y_keys_init(&buttons,keys(),k_uptime_get_32());
  io_ready=true;
@@ -75,7 +75,7 @@ uint32_t io_next_wait(void){
  if(y_keys_active(&buttons))return 6;
  if(pass.tone||pass.connected||badge.test||pass.confirmed||paper_busy())return 15;
  if(pass.alert||pass.armed||pass.targeting||pass.locating||pass.cfg.mode==EP_SYNC
-    ||pass.cfg.mode==EP_TEAM||pass.cfg.mode==EP_ANCHOR||pass.reminding||pass.feedback)return 40;
+    ||pass.cfg.mode==EP_TEAM||pass.cfg.mode==EP_ANCHOR||pass.reminding||pass.feedback||pass.cue_row)return 40;
  if(pass.low||!pass.bound||radio_control_active()||pass.cfg.mode==EP_RADAR)return 70;
  if(pass.timer_on)return 220;
  return 1000;

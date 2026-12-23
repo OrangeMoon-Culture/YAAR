@@ -61,6 +61,8 @@ class Op(IntEnum):
     HEALTH = 65
     GOAL = 66
     LAMP_CHECK = 67
+    AGENDA = 68
+    AGENDA_INFO = 69
 
 
 class ProtocolError(Exception):
@@ -211,6 +213,87 @@ TREND_REASONS = (
     "变化太小",
     "电池电压偏低，请先充电",
 )
+
+
+LEADS = (0, 3, 5, 10, 15, 20, 30, 45)
+
+
+def agenda_bytes(rows, motor_only=False, issued=None):
+    """Ordered (start UTC seconds, advance minutes) pairs. Empty rows revoke."""
+    if type(motor_only) is not bool or not isinstance(rows, (list, tuple)) or len(rows) > 5:
+        raise ValueError("行程最多五场")
+    if not rows:
+        if motor_only:
+            raise ValueError("清除行程时无需选择振动")
+        return bytes(11)
+    if issued is not None and (type(issued) is not int or not 1704067200 <= issued < 4102444800):
+        raise ValueError("请先校时")
+    data = bytearray(11)
+    prev = first = high = 0
+    for i, row in enumerate(rows):
+        if not isinstance(row, (tuple, list)) or len(row) != 2:
+            raise ValueError("每场须填写时刻和提前分钟数")
+        start, lead = row
+        if (type(start) is not int or not 1704067200 <= start < 4102444800 or start % 60
+                or type(lead) is not int or lead not in LEADS):
+            raise ValueError("请用整分钟，提前量可选 " + "、".join(map(str, LEADS)))
+        if issued is not None and (start - lead * 60 < issued + 15 or start > issued + 172800):
+            raise ValueError(f"第 {i+1} 场提醒需至少留出 15 秒，开场须在今后 48 小时内")
+        code = LEADS.index(lead)
+        if not i:
+            first = start
+            data[0:4] = u32(start // 60 | code << 27 | int(motor_only) << 30)
+        else:
+            if start <= prev or start - first > 86400:
+                raise ValueError("开场时间须依次递增，首尾不能超过 24 小时")
+            value = (start - first) // 60 | code << 11
+            data[3 + i] = value & 255
+            high |= (value >> 8) << (6 * (i - 1))
+        prev = start
+    data[8:] = high.to_bytes(3, "little")
+    return bytes(data)
+
+
+def agenda_report(b):
+    if len(b) != 25 or b[0] != 1:
+        raise ProtocolError("行程格式不匹配")
+    flags, raw, issued, sent, missed, now = struct.unpack("<B11sIHHI", b[1:])
+    if (bool(flags & 1) != (1704067200 <= now < 4102444800 and not flags & 64)
+            or flags & 2 and not flags & 1):
+        raise ProtocolError("时钟状态冲突")
+    header = int.from_bytes(raw[:4], "little")
+    motor_only = bool(header & (1 << 30))
+    rows = []
+    if issued:
+        first = (header & 0x7ffffff) * 60
+        rows.append((first, LEADS[(header >> 27) & 7]))
+        high = int.from_bytes(raw[8:], "little")
+        for i in range(4):
+            row = raw[4 + i] | ((high >> (6 * i)) & 63) << 8
+            if row:
+                rows.append((first + 60 * (row & 2047), LEADS[row >> 11]))
+    try:
+        check = agenda_bytes(rows, motor_only, issued or None)
+    except ValueError as exc:
+        raise ProtocolError("行程回读损坏") from exc
+    mask = sum((33 if lead else 1) << i for i, (_, lead) in enumerate(rows))
+    if raw != check or sent & missed or (sent | missed) & ~mask:
+        raise ProtocolError("行程回读或进度异常")
+
+    def status(i):
+        return "已发起" if sent & 1 << i else "已错过" if missed & 1 << i else "待提醒"
+
+    return {
+        "epoch": now, "issued": issued or None, "motor_only": motor_only,
+        "clock_ok": bool(flags & 1), "rtc_backup": bool(flags & 2),
+        "error": bool(flags & 4), "paused": bool(flags & 8),
+        "motor_available": bool(flags & 16), "lights_available": bool(flags & 32),
+        "clock_conflict": bool(flags & 64), "cleanup_pending": bool(flags & 128),
+        "rows": [
+            {"start": start, "lead": lead, "departure": status(i+5) if lead else None, "opening": status(i)}
+            for i, (start, lead) in enumerate(rows)
+        ],
+    }
 
 
 def screen_report(b):
@@ -377,6 +460,18 @@ class Session:
 
     async def screen_info(self):
         return screen_report(await self.call(Op.SCREEN_INFO))
+
+    async def agenda(self):
+        return agenda_report(await self.call(Op.AGENDA_INFO))
+
+    async def set_agenda(self, rows, motor_only=False):
+        data = agenda_bytes(rows, motor_only)
+        await self.call(Op.AGENDA, data)
+        raw = await self.call(Op.AGENDA_INFO)
+        result = agenda_report(raw)
+        if raw[2:13] != data or result["error"] or result["cleanup_pending"]:
+            raise ProtocolError("行程未能完整核对，请重连检查")
+        return result
 
     async def health(self):
         return health_report(await self.call(Op.HEALTH))

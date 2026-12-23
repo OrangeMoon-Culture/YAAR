@@ -17,6 +17,19 @@ struct ep_nvm {
 };
 /* The two fields identify one committed card slot. They are not an optical test. */
 struct ep_revision {uint32_t number,crc;};
+/* Optional tail after the legacy settings record. One independently written
+ * word per alert keeps the two settings sectors out of the reminder loop. */
+#define EP_AGENDA_BYTES 11u
+#define EP_STAMPS 10u
+struct ep_plan {
+ uint8_t data[EP_AGENDA_BYTES];
+ uint32_t issued;
+ uint16_t dispatched,skipped;
+};
+int ep_retire_plan(struct ep_nvm *,bool powered);
+int ep_read_plan(const struct ep_nvm *,struct ep_plan *);
+int ep_save_plan(struct ep_nvm *,const uint8_t[32],const struct ep_revision *,const struct ep_plan *);
+int ep_stamp(struct ep_nvm *,const struct ep_plan *,unsigned,bool);
 struct ep_log {
  struct ep_nvm nv;
  struct ep *app;

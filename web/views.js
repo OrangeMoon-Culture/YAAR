@@ -1,3 +1,4 @@
+import { agendaSummary } from './agenda.js'
 import { energyNote } from './energy.js'
 import {
   e,
@@ -198,8 +199,7 @@ export function current(d) {
 export function preflight(d) {
   const s = d.session?.state
   const tasks = []
-  const add = (good, icon, label, info, act, level = 1) =>
-    tasks.push({ good, icon, label, info, act, level })
+  const add = (good, icon, label, info, act, level = 1) => tasks.push({ good, icon, label, info, act, level })
   if (!s) {
     add(false, 'bluetooth', '连接后检查', '读取电压、存储和故障信息', 'connect')
     add(true, 'paper', '提前写好行程', '离线也能制作两张卡片', 'paper')
@@ -249,6 +249,11 @@ export function preflight(d) {
       'energy',
       h.target && (h.stage === 2 || h.reason === 2 || h.reason === 3) ? 2 : 1
     )
+  }
+  if (s.agenda) {
+    const item = agendaSummary(s.agenda)
+    if (d.agendaDraft && !item.warning) item.text = '连接曾中断，继续编辑临时草稿'
+    add(false, 'clock', item.title, item.text, 'agenda', item.warning ? 2 : 1)
   }
   add(
     s.count < 1230,

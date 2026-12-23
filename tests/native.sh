@@ -23,8 +23,10 @@ gcc "${flags[@]}" firmware/core/panel.c tests/panel.c -o .work/test/panel
 .work/test/panel | tee verification/panel.txt
 gcc "${flags[@]}" firmware/core/panel.c tests/glass.c -o .work/test/glass
 .work/test/glass | tee verification/D2/glass.txt
-gcc "${flags[@]}" firmware/core/{echo,nvm,link,screen,energy,instruments}.c tests/screen.c -o .work/test/screen
+gcc "${flags[@]}" firmware/core/{echo,nvm,agenda,link,screen,energy,instruments}.c tests/screen.c -o .work/test/screen
 .work/test/screen | tee verification/screen.txt
+gcc "${flags[@]}" firmware/core/{echo,lights,nvm,agenda,link,screen,energy,instruments}.c tests/agenda.c -o .work/test/agenda
+.work/test/agenda | tee verification/agenda.txt
 gcc "${flags[@]}" firmware/core/instruments.c tests/instruments.c -o .work/test/instruments
 .work/test/instruments | tee verification/instruments.txt
 gcc "${flags[@]}" firmware/core/energy.c firmware/core/echo.c firmware/core/instruments.c firmware/core/lights.c tests/energy.c -o .work/test/energy
@@ -32,6 +34,6 @@ gcc "${flags[@]}" firmware/core/energy.c firmware/core/echo.c firmware/core/inst
 gcc "${flags[@]}" firmware/core/image.c firmware/core/echo.c tests/images.c -o .work/test/images
 .work/test/images | tee verification/images.txt
 gcc -fPIC -shared -std=c11 -g -O1 -fsanitize=undefined -fno-sanitize-recover=all -Wall -Wextra -Werror \
- -Ifirmware/core firmware/core/echo.c firmware/core/nvm.c firmware/core/link.c firmware/core/screen.c firmware/core/energy.c firmware/core/instruments.c tests/session_fixture.c -o .work/test/session.so
+ -Ifirmware/core firmware/core/echo.c firmware/core/nvm.c firmware/core/agenda.c firmware/core/link.c firmware/core/screen.c firmware/core/energy.c firmware/core/instruments.c tests/session_fixture.c -o .work/test/session.so
 python3 -m unittest -v tests.test_link 2>&1 | tee .work/test/link.log
 sed -E 's/in [0-9.]+s//;s/[[:space:]]+$//' .work/test/link.log > verification/link.txt

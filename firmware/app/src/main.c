@@ -81,6 +81,7 @@ int main(void){
   }
   radio_poll();
   if(radio_reboot()){guard_shutdown();io_off();radio_off();sys_reboot(SYS_REBOOT_COLD);}
+  y_agenda_poll(&badge);
   paper_poll();
   if((pass.actions&EP_W_SAVE)&&!pass.connected&&!pass.asleep&&!badge.reboot){
    pass.actions&=~EP_W_SAVE;

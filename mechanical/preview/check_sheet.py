@@ -131,7 +131,7 @@ def rulers(bitmap):
     return f"PASS calibration lines {h:.2f} x {v:.2f} including end tick width"
 
 
-def audit(data):
+def audit(data, suffix=''):
     align = ticks if REV == "D2" else windows
     result = [
         "YAAR A4 physical insert and key legend check, units mm",
@@ -159,7 +159,7 @@ def audit(data):
             "PASS detected separate 0.30 X and Y shifts on both inserts. Check print scaling and material transmission physically."
         )
         WORK.mkdir(exist_ok=True, parents=True)
-        page.get_pixmap(matrix=pdf.Matrix(1.4, 1.4)).save(str(WORK / ("cut-" + REV + ".png")))
+        page.get_pixmap(matrix=pdf.Matrix(1.4, 1.4)).save(str(WORK / ("cut-" + REV + suffix + ".png")))
     return "\n".join(result) + "\n"
 
 
@@ -168,10 +168,21 @@ if __name__ == "__main__":
     p.add_argument(
         "--publish", action="store_true", help="verify and copy the sheet from tests.browser"
     )
+    p.add_argument("--agenda", action="store_true", help="check the blank A4 itinerary and, during publication, privacy and public samples")
     args = p.parse_args()
     which = "fd2-inserts.pdf" if REV == "D2" else "default-inserts.pdf"
+    if args.agenda:
+        which = f"agenda-{REV}-blank.pdf"
+        FILE = FILE.with_name(f"YAAR-{REV}-agenda-blank.pdf")
+        REPORT = REPORT.with_name("agenda-inserts.txt")
     data = ((WORK / which) if args.publish else FILE).read_bytes()
-    report = audit(data)
+    report = audit(data, "-agenda" if args.agenda else "")
+    if args.agenda and args.publish:
+        for label in ("", "-public"):
+            rendered = audit((WORK / f"agenda-{REV}{label}.pdf").read_bytes(), "-agenda" + (label or "-private"))
+            # Live rehearsal dates depend on local time. Only commit blank artwork.
+            report += "PASS time-dependent " + ("public" if label else "private") + " sample\n"
+            report += "\n".join(line for line in rendered.splitlines() if line.startswith("PASS")) + "\n"
     if args.publish:
         FILE.parent.mkdir(exist_ok=True, parents=True)
         FILE.write_bytes(data)

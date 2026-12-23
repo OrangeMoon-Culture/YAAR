@@ -18,7 +18,7 @@ mkdir -p .work/test verification
 gcc "${flags[@]}" tests/boot_board.c "${files[@]}" -o .work/test/boot_board
 gcc -std=c11 -Wall -Wextra -Werror -O2 -Ifirmware/core tests/images.c firmware/core/image.c firmware/core/echo.c -o .work/test/images_board
 [ "${1:-}" != "--compile" ] || exit 0
-from="${1:-.work/images/1.4.1}"
+from="${1:-.work/images/1.5.0}"
 to="${2:-.work/images/$(tr -d '\r\n' < firmware/release.txt)}"
 for model in AK50 EF47 AK50D EF47D; do
   case "$model" in
@@ -28,9 +28,6 @@ for model in AK50 EF47 AK50D EF47D; do
     EF47D) id=4; other=EF47;;
   esac
   baseline=$from
-  if [ "$id" -ge 3 ] && [ ! -d "$from/$model" ] && [ -z "${1:-}" ]; then
-    baseline=.work/images/1.4.99
-  fi
   echo "$model"
   cmp "$baseline/$model/public.der" "$to/$model/public.der"
   .work/test/images_board "$id" "$baseline/$model/update.bin" "$to/$model/update.bin"

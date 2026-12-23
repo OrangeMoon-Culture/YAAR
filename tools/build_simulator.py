@@ -23,6 +23,7 @@ files += [
         "ring.c",
         "lamp_policy.c",
         "nvm.c",
+        "agenda.c",
         "controls.c",
         "link.c",
         "screen.c",

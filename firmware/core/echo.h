@@ -10,6 +10,7 @@
 #define EP_EID 6
 #define EP_PIXELS 10
 #define EP_VERSION 1
+#define EP_CUE_MS 6500u
 enum ep_mode { EP_PAUSED, EP_BEACON, EP_RADAR, EP_SYNC, EP_TEAM, EP_ANCHOR };
 enum ep_effect { EP_HEART, EP_BREATHE, EP_SOLID };
 enum ep_option {
@@ -58,7 +59,7 @@ struct ep {
  struct ep_record records[EP_CAP];
  uint16_t map[EP_MAP];
  uint16_t count, battery, leader, phase, touch_index;
- uint32_t generation;
+ uint32_t generation, cue_at;
  uint32_t now, last, last_sync, wall, wall_ms, armed_at, near_at, touched_at;
  uint32_t alert_at, tone_at, last_alert, last_boost, boost_at, target_at;
  uint32_t timer_at, timer_ms, check_at, team_seen, locate_at, feedback_at;
@@ -75,7 +76,8 @@ struct ep {
  struct ep_msg msg;
  struct ep_recent recent[12];
  uint32_t relay_start, last_forward, msg_at, signal_at;
- bool forwarding, message_visible;
+ bool forwarding, message_visible, cue_lead, cue_dark, cue_pulse;
+ uint8_t cue_row;
  uint16_t counter;
 };
 extern const struct ep_profile ep_profiles[];
@@ -103,6 +105,7 @@ void ep_render(const struct ep *,struct ep_output *);
 void ep_arm(struct ep *);
 void ep_locate(struct ep *);
 void ep_timer(struct ep *,unsigned minutes);
+void ep_cue(struct ep *,uint8_t row,bool lead,bool dark,bool pulse);
 uint8_t ep_match(uint8_t a,uint8_t b);
 void ep_put16(uint8_t *,uint16_t);
 void ep_put32(uint8_t *,uint32_t);

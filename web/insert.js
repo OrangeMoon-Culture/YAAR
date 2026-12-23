@@ -181,6 +181,145 @@ export function drawInsert(canvas, model, scale = 24, caption = '') {
   }
 }
 
+// Same coordinates as the optical apertures. A public face without times also
+// hides the number of active rows. The separate label is always for the owner.
+export function agendaCenters(model) {
+  const [, h] = passSize(model)
+  return Array.from({ length: 5 }, (_, i) =>
+    model.endsWith('D') ? 12 + (i * (h - 19)) / 4 : 13 + (i * (h - 30)) / 4
+  )
+}
+export function drawAgendaFace(view, model, rows, show = false, scale = 20) {
+  const [w, h] = passSize(model),
+    dark = model.startsWith('AK'),
+    side = model.endsWith('D')
+  const bg = dark ? '#0c2d34' : '#f0ecda',
+    ink = dark ? '#f3efdf' : '#15333b',
+    marker = dark ? '#89d9cb' : '#25756a',
+    stripe = dark ? '#2c5054' : '#cdcfb9',
+    orange = '#ff6a30'
+  const { rect, text } = tools(view, w, h, scale, bg)
+  const c = view.getContext('2d')
+  const circle = (x, y, r, col) => {
+    c.beginPath()
+    c.arc(x, y, r, 0, 2 * Math.PI)
+    c.fillStyle = col
+    c.fill()
+  }
+  const mid = w / 2,
+    centers = agendaCenters(model)
+  rect(2, 1.95, 3.4, 3.4, orange)
+  for (let i = 0; i < 3; i++) rect(2.72 + i * 0.82, 2.67, 0.32, 1.94, bg)
+  text('YAAR', 6.9, 3.76, 3.45, 14, ink, 'left', 900)
+  text('FIELD DAY   /   ' + model, w - 2.25, 3.77, 2.1, 24, ink, 'right', 700, true)
+  rect(2, 6.44, w - 4, 0.17, ink)
+  const track = show ? 11.6 : mid
+  rect(track - 0.33, centers[0], 0.66, centers[4] - centers[0], marker)
+  for (let i = 0; i < 5; i++) {
+    const y = centers[i],
+      r = rows[i]
+    if (i < 4) {
+      const center = (y + centers[i + 1]) / 2
+      if (show) {
+        for (let k = 0; k < 12; k++) rect(16 + (k * (w - 26)) / 12, center, (w - 26) / 18, 0.1, stripe)
+      } else {
+        for (let k = 0; k < 5; k++)
+          for (const sign of [-1, 1]) {
+            const z = (5 - k) * 0.58
+            rect(mid + sign * (3.3 + k * 1.6) - 0.25, center - z / 2, 0.5, z, stripe)
+          }
+      }
+      circle(track, center, 1.1, bg)
+      circle(track, center, 0.58, orange)
+    }
+    rect(2, y - 0.08, w - 4, 0.16, stripe)
+    circle(track, y, show ? 3.55 : 5.1, bg)
+    circle(track, y, show ? 2.83 : 4.22, show && !r ? stripe : ink)
+    text(
+      String(i + 1).padStart(2, '0'),
+      track,
+      y + 0.09,
+      show ? 3.45 : 5.25,
+      show ? 4.62 : 6.75,
+      bg,
+      'center',
+      900,
+      true
+    )
+    if (show) {
+      rect(15.35, y - 5.05, w - 24.15, 10.1, bg)
+      if (r) {
+        text(r.clock, 15.6, y - 1.85, 4.55, 13.6, ink, 'left', 900, true)
+        text(r.date, w - 9.35, y - 1.84, 2.1, w - 39, marker, 'right', 700, true)
+        text(r.title || '第 ' + (i + 1) + ' 场', 15.6, y + 2.24, 3.2, w - 25, ink, 'left', 750)
+      } else rect(16.1, y - 0.16, 3.6, 0.32, stripe)
+    } else {
+      for (const sign of [-1, 1])
+        for (let k = 0; k < 3; k++) {
+          const x = mid + sign * (6.85 + 1.62 * k)
+          rect(x - 0.31, y - 1.7 + k * 0.4, 0.62, 3.4 - 0.8 * k, k ? stripe : orange)
+        }
+    }
+  }
+  if (!side) {
+    text('FIELD    /    05', mid, h - 6, 2.1, w - 30.8, marker, 'center', 700, true)
+    for (const x of [2.56, w - 2.56])
+      for (const y of [9.3, h - 3.05]) {
+        rect(x - 0.78, y - 0.09, 1.56, 0.18, ink)
+        rect(x - 0.09, y - 0.78, 0.18, 1.56, ink)
+      }
+  }
+  for (const { x, y, pixel, right } of edgeTicks(model)) {
+    rect(right ? w - 5.7 : 0, y - 2.05, 5.7, 4.1, bg)
+    rect(x - 0.84, y - 0.26, 1.68, 0.52, orange)
+    text(
+      String(pixel + 1).padStart(2, '0'),
+      right ? w - 3.82 : 3.82,
+      y + 0.02,
+      1.98,
+      2.8,
+      ink,
+      'center',
+      700,
+      true
+    )
+  }
+  for (const [x, y, r] of windowPoints(model)) {
+    circle(x, y, r > 2 ? 3.3 : 1.68, bg)
+    circle(x, y, r > 2 ? 3.05 : 1.53, marker)
+    circle(x, y, r > 2 ? 2.9 : 1.4, bg)
+    circle(x, y, r, '#fff')
+  }
+  return view
+}
+export function drawAgendaLabel(view, model, rows, scale = 20) {
+  passSize(model)
+  const { rect, text } = tools(view, 40, 38, scale, '#fffef7')
+  const ink = '#123039'
+  rect(0, 0, 40, 6, ink)
+  text('场次', 1.7, 3.09, 2.38, 6, '#fff')
+  text('开场', 9.3, 3.09, 2.38, 6, '#fff')
+  text('行程    /    ' + model, 38.45, 3.09, 2.3, 20, '#95e0cd', 'right', 750)
+  for (let i = 0; i < 5; i++) {
+    const r = rows[i],
+      y = 9.1 + i * 5.42
+    rect(1.6, y - 1.91, 3.82, 3.82, r || !rows.length ? ink : '#dadcd3')
+    text(i + 1, 3.51, y + 0.04, 2.9, 2.65, r || !rows.length ? '#fff' : ink, 'center', 800, true)
+    if (r) {
+      text(r.clock, 6.55, y + 0.1, 3.24, 9.6, ink, 'left', 900, true)
+      text(r.title || '第 ' + (i + 1) + ' 场', 16.75, y + 0.09, 2.62, 21.85, ink)
+    }
+    rect(1.6, y + 2.62, 36.8, 0.13, '#a5b6b2')
+  }
+  const splitAt = rows.findIndex((r) => r.date !== rows[0].date)
+  const dates = !rows.length
+    ? '日期   ____  /  ____'
+    : rows[0].date + (splitAt > 0 ? '    第 ' + (splitAt + 1) + ' 场起 ' + rows[splitAt].date : '')
+  text(dates, 1.65, 35.77, 2.17, 20, ink)
+  text('一振出发   两振开场', 38.4, 35.77, 2.03, 16.4, '#944016', 'right', 800)
+  return view
+}
+
 // The rear faces component side F. Left on this label is the two-rib key, SW2.
 export const legends = {
   daily: [
@@ -262,7 +401,7 @@ const sheetInk = '#193641',
   sheetSub = '#40636b',
   accent = '#d34917'
 const canvas = () => document.createElement('canvas')
-function banner(edition) {
+function banner(edition, plan) {
   const [ak, ef] = printModels(edition)
   const part = canvas()
   const { rect, text } = tools(part, 178, 23, 16, '#fff')
@@ -270,7 +409,7 @@ function banner(edition) {
   rect(0, 3.5, 5.8, 5.8, accent)
   for (let i = 0; i < 3; i++) rect(1.16 + i * 1.48, 4.55, 0.62, 3.6, '#fff')
   text('YAAR', 8.45, 6.75, 7, 25, sheetInk, 'left', 900)
-  text('换卡垫纸与背面操作贴', 36.25, 6.45, 5, 82, sheetInk)
+  text(plan ? '行程垫纸与随身提示贴' : '换卡垫纸与背面操作贴', 36.25, 6.45, 5, 82, sheetInk)
   text(
     edition === 'D2' ? 'FD2    /    D2     +    A4' : 'FA1  ·  FA2    /    C2    +    A4',
     178,
@@ -287,12 +426,12 @@ function banner(edition) {
   rect(0, 12, 178, 0.12, sheetSub)
   return part
 }
-function notes(edition) {
+function notes(edition, plan) {
   const part = canvas()
   const { rect, text } = tools(part, 178, 52, 16, '#fff')
   rect(0, 0, 178, 0.45, sheetInk)
   text('01    校准与裁切', 0, 6.5, 3.95, 81, sheetInk)
-  text('02    按场景选择操作贴', 94, 6.5, 3.95, 82, sheetInk)
+  text(plan ? '02    随身提醒' : '02    按场景选择操作贴', 94, 6.5, 3.95, 82, sheetInk)
   const lines = [
     [
       'A4 单面，按实际大小 100% 打印。',
@@ -303,8 +442,8 @@ function notes(edition) {
         : '白色圆窗要透光。换纸后重新检查卡厚和余量。',
     ],
     [
-      '下排每个型号各有日常和组队两张，按需选一张。',
-      '从电子纸面看，左为双纹，右为单纹。',
+      plan ? '灯从上往下对应第 1 至 5 场。核对日期和场次。' : '下排每个型号各有日常和组队两张，按需选一张。',
+      plan ? '行程贴含私密信息，可放入钱包或贴在背面。' : '从电子纸面看，左为双纹，右为单纹。',
       '用无金属、可移除的薄贴，放在屏幕下方居中。',
       '避开螺钉和接缝。暂停时先按住双键两秒恢复。',
     ],
@@ -330,26 +469,39 @@ function notes(edition) {
     600,
     true
   )
-  text('日常操作贴与组队操作贴均为  40 × 38 mm', 170, 49, 2.75, 75, sheetSub, 'right', 600)
+  text(
+    plan ? '操作贴与行程贴均为  40 × 38 mm' : '日常操作贴与组队操作贴均为  40 × 38 mm',
+    170,
+    49,
+    2.75,
+    75,
+    sheetSub,
+    'right',
+    600
+  )
   return part
 }
 
-export function partsOnPage(caption = '', edition = 'C2') {
+export function partsOnPage(caption = '', edition = 'C2', plan = null) {
   const parts = []
   const add = (id, view, x, y, w, h, cut = false) => parts.push({ id, view, x, y, w, h, cut })
-  add('heading', banner(edition), 16, 12, 178, 23)
+  add('heading', banner(edition, plan), 16, 12, 178, 23)
   for (const [i, model] of printModels(edition).entries()) {
     const cx = 58 + 94 * i
     const [w, h] = passSize(model)
     const front = canvas()
-    drawInsert(front, model, 20, caption)
+    if (plan) drawAgendaFace(front, model, plan.rows, plan.show, 20)
+    else drawInsert(front, model, 20, caption)
     add(model, front, cx - w / 2, 101 - h / 2, w, h, true)
-    for (const [j, mode] of ['daily', 'team'].entries()) {
-      const label = drawLegend(canvas(), model, mode, 20)
+    for (const [j, mode] of ['daily', plan ? 'agenda' : 'team'].entries()) {
+      const label =
+        mode === 'agenda'
+          ? drawAgendaLabel(canvas(), model, plan.rows)
+          : drawLegend(canvas(), model, mode, 20)
       add(model + '-' + mode, label, cx - 43 + 46 * j, 174, 40, 38, true)
     }
   }
-  add('notes', notes(edition), 16, 223, 178, 52)
+  add('notes', notes(edition, plan), 16, 223, 178, 52)
   return parts
 }
 
@@ -374,8 +526,8 @@ async function raster(view) {
 }
 
 const pt = (mm) => +((mm * 72) / 25.4).toFixed(5)
-export async function printSheet(caption = '', edition = 'C2') {
-  const parts = partsOnPage(caption, edition)
+export async function printSheet(caption = '', edition = 'C2', plan = null) {
+  const parts = partsOnPage(caption, edition, plan)
   const index = parts.map((_, i) => '/I' + i + ' ' + (i + 5) + ' 0 R').join(' ')
   const body = [
     '<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>',

@@ -1,4 +1,14 @@
-import { SERVICE, CONTROL, Session, WireError, MODELS, configBytes, get16, parseHealth } from './wire.js'
+import {
+  SERVICE,
+  CONTROL,
+  Session,
+  WireError,
+  MODELS,
+  configBytes,
+  get16,
+  parseHealth,
+  parseAgenda,
+} from './wire.js'
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 function deadline(p, ms = 45000) {
@@ -140,6 +150,9 @@ export class Bench {
   plan(seconds = 0, reserve = 0) {
     if (!this.x.plan(seconds, reserve)) throw new Error('请先断开虚拟连接，再检查散场目标')
   }
+  agenda() {
+    return parseAgenda(this.view(this.x.agenda_info(), 25))
+  }
   health() {
     return parseHealth(this.view(this.x.health(), 44))
   }
@@ -158,7 +171,7 @@ export class Bench {
     this.x.press(i, code)
   }
   state(i = 0) {
-    const v = this.view(this.x.state(i), 74)
+    const v = this.view(this.x.state(i), 77)
     return {
       pixels: v.slice(0, 30),
       indicator: v[30],
@@ -199,6 +212,9 @@ export class Bench {
       frames: get16(v, 70),
       high: !!v[72],
       usbLimit: !!v[73],
+      cue: v[74],
+      departure: !!v[75],
+      dark: !!v[76],
     }
   }
   transport(small = false) {

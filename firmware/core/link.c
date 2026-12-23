@@ -56,6 +56,7 @@ int y_restore(struct y_device *d){
  if(!d->s->bound&&ep_retire_previous(d->n,EP_SETTINGS))return -1;
  if(d->s->bound&&uniform(d->salt,16,0))return -1;
  y_screen_restore(d);
+ if(d->s->bound)y_agenda_restore(d);
  return 0;
 }
 int y_persist(struct y_device *d){
@@ -63,7 +64,7 @@ int y_persist(struct y_device *d){
  uint8_t r[32]={YAAR_FORMAT,d->model,s->bound,d->panel};
  memcpy(r+4,d->salt,16);encode(r+20,s->connected?&s->pending:&s->cfg);r[31]=d->view.page;
  const struct ep_revision *proof=d->panel&&s->bound&&d->view.approved?&d->view.revision:NULL;
- if(ep_save_settings(d->n,r,proof)){d->faults|=YF_STORE;return -1;}
+ if(ep_save_plan(d->n,r,proof,s->bound?&d->agenda.plan:NULL)){d->faults|=YF_STORE;return -1;}
  return 0;
 }
 int y_rotate(struct y_device *d){
@@ -212,6 +213,10 @@ static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,u
   return transfer(d,(uint8_t)op,p,n,b,len);
  if(d->job!=Y_IDLE)return Y_BUSY;
  switch(op){
+ case Y_AGENDA:return y_agenda_set(d,p,n);
+ case Y_AGENDA_INFO:
+  if(n)return Y_ARGUMENT;
+  y_agenda_info(d,b);*len=Y_AGENDA_INFO_BYTES;return Y_OK;
  case Y_CONFIG:{
   struct ep_config old=s->pending,next;
   if(n!=11||!decode(&next,p)||!ep_configure(s,&next))return Y_ARGUMENT;
@@ -251,6 +256,7 @@ static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,u
   s->bound=false;wipe(d->salt,16);
   s->pending=(struct ep_config){EP_BEACON,EP_HEART,90,EP_HAPTIC|EP_REDUCE_FLASH,0,0,0,25,0};
   if(y_persist(d)){s->bound=true;s->pending=old;memcpy(d->salt,salt,16);return Y_IO;}
+  wipe(&d->agenda,sizeof d->agenda);s->cue_row=0;
   y_energy_forget(&d->energy,s);d->last_slot=UINT32_MAX;d->released=true;
   if(ep_retire_previous(d->n,EP_SETTINGS)){d->faults|=YF_STORE;return Y_IO;}
   return Y_OK;

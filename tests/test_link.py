@@ -4,7 +4,9 @@ import base64
 import json
 import hmac
 from client.archive import save_offline
-from client.protocol import health_report
+from client.protocol import health_report, agenda_bytes, agenda_report
+from client.__main__ import appointment
+import argparse
 from client.ble import Transport
 import hashlib
 import random
@@ -94,6 +96,71 @@ class TestLink(unittest.IsolatedAsyncioTestCase):
         await self.s.goal(NOW + 300, 10)
         await self.s.call(Op.CLOCK, u32(NOW + 300))
         self.assertIsNone((await self.s.health())["until"])
+
+    def test_agenda_codec(self):
+        self.assertEqual(appointment("2026-12-23T12:20+08:00,5"), appointment("2026-12-23T04:20Z,5"))
+        for text in ["2026-12-23T12:20,5", "2026-02-29T04:20Z,5", "2026-12-23T04:20Z,8",
+                     "2026-12-23T12:20+08:70,5", "2026-12-23T12:20+24:00,5"]:
+            with self.assertRaises(argparse.ArgumentTypeError):
+                appointment(text)
+        at = NOW + 54
+        for rows in (None, [None], [(at, 0)] * 6, [(at, False)], [(at, 4)], [(at, 3)],
+                     [(at+1, 0)], [(at, 0), (at, 0)], [(at, 0), (at+86460, 0)]):
+            with self.assertRaises(ValueError):
+                agenda_bytes(rows, issued=NOW)
+        ok = bytearray([1, 1]) + bytearray(agenda_bytes([(at, 0)])) + u32(NOW) + bytes(4) + u32(NOW)
+        self.assertEqual(agenda_report(ok)["rows"][0]["start"], at)
+        for offset, bits in [(0, 1), (1, 64), (5, 128), (7, 9), (10, 8), (17, 32), (20, 128)]:
+            bad = ok.copy()
+            bad[offset] ^= bits
+            with self.assertRaises(ProtocolError):
+                agenda_report(bad)
+        ok[17] = ok[19] = 1
+        with self.assertRaises(ProtocolError):
+            agenda_report(ok)
+
+    async def test_agenda_session(self):
+        await self.s.login(NOW)
+        await self.rejects(Op.AGENDA_INFO, b"", 4)
+        await self.rejects(Op.AGENDA, bytes(11), 4)
+        await self.s.call(Op.BIND)
+        rows = [(NOW+54+i*60, lead) for i, lead in zip([7,19,270,773,1447], [5,15,30,0,45])]
+        raw = agenda_bytes(rows, True, NOW)
+        self.assertEqual(raw.hex(), "88c3c9510c07fea0602cf4")
+        await self.rejects(Op.AGENDA, raw, 4)
+        await self.rejects(Op.AGENDA_INFO, b"x", 3)
+        await self.rejects(Op.AGENDA, raw[:-1], 3)
+        self.b.hw.fixture_epoch(NOW)
+        result = await self.s.set_agenda(rows, True)
+        self.assertTrue(result["motor_only"] and result["rtc_backup"])
+        self.assertEqual(len(self.b.frames[-2]), 20)
+        self.assertEqual(len(result["rows"]), 5)
+        await self.s.call(Op.CONFIG, Config(mode=2, brightness=111).pack())
+        self.b.close()
+        self.b.hw.fixture_epoch(rows[0][0]-300)
+        self.b.boot()
+        self.b.hw.fixture_epoch(rows[0][0])
+        self.s = self.b.connect()
+        await self.s.login(False)
+        result = await self.s.set_agenda(rows, True)
+        self.assertEqual(result["issued"], NOW)
+        self.assertEqual(result["rows"][0]["departure"], "已发起")
+        self.assertEqual(result["rows"][0]["opening"], "已发起")
+        self.assertEqual(result["rows"][1]["departure"], "已错过")
+        info, data = await self.s.download()
+        self.assertEqual((info.count, data), (0, b""))
+        await self.s.call(Op.PAPER, bytes(5))
+        await self.rejects(Op.AGENDA, bytes(11), 9)
+        await self.rejects(Op.AGENDA_INFO, b"", 9)
+        await self.s.call(Op.ABORT)
+        self.assertFalse((await self.s.set_agenda([]))["rows"])
+        await self.s.set_agenda(rows[2:], False)
+        await self.s.call(Op.RELEASE, b"DROP")
+        self.b.close()
+        self.b.boot()
+        self.s = self.b.connect()
+        await self.owner()
+        self.assertFalse((await self.s.agenda())["rows"])
 
     async def test_handshake(self):
         await self.owner()
