@@ -2,6 +2,8 @@
 
 [T6 折票夹](../docs/12-回声折票.md)是与主机分开的无电附件，含一件式框、折票、底牌和前槽遮牌。见[试制包](prototype/YAAR-T6.zip)与[单件及导槽复核](../verification/tickets.txt)。
 
+E1 两种原尺寸侧灯主板分别配 [FE1 日用版或厚卡版](fe1.md)，见[四套断电试装说明](assembly-fe1.md)。
+
 使用 D2 主板请取 [FD2 侧灯版](fd2.md)和对应的[装配卡](assembly-fd2.md)。本页两套结构用于 C2。
 
 [比较 FA2 减薄版与 FA1](fa2.md)。需要更深卡槽或更窄的终末地壳时，可先核对本页的 FA1。

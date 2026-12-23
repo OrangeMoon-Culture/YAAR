@@ -1,0 +1,17 @@
+FE1 sensing port. Weighted first intercept over outer hemisphere, response cos(theta)^1.24697. PC n=1.584.
+Flat uncoated slab, no multiple reflections, absorption, scatter or spectral response. Aperture reads actual tessellation.
+  Without the edge fences 242 first hits on luminous parts vs 0 with fences.
+AK50E Daily: 262144 centred and 8x65536 corner rays, 33.36449% hit lens, 29.98499% directly transmitted. Corners 28.64343% to 30.66961%.
+  First intercept: PCB, Carrier, SkyLens, Back, Shade1, ShadePSA1F, Shade2, ShadePSA2F.
+  PASS x4 ray delta 0.000002. Shift bond 1.10 mm, transmission 26.82779%.
+  Without the edge fences 242 first hits on luminous parts vs 0 with fences.
+AK50E Vault: 262144 centred and 8x65536 corner rays, 33.36449% hit lens, 29.98499% directly transmitted. Corners 28.64343% to 30.66961%.
+  First intercept: PCB, Carrier, SkyLens, Back, Shade1, ShadePSA1F, Shade2, ShadePSA2F.
+  Without the edge fences 242 first hits on luminous parts vs 0 with fences.
+EF47E Daily: 262144 centred and 8x65536 corner rays, 33.36449% hit lens, 29.98499% directly transmitted. Corners 28.64343% to 30.66961%.
+  First intercept: PCB, Carrier, SkyLens, Back, Shade1, ShadePSA1F, Shade2, ShadePSA2F.
+  Without the edge fences 242 first hits on luminous parts vs 0 with fences.
+EF47E Vault: 262144 centred and 8x65536 corner rays, 33.36449% hit lens, 29.98499% directly transmitted. Corners 28.64343% to 30.66961%.
+  First intercept: PCB, Carrier, SkyLens, Back, Shade1, ShadePSA1F, Shade2, ShadePSA2F.
+PASS no direct prism, LED or secondary external aperture hit. Centred silhouette disagreement <0.035 percentage point.
+One-way first hits do not rule out diffuse, PCB-edge or internal leakage. Corner offsets are sensitivity probes, not process tolerances.

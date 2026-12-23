@@ -1,0 +1,297 @@
+YAAR E1 / FE1 | CAD/FIT STUDY ONLY. Nominal mm. No physical or safety qualification.
+
+AK50E-FE1-Daily
+PASS 243 physical envelopes incl. 160 SMT, 29403 pairs, 616 narrow checks. No positive intersections.
+SIZE 62.32 x 115.80 x 16.36 mm over screw heads and keys.
+  PA12 34.168 cm^3 at assumed 0.99 g/cm^3 = 33.83 g.
+  PC sheet 5.926 cm^3 at assumed 1.20 g/cm^3 = 7.11 g.
+  PMMA section 0.562 cm^3 at assumed 1.19 g/cm^3 = 0.67 g.
+SUBTOTAL 41.61 g (3 materials only, dielectric counted as PC). Excludes paper, pass, PCB, display, pack, keys, adhesive, hardware and strap.
+PASS 47 B components to bed (9 at >=0.70, rest >=0.85), 113 F to tray (U1 >=0.60, U15 >=0.45, rest >=0.66).
+PASS antenna metal exclusion 26 x 6.50 plus hanger extension, assuming nonmetallic inserts and strap.
+  Battery to Back: 0.8700 mm.
+  Battery to Carrier: 0.7600 mm.
+  HapticBracket to Back: 0.7300 mm.
+  Frame to U14: 0.8500 mm.
+  Glass to Back: 0.8500 mm.
+  Ribbon to Back: 2.2300 mm.
+  EPD to ScreenLens: 2.0300 mm.
+  Carrier to U15: 0.4562 mm.
+  Carrier to L1: 1.3463 mm.
+  Carrier to L2: 0.7050 mm.
+  L1 to Glass: 1.6000 mm.
+  Harness to lid: 1.1000 mm.
+PASS 29 square visual field, pack +0.30 radial and +0.80 height, bracket +0.70. Tall controls rejected.
+  BackFix pilot margin after 0.40 grip allowance: 0.8200 mm.
+  CoinFix pilot margin after 0.40 grip allowance: 0.4900 mm.
+  BoardFix pilot margin after 0.30 grip allowance: 0.3000 mm.
+  Pivot pilot margin after 0.40 grip allowance: 0.6000 mm.
+PASS 18 blind pilots with at least 0.84 nominal skin checked at major diameter.
+PASS two clips, 0.66 to U15 and 0.26 to back. Over- and under-insertion controls rejected.
+PASS 10 side outputs, 4 status ports, central 7.80 x 6.00 ALS gauge. Off-centre prism and adhesive controls rejected.
+PASS four continuous swept boxes, 7 narrow checks. Offset plug rejected.
+  Oversize corridor to pack nominal only: 0.1000 mm.
+  Modelled moving plug to pack: 1.6000 mm.
+  Modelled moving plug to insulator: 1.3800 mm.
+  J2 to insulator: 0.8800 mm.
+PASS 4.80 mm insertion at 55 deg, tool and 1251 bend poses; 6 narrow sweep checks.
+  Fixture from midline: +X <= 48.651, +Z <= 44.718. Glass z >= 4.660, tab z >= 2.211.
+  HOLD flat feed at 0 degrees: tab overlaps SW1 envelope. Seat at 55 degrees, lock, then roll.
+  Glass to L2: 0.7000 mm.
+  Shelf to E73 module body: 0.6000 mm.
+  Geometric finger edge to slot wall (mock housing): 0.0700 mm.
+  Glass to tooling through 1251 poses incl. pitch allowance: 1.1706 mm.
+  Tab to tooling through 1251 poses incl. pitch allowance: 0.3489 mm.
+  HOLD old shank: 0.0050 mm nominal sampled tab gap.
+PASS two forming blades, 24 travel envelopes, 12 narrow checks. High-rail control rejected.
+  Upper -0.12 X / -0.10 Z, withdraw 32.50 toward antenna. Lower -0.12 X / +0.45 Z, 31.50 toward empty bay.
+PASS 99 strap, cam, window poses. Folded 16 x 1.15 strap. Loose loop rejected.
+  Insert to removable front cover: 0.4500 mm.
+PASS both key caps at 24 inward poses plus 14 outward poses. Free 0.22 then nominal 0.20, 0.04 additional displacement to hard stop. Real force and overtravel unverified.
+HOLD individual key selection. 175 hypothetical stacks incl. early and late stops {'excess': 57, 'trial': 61, 'early-stop': 57}. No yield claim.
+  USB-C overmould to case: 0.4000 mm.
+  Lead separation with arc/stroke discretization allowance: 0.1471 mm.
+PASS 376 JST positions from 0 to 6.00, 1504 fixed lengths to 1 nm in model.
+  LRA1: length 11.920, diameter 0.450, minimum centre bend 2.196.
+  LRA2: length 13.115, diameter 0.450, minimum centre bend 2.825.
+  Pack1: length 40.747, diameter 0.500, minimum centre bend 3.360.
+  Pack2: length 39.176, diameter 0.500, minimum centre bend 3.360.
+  Pack3: length 37.605, diameter 0.500, minimum centre bend 3.360.
+  Pack4: length 36.034, diameter 0.500, minimum centre bend 3.360.
+  Motor lead surfaces: 0.4532 mm.
+  Black motor lead to pack: 1.5199 mm.
+PASS staged assembly incl. rear-fed prisms, board nest, unplugged pack, rear lid. 13214 narrow checks <=0.25 pitch.
+PASS 16 drivers from display side, diameter 3.00. Oversize 4.50 rejected at upper board screws.
+PASS 52 members, PCB, CAD source and data hashes. Archive SHA256 cf94d0a69d97bd13f26b3644bbb3737dce39b03b757d3d65bf95c539729c0aa9.
+PASS 243 named assembly bodies, 8 untapped STEP blanks, 2 tools; max extent delta 0.000000 mm, relative volume error 0.0000000.
+PASS 30 DXFs incl. XZ prism. Metric extents, closed profiles and volume after independent DXF import.
+PASS print/Carrier.stl watertight, minimum near-parallel wall 0.850 mm with 25020 accepted rays.
+PASS print/Cam1.stl watertight, minimum near-parallel wall 1.099 mm with 19274 accepted rays.
+PASS print/Cam2.stl watertight, minimum near-parallel wall 1.099 mm with 19274 accepted rays.
+PASS print/Key1.stl watertight, minimum near-parallel wall 0.900 mm with 18290 accepted rays.
+PASS print/Key2.stl watertight, minimum near-parallel wall 0.900 mm with 18387 accepted rays.
+PASS print/Frame.stl watertight, minimum near-parallel wall 0.850 mm with 118166 accepted rays.
+PASS print/HapticBracket.stl watertight, minimum near-parallel wall 1.010 mm with 16628 accepted rays.
+PASS print/Back.stl watertight, minimum near-parallel wall 0.850 mm with 101495 accepted rays.
+
+AK50E-FE1-Vault
+PASS 249 physical envelopes incl. 160 SMT, 30876 pairs, 492 narrow checks. No positive intersections.
+SIZE 62.32 x 125.75 x 21.56 mm over screw heads and keys.
+  PA12 42.263 cm^3 at assumed 0.99 g/cm^3 = 41.84 g.
+  PC sheet 5.977 cm^3 at assumed 1.20 g/cm^3 = 7.17 g.
+  PMMA section 1.169 cm^3 at assumed 1.19 g/cm^3 = 1.39 g.
+SUBTOTAL 50.40 g (3 materials only, dielectric counted as PC). Excludes paper, pass, PCB, display, pack, keys, adhesive, hardware and strap.
+PASS 47 B components to bed (9 at >=0.70, rest >=0.85), 113 F to tray (U1 >=0.60, U15 >=0.45, rest >=0.66).
+PASS antenna metal exclusion 26 x 6.50 plus hanger extension, assuming nonmetallic inserts and strap.
+  Battery to Back: 0.8700 mm.
+  Battery to Carrier: 0.7600 mm.
+  HapticBracket to Back: 0.7300 mm.
+  Frame to U14: 0.8500 mm.
+  Glass to Back: 0.8500 mm.
+  Ribbon to Back: 2.2300 mm.
+  EPD to ScreenLens: 2.0300 mm.
+  Carrier to U15: 0.4562 mm.
+  Carrier to L1: 1.3463 mm.
+  Carrier to L2: 0.7050 mm.
+  L1 to Glass: 1.6000 mm.
+  Harness to lid: 1.1000 mm.
+PASS 29 square visual field, pack +0.30 radial and +0.80 height, bracket +0.70. Tall controls rejected.
+  BackFix pilot margin after 0.40 grip allowance: 0.8200 mm.
+  CoinFix pilot margin after 0.40 grip allowance: 0.4900 mm.
+  BoardFix pilot margin after 0.30 grip allowance: 0.3000 mm.
+  Pivot pilot margin after 0.40 grip allowance: 0.6000 mm.
+PASS 18 blind pilots with at least 0.84 nominal skin checked at major diameter.
+PASS two clips, 0.66 to U15 and 0.26 to back. Over- and under-insertion controls rejected.
+PASS 10 side outputs, 4 status ports, central 7.80 x 6.00 ALS gauge. Off-centre prism and adhesive controls rejected.
+PASS four continuous swept boxes, 4 narrow checks. Offset plug rejected.
+  Oversize corridor to pack nominal only: 0.1000 mm.
+  Modelled moving plug to pack: 1.6000 mm.
+  Modelled moving plug to insulator: 1.3800 mm.
+  J2 to insulator: 0.8800 mm.
+PASS 4.80 mm insertion at 55 deg, tool and 1251 bend poses; 6 narrow sweep checks.
+  Fixture from midline: +X <= 48.651, +Z <= 44.718. Glass z >= 4.660, tab z >= 2.211.
+  HOLD flat feed at 0 degrees: tab overlaps SW1 envelope. Seat at 55 degrees, lock, then roll.
+  Glass to L2: 0.7000 mm.
+  Shelf to E73 module body: 0.6000 mm.
+  Geometric finger edge to slot wall (mock housing): 0.0700 mm.
+  Glass to tooling through 1251 poses incl. pitch allowance: 1.1706 mm.
+  Tab to tooling through 1251 poses incl. pitch allowance: 0.3489 mm.
+  HOLD old shank: 0.0050 mm nominal sampled tab gap.
+PASS two forming blades, 24 travel envelopes, 12 narrow checks. High-rail control rejected.
+  Upper -0.12 X / -0.10 Z, withdraw 32.50 toward antenna. Lower -0.12 X / +0.45 Z, 31.50 toward empty bay.
+PASS 99 strap, cam, window poses. Folded 16 x 1.15 strap. Loose loop rejected.
+  Insert to removable front cover: 0.2500 mm.
+PASS both key caps at 24 inward poses plus 14 outward poses. Free 0.22 then nominal 0.20, 0.04 additional displacement to hard stop. Real force and overtravel unverified.
+HOLD individual key selection. 175 hypothetical stacks incl. early and late stops {'excess': 57, 'trial': 61, 'early-stop': 57}. No yield claim.
+  USB-C overmould to case: 0.4000 mm.
+  Lead separation with arc/stroke discretization allowance: 0.1471 mm.
+PASS 376 JST positions from 0 to 6.00, 1504 fixed lengths to 1 nm in model.
+  LRA1: length 11.920, diameter 0.450, minimum centre bend 2.196.
+  LRA2: length 13.115, diameter 0.450, minimum centre bend 2.825.
+  Pack1: length 40.747, diameter 0.500, minimum centre bend 3.360.
+  Pack2: length 39.176, diameter 0.500, minimum centre bend 3.360.
+  Pack3: length 37.605, diameter 0.500, minimum centre bend 3.360.
+  Pack4: length 36.034, diameter 0.500, minimum centre bend 3.360.
+  Motor lead surfaces: 0.4532 mm.
+  Black motor lead to pack: 1.5199 mm.
+PASS staged assembly incl. rear-fed prisms, board nest, unplugged pack, rear lid. 13232 narrow checks <=0.25 pitch.
+PASS 16 drivers from display side, diameter 3.00. Oversize 4.50 rejected at upper board screws.
+PASS 57 members, PCB, CAD source and data hashes. Archive SHA256 12ceefd51a60b60311499307135cc75d2bae2c84f71406f9e3b7cafb40d20b18.
+PASS 249 named assembly bodies, 8 untapped STEP blanks, 2 tools; max extent delta 0.000000 mm, relative volume error 0.0000000.
+PASS 35 DXFs incl. XZ prism. Metric extents, closed profiles and volume after independent DXF import.
+PASS print/Carrier.stl watertight, minimum near-parallel wall 0.850 mm with 25020 accepted rays.
+PASS print/Cam1.stl watertight, minimum near-parallel wall 1.099 mm with 19274 accepted rays.
+PASS print/Cam2.stl watertight, minimum near-parallel wall 1.099 mm with 19274 accepted rays.
+PASS print/Key1.stl watertight, minimum near-parallel wall 0.900 mm with 18290 accepted rays.
+PASS print/Key2.stl watertight, minimum near-parallel wall 0.900 mm with 18387 accepted rays.
+PASS print/Frame.stl watertight, minimum near-parallel wall 0.850 mm with 152618 accepted rays.
+PASS print/HapticBracket.stl watertight, minimum near-parallel wall 1.010 mm with 16628 accepted rays.
+PASS print/Back.stl watertight, minimum near-parallel wall 0.850 mm with 101495 accepted rays.
+
+EF47E-FE1-Daily
+PASS 245 physical envelopes incl. 160 SMT, 29890 pairs, 616 narrow checks. No positive intersections.
+SIZE 59.32 x 135.80 x 16.36 mm over screw heads and keys.
+  PA12 38.434 cm^3 at assumed 0.99 g/cm^3 = 38.05 g.
+  PC sheet 6.435 cm^3 at assumed 1.20 g/cm^3 = 7.72 g.
+  PMMA section 0.562 cm^3 at assumed 1.19 g/cm^3 = 0.67 g.
+SUBTOTAL 46.44 g (3 materials only, dielectric counted as PC). Excludes paper, pass, PCB, display, pack, keys, adhesive, hardware and strap.
+PASS 47 B components to bed (9 at >=0.70, rest >=0.85), 113 F to tray (U1 >=0.60, U15 >=0.45, rest >=0.66).
+PASS antenna metal exclusion 26 x 6.50 plus hanger extension, assuming nonmetallic inserts and strap.
+  Battery to Back: 0.9000 mm.
+  Battery to Carrier: 16.3979 mm.
+  HapticBracket to Back: 0.7300 mm.
+  Frame to U14: 0.8500 mm.
+  Glass to Back: 0.8500 mm.
+  Ribbon to Back: 2.2300 mm.
+  EPD to ScreenLens: 2.0300 mm.
+  Carrier to U15: 0.4500 mm.
+  Carrier to L1: 1.3463 mm.
+  Carrier to L2: 0.7050 mm.
+  L1 to Glass: 1.6000 mm.
+  Harness to lid: 1.1000 mm.
+PASS 29 square visual field, pack +0.30 radial and +0.80 height, bracket +0.70. Tall controls rejected.
+  BackFix pilot margin after 0.40 grip allowance: 0.8200 mm.
+  CoinFix pilot margin after 0.40 grip allowance: 0.4900 mm.
+  BoardFix pilot margin after 0.30 grip allowance: 0.3000 mm.
+  Pivot pilot margin after 0.40 grip allowance: 0.6000 mm.
+PASS 20 blind pilots with at least 0.84 nominal skin checked at major diameter.
+PASS two clips, 0.66 to U15 and 0.26 to back. Over- and under-insertion controls rejected.
+PASS 10 side outputs, 4 status ports, central 7.80 x 6.00 ALS gauge. Off-centre prism and adhesive controls rejected.
+PASS four continuous swept boxes, 7 narrow checks. Offset plug rejected.
+  Oversize corridor to pack nominal only: 0.1000 mm.
+  Modelled moving plug to pack: 1.6000 mm.
+  Modelled moving plug to insulator: 1.3800 mm.
+  J2 to insulator: 0.8800 mm.
+PASS 4.80 mm insertion at 55 deg, tool and 1251 bend poses; 6 narrow sweep checks.
+  Fixture from midline: +X <= 48.651, +Z <= 44.718. Glass z >= 4.660, tab z >= 2.211.
+  HOLD flat feed at 0 degrees: tab overlaps SW1 envelope. Seat at 55 degrees, lock, then roll.
+  Glass to L2: 0.7000 mm.
+  Shelf to E73 module body: 0.6000 mm.
+  Geometric finger edge to slot wall (mock housing): 0.0700 mm.
+  Glass to tooling through 1251 poses incl. pitch allowance: 1.1706 mm.
+  Tab to tooling through 1251 poses incl. pitch allowance: 0.3489 mm.
+  HOLD old shank: 0.0050 mm nominal sampled tab gap.
+PASS two forming blades, 24 travel envelopes, 12 narrow checks. High-rail control rejected.
+  Upper -0.12 X / -0.10 Z, withdraw 32.50 toward antenna. Lower -0.12 X / +0.45 Z, 31.50 toward empty bay.
+PASS 99 strap, cam, window poses. Folded 16 x 1.15 strap. Loose loop rejected.
+  Insert to removable front cover: 0.4500 mm.
+PASS both key caps at 24 inward poses plus 14 outward poses. Free 0.22 then nominal 0.20, 0.04 additional displacement to hard stop. Real force and overtravel unverified.
+HOLD individual key selection. 175 hypothetical stacks incl. early and late stops {'excess': 57, 'trial': 61, 'early-stop': 57}. No yield claim.
+  USB-C overmould to case: 0.4000 mm.
+  Lead separation with arc/stroke discretization allowance: 0.1471 mm.
+PASS 376 JST positions from 0 to 6.00, 1504 fixed lengths to 1 nm in model.
+  LRA1: length 11.920, diameter 0.450, minimum centre bend 2.196.
+  LRA2: length 13.115, diameter 0.450, minimum centre bend 2.825.
+  Pack1: length 40.747, diameter 0.500, minimum centre bend 3.360.
+  Pack2: length 39.176, diameter 0.500, minimum centre bend 3.360.
+  Pack3: length 37.605, diameter 0.500, minimum centre bend 3.360.
+  Pack4: length 36.034, diameter 0.500, minimum centre bend 3.360.
+  Motor lead surfaces: 0.4532 mm.
+  Black motor lead to pack: 1.5199 mm.
+PASS staged assembly incl. rear-fed prisms, board nest, unplugged pack, rear lid. 13426 narrow checks <=0.25 pitch.
+PASS 18 drivers from display side, diameter 3.00. Oversize 4.50 rejected at upper board screws.
+PASS 52 members, PCB, CAD source and data hashes. Archive SHA256 803b3312febd47d6fe8ff95c7a81004d0ce54477087b665358b58c57a8eb0ab2.
+PASS 245 named assembly bodies, 8 untapped STEP blanks, 2 tools; max extent delta 0.000000 mm, relative volume error 0.0000000.
+PASS 30 DXFs incl. XZ prism. Metric extents, closed profiles and volume after independent DXF import.
+PASS print/Carrier.stl watertight, minimum near-parallel wall 0.850 mm with 25001 accepted rays.
+PASS print/Cam1.stl watertight, minimum near-parallel wall 1.099 mm with 19274 accepted rays.
+PASS print/Cam2.stl watertight, minimum near-parallel wall 1.099 mm with 19274 accepted rays.
+PASS print/Key1.stl watertight, minimum near-parallel wall 0.900 mm with 18290 accepted rays.
+PASS print/Key2.stl watertight, minimum near-parallel wall 0.900 mm with 18387 accepted rays.
+PASS print/Frame.stl watertight, minimum near-parallel wall 0.850 mm with 130179 accepted rays.
+PASS print/HapticBracket.stl watertight, minimum near-parallel wall 1.010 mm with 16628 accepted rays.
+PASS print/Back.stl watertight, minimum near-parallel wall 0.850 mm with 119516 accepted rays.
+
+EF47E-FE1-Vault
+PASS 251 physical envelopes incl. 160 SMT, 31375 pairs, 492 narrow checks. No positive intersections.
+SIZE 59.32 x 145.75 x 21.56 mm over screw heads and keys.
+  PA12 47.048 cm^3 at assumed 0.99 g/cm^3 = 46.58 g.
+  PC sheet 6.485 cm^3 at assumed 1.20 g/cm^3 = 7.78 g.
+  PMMA section 1.169 cm^3 at assumed 1.19 g/cm^3 = 1.39 g.
+SUBTOTAL 55.75 g (3 materials only, dielectric counted as PC). Excludes paper, pass, PCB, display, pack, keys, adhesive, hardware and strap.
+PASS 47 B components to bed (9 at >=0.70, rest >=0.85), 113 F to tray (U1 >=0.60, U15 >=0.45, rest >=0.66).
+PASS antenna metal exclusion 26 x 6.50 plus hanger extension, assuming nonmetallic inserts and strap.
+  Battery to Back: 0.9000 mm.
+  Battery to Carrier: 16.3979 mm.
+  HapticBracket to Back: 0.7300 mm.
+  Frame to U14: 0.8500 mm.
+  Glass to Back: 0.8500 mm.
+  Ribbon to Back: 2.2300 mm.
+  EPD to ScreenLens: 2.0300 mm.
+  Carrier to U15: 0.4500 mm.
+  Carrier to L1: 1.3463 mm.
+  Carrier to L2: 0.7050 mm.
+  L1 to Glass: 1.6000 mm.
+  Harness to lid: 1.1000 mm.
+PASS 29 square visual field, pack +0.30 radial and +0.80 height, bracket +0.70. Tall controls rejected.
+  BackFix pilot margin after 0.40 grip allowance: 0.8200 mm.
+  CoinFix pilot margin after 0.40 grip allowance: 0.4900 mm.
+  BoardFix pilot margin after 0.30 grip allowance: 0.3000 mm.
+  Pivot pilot margin after 0.40 grip allowance: 0.6000 mm.
+PASS 20 blind pilots with at least 0.84 nominal skin checked at major diameter.
+PASS two clips, 0.66 to U15 and 0.26 to back. Over- and under-insertion controls rejected.
+PASS 10 side outputs, 4 status ports, central 7.80 x 6.00 ALS gauge. Off-centre prism and adhesive controls rejected.
+PASS four continuous swept boxes, 4 narrow checks. Offset plug rejected.
+  Oversize corridor to pack nominal only: 0.1000 mm.
+  Modelled moving plug to pack: 1.6000 mm.
+  Modelled moving plug to insulator: 1.3800 mm.
+  J2 to insulator: 0.8800 mm.
+PASS 4.80 mm insertion at 55 deg, tool and 1251 bend poses; 6 narrow sweep checks.
+  Fixture from midline: +X <= 48.651, +Z <= 44.718. Glass z >= 4.660, tab z >= 2.211.
+  HOLD flat feed at 0 degrees: tab overlaps SW1 envelope. Seat at 55 degrees, lock, then roll.
+  Glass to L2: 0.7000 mm.
+  Shelf to E73 module body: 0.6000 mm.
+  Geometric finger edge to slot wall (mock housing): 0.0700 mm.
+  Glass to tooling through 1251 poses incl. pitch allowance: 1.1706 mm.
+  Tab to tooling through 1251 poses incl. pitch allowance: 0.3489 mm.
+  HOLD old shank: 0.0050 mm nominal sampled tab gap.
+PASS two forming blades, 24 travel envelopes, 12 narrow checks. High-rail control rejected.
+  Upper -0.12 X / -0.10 Z, withdraw 32.50 toward antenna. Lower -0.12 X / +0.45 Z, 31.50 toward empty bay.
+PASS 99 strap, cam, window poses. Folded 16 x 1.15 strap. Loose loop rejected.
+  Insert to removable front cover: 0.2500 mm.
+PASS both key caps at 24 inward poses plus 14 outward poses. Free 0.22 then nominal 0.20, 0.04 additional displacement to hard stop. Real force and overtravel unverified.
+HOLD individual key selection. 175 hypothetical stacks incl. early and late stops {'excess': 57, 'trial': 61, 'early-stop': 57}. No yield claim.
+  USB-C overmould to case: 0.4000 mm.
+  Lead separation with arc/stroke discretization allowance: 0.1471 mm.
+PASS 376 JST positions from 0 to 6.00, 1504 fixed lengths to 1 nm in model.
+  LRA1: length 11.920, diameter 0.450, minimum centre bend 2.196.
+  LRA2: length 13.115, diameter 0.450, minimum centre bend 2.825.
+  Pack1: length 40.747, diameter 0.500, minimum centre bend 3.360.
+  Pack2: length 39.176, diameter 0.500, minimum centre bend 3.360.
+  Pack3: length 37.605, diameter 0.500, minimum centre bend 3.360.
+  Pack4: length 36.034, diameter 0.500, minimum centre bend 3.360.
+  Motor lead surfaces: 0.4532 mm.
+  Black motor lead to pack: 1.5199 mm.
+PASS staged assembly incl. rear-fed prisms, board nest, unplugged pack, rear lid. 13444 narrow checks <=0.25 pitch.
+PASS 18 drivers from display side, diameter 3.00. Oversize 4.50 rejected at upper board screws.
+PASS 57 members, PCB, CAD source and data hashes. Archive SHA256 f8cb24c9ef97a98ff7915d5d5da805fce14882129cc4ba4c61e3c079c67c12c8.
+PASS 251 named assembly bodies, 8 untapped STEP blanks, 2 tools; max extent delta 0.000000 mm, relative volume error 0.0000000.
+PASS 35 DXFs incl. XZ prism. Metric extents, closed profiles and volume after independent DXF import.
+PASS print/Carrier.stl watertight, minimum near-parallel wall 0.850 mm with 25001 accepted rays.
+PASS print/Cam1.stl watertight, minimum near-parallel wall 1.099 mm with 19274 accepted rays.
+PASS print/Cam2.stl watertight, minimum near-parallel wall 1.099 mm with 19274 accepted rays.
+PASS print/Key1.stl watertight, minimum near-parallel wall 0.900 mm with 18290 accepted rays.
+PASS print/Key2.stl watertight, minimum near-parallel wall 0.900 mm with 18387 accepted rays.
+PASS print/Frame.stl watertight, minimum near-parallel wall 0.850 mm with 167020 accepted rays.
+PASS print/HapticBracket.stl watertight, minimum near-parallel wall 1.010 mm with 16628 accepted rays.
+PASS print/Back.stl watertight, minimum near-parallel wall 0.850 mm with 119516 accepted rays.

@@ -9,6 +9,8 @@
 | 明日方舟 AK50E | 50 × 100 | [工程](AK50E/AK50E.kicad_pro) · [原理图](AK50E/AK50E.kicad_sch) · [PCB](AK50E/AK50E.kicad_pcb) | [BOM](AK50E/BOM.csv) · [位置](AK50E/assembly.csv) · [引脚](AK50E/pins.csv) | [全套 ZIP](../prototype/AK50E-E1.zip) | [A1](../../output/pdf/AK50E-E1-schematic.pdf) · [A3/A4](../../output/pdf/AK50E-E1-assembly.pdf) |
 | 终末地 EF47E | 47 × 120 | [工程](EF47E/EF47E.kicad_pro) · [原理图](EF47E/EF47E.kicad_sch) · [PCB](EF47E/EF47E.kicad_pcb) | [BOM](EF47E/BOM.csv) · [位置](EF47E/assembly.csv) · [引脚](EF47E/pins.csv) | [全套 ZIP](../prototype/EF47E-E1.zip) | [A1](../../output/pdf/EF47E-E1-schematic.pdf) · [A3/A4](../../output/pdf/EF47E-E1-assembly.pdf) |
 
+[FE1 日用与收藏两套前框](../../mechanical/fe1.md)各有两种尺寸。按[断电装配卡](../../mechanical/assembly-fe1.md)用惰性量块核对 J2 退让、键帽、感光窗和屏托，先看[侧窗分解](../../docs/preview/fe1-port.png)及[回光试算](../../verification/E1/pocket.txt)。
+
 ## 从上到下核对首件
 
 坐标均按 F 面观察，天线在上，USB-C 在下。下面的尺寸单位为 mm。B 面插图已翻转，贴装 CSV 始终使用 F 投影。
@@ -17,7 +19,7 @@
 - **U15 用 VEML7700-TR 侧视型。** 感光面朝左边缘，1 脚朝天线。中心坐标 (1.80, 20.55)，感光轴高约 1.95。`-TT` 顶视型不适用。C48 为 100 nF。见 [Vishay 封装及电气规格](https://www.vishay.com/docs/84286/veml7700.pdf#page=10)。遮光隔断应分开侧灯与感光窗。不得将喷涂、黑墨、胶带覆到有效窗。
 - J3 用 FH12-24S-0.5SH(55) 下接触座。GDEY0154D67 的排线从右插入，1 脚在下。来料验收、差分振动和高压测量按[前代裸屏用料说明](../D2/README.md#裸屏与软排线)执行。先断电并确认所有高压端已放电，再碰排线或打开锁扣。
 - F 面预留横置保护包的 45 × 27 × 6.20 在役外廓，中心 (板宽/2, 板长−45)。这里已经计入在役尺寸限值。供应商仍需保证含封边、保护板、温感、容差与膨胀的包络，另行审核引线出口。没有可直接用的通用电芯型号。
-- **J2 从右插入，从下往上依次为 1 PACK+、2 TS、3 NTC2、4 PACK−。** 与 D2 方向不同。仅接受经审核的单节 4.20 V 保护包和两枚相互独立的 10 kΩ、B3435 温度探头，各自回 4 脚。主板无反接容错保证。DFM 仅核对空板上 6 mm 插拔行程，拔插包时需先移开定位托盘。断电、防止触碰带电端子并用假包排练。两路温度保护均不得旁路。
+- **J2 从右插入，从下往上依次为 1 PACK+、2 TS、3 NTC2、4 PACK−。** 与 D2 方向不同。仅接受经审核的单节 4.20 V 保护包和两枚相互独立的 10 kΩ、B3435 温度探头，各自回 4 脚。主板无反接容错保证。电路 DFM 核对空板上 6 mm 插拔行程。[FE1 装配复核](../../verification/E1/enclosure.txt)另查量块、插座与四根独立引线，还要用实物核对。断电、防止触碰带电端子并用假包排练。两路温度保护均不得旁路。
 - **TP17 在 B 面。** J4 两焊点都为 C08-00A 线性振子差分输出，F 面看左 HPLUS、右 HMINUS。避免任何一端接地。U14 为高有效 TPS22917DBVR。TP17 没有额外防护，应用高阻探头观察使能与放电。
 
 ## 逐光需要解决什么

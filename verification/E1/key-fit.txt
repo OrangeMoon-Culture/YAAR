@@ -1,0 +1,5 @@
+FE1 dry coupon only, 175 geometric candidates and 0 holds at 0.010 total assumed error. All 175 held at 0.021.
+PASS reference and rejected preload, unavailable grade and five malformed measurements.
+PASS AK50E Daily graded stops 320..600 by 20 um on each side, 30 meshes and stops. Minimum sampled wall 0.900 mm.
+PASS EF47E Vault graded stops 320..600 by 20 um on each side, 30 meshes and stops. Minimum sampled wall 0.900 mm.
+Always measure operating and release loads, hysteresis, actual early contact, and safe travel. Do not use unqualified switch margins.

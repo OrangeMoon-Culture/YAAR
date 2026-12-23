@@ -1,0 +1,114 @@
+YAAR / E1 / FE1   Linear dry-assembly study. No safety, strength or load rating.
+Gmsh straight-sided tetrahedra, CalculiX C3D10. Individual loads. PA12 E=1500 MPa nu=0.36.
+Rear -10 N on screen ledge or ~10 mm square over pack, motor or leads. Z held on collars / rim.
+Front +20 N in plane centred or offset inside slot; +10 N on bed above U14 or at mid-board. Fixed case collars.
+Tray -0.50 N on plate/near L2. Motor -1 N across disk or +1 N outboard sector. Fixed collars.
+Bare / Plain: coarse original carrier / Daily bed. Negative controls excluded from pass budgets.
+tray and base are the same rib-only control. plus (additional relief and longitudinal webs) in PA12 is selected.
+For base/plus labels the support column denotes elastic modulus in MPa, both using the bolt boundary.
+PASS 176 reactions, max error 1.71e-11 N. Absolute mesh volume error <= 0.6506%.
+PASS AK50E back  rim  lens    max displacement (mm) 0.2014 / 0.2027 / 0.2042  last change 0.71%. Fine peak VM 3.62 MPa.
+PASS AK50E back  rim  cell    max displacement (mm) 0.3320 / 0.3339 / 0.3355  last change 0.50%. Fine peak VM 4.42 MPa.
+PASS AK50E back  rim  side    max displacement (mm) 0.0856 / 0.0860 / 0.0862  last change 0.32%. Fine peak VM 7.52 MPa.
+PASS AK50E back  rim  lead    max displacement (mm) 0.1874 / 0.1889 / 0.1894  last change 0.25%. Fine peak VM 5.05 MPa.
+PASS AK50E back  bolt lens    max displacement (mm) 0.2107 / 0.2111 / 0.2118  last change 0.34%. Fine peak VM 3.65 MPa.
+PASS AK50E back  bolt cell    max displacement (mm) 0.3449 / 0.3457 / 0.3466  last change 0.26%. Fine peak VM 5.80 MPa.
+PASS AK50E back  bolt side    max displacement (mm) 0.1132 / 0.1128 / 0.1124  last change 0.36%. Fine peak VM 8.09 MPa.
+PASS AK50E back  bolt lead    max displacement (mm) 0.2029 / 0.2036 / 0.2037  last change 0.04%. Fine peak VM 5.83 MPa.
+PASS AK50E motor bolt normal  max displacement (mm) 0.0715 / 0.0725 / 0.0748  last change 3.02%. Fine peak VM 6.60 MPa.
+PASS AK50E motor bolt peel    max displacement (mm) 0.1114 / 0.1148 / 0.1175  last change 2.24%. Fine peak VM 9.13 MPa.
+PASS AK50E tray  bolt plate   max displacement (mm) 0.1665 / 0.1681 / 0.1699  last change 1.04%. Fine peak VM 3.32 MPa.
+PASS AK50E tray  bolt corner  max displacement (mm) 0.1868 / 0.1894 / 0.1904  last change 0.51%. Fine peak VM 5.51 MPa.
+PASS AK50E Daily bolt strap   max displacement (mm) 0.0801 / 0.0817 / 0.0832  last change 1.75%. Fine peak VM 5.50 MPa.
+PASS AK50E Daily bolt offset  max displacement (mm) 0.0709 / 0.0750 / 0.0767  last change 2.21%. Fine peak VM 6.40 MPa.
+PASS AK50E Daily bolt touch   max displacement (mm) 0.3115 / 0.3137 / 0.3161  last change 0.76%. Fine peak VM 11.29 MPa.
+PASS AK50E Daily bolt centre  max displacement (mm) 0.3492 / 0.3510 / 0.3535  last change 0.69%. Fine peak VM 6.70 MPa.
+PASS AK50E Vault bolt strap   max displacement (mm) 0.1018 / 0.1034 / 0.1047  last change 1.27%. Fine peak VM 4.80 MPa.
+PASS AK50E Vault bolt offset  max displacement (mm) 0.0960 / 0.0999 / 0.0975  last change 2.48%. Fine peak VM 5.89 MPa.
+PASS AK50E Vault bolt touch   max displacement (mm) 0.2703 / 0.2722 / 0.2760  last change 1.38%. Fine peak VM 9.25 MPa.
+PASS AK50E Vault bolt centre  max displacement (mm) 0.3437 / 0.3462 / 0.3490  last change 0.81%. Fine peak VM 6.57 MPa.
+PASS EF47E back  rim  lens    max displacement (mm) 0.1528 / 0.1539 / 0.1553  last change 0.88%. Fine peak VM 3.02 MPa.
+PASS EF47E back  rim  cell    max displacement (mm) 0.2542 / 0.2557 / 0.2553  last change 0.16%. Fine peak VM 3.36 MPa.
+PASS EF47E back  rim  side    max displacement (mm) 0.0805 / 0.0841 / 0.0848  last change 0.75%. Fine peak VM 7.53 MPa.
+PASS EF47E back  rim  lead    max displacement (mm) 0.1569 / 0.1592 / 0.1629  last change 2.24%. Fine peak VM 5.01 MPa.
+PASS EF47E back  bolt lens    max displacement (mm) 0.1576 / 0.1579 / 0.1589  last change 0.62%. Fine peak VM 3.12 MPa.
+PASS EF47E back  bolt cell    max displacement (mm) 0.2838 / 0.2850 / 0.2838  last change 0.42%. Fine peak VM 5.23 MPa.
+PASS EF47E back  bolt side    max displacement (mm) 0.1255 / 0.1281 / 0.1284  last change 0.23%. Fine peak VM 9.01 MPa.
+PASS EF47E back  bolt lead    max displacement (mm) 0.1782 / 0.1801 / 0.1835  last change 1.86%. Fine peak VM 6.52 MPa.
+PASS EF47E motor bolt normal  max displacement (mm) 0.0715 / 0.0725 / 0.0748  last change 3.04%. Fine peak VM 7.36 MPa.
+PASS EF47E motor bolt peel    max displacement (mm) 0.1113 / 0.1148 / 0.1175  last change 2.27%. Fine peak VM 10.72 MPa.
+PASS EF47E tray  bolt plate   max displacement (mm) 0.1395 / 0.1413 / 0.1429  last change 1.15%. Fine peak VM 2.86 MPa.
+PASS EF47E tray  bolt corner  max displacement (mm) 0.1585 / 0.1611 / 0.1624  last change 0.82%. Fine peak VM 4.85 MPa.
+PASS EF47E Daily bolt strap   max displacement (mm) 0.0786 / 0.0806 / 0.0820  last change 1.72%. Fine peak VM 5.69 MPa.
+PASS EF47E Daily bolt offset  max displacement (mm) 0.0739 / 0.0738 / 0.0753  last change 2.05%. Fine peak VM 6.48 MPa.
+PASS EF47E Daily bolt touch   max displacement (mm) 0.3446 / 0.3475 / 0.3506  last change 0.89%. Fine peak VM 9.03 MPa.
+PASS EF47E Daily bolt centre  max displacement (mm) 0.3318 / 0.3340 / 0.3367  last change 0.78%. Fine peak VM 6.54 MPa.
+PASS EF47E Vault bolt strap   max displacement (mm) 0.1002 / 0.1017 / 0.1029  last change 1.13%. Fine peak VM 4.89 MPa.
+PASS EF47E Vault bolt offset  max displacement (mm) 0.0942 / 0.0982 / 0.0957  last change 2.61%. Fine peak VM 5.53 MPa.
+PASS EF47E Vault bolt touch   max displacement (mm) 0.2758 / 0.2790 / 0.2842  last change 1.84%. Fine peak VM 8.23 MPa.
+PASS EF47E Vault bolt centre  max displacement (mm) 0.3315 / 0.3355 / 0.3369  last change 0.41%. Fine peak VM 7.84 MPa.
+PASS AK50E base  1500 plate   max displacement (mm) 0.1665 / 0.1681 / 0.1699  last change 1.04%. Fine peak VM 3.32 MPa.
+PASS AK50E base  1500 corner  max displacement (mm) 0.1868 / 0.1894 / 0.1904  last change 0.51%. Fine peak VM 5.51 MPa.
+PASS AK50E base  2500 plate   max displacement (mm) 0.0999 / 0.1009 / 0.1019  last change 1.04%. Fine peak VM 3.32 MPa.
+PASS AK50E base  2500 corner  max displacement (mm) 0.1121 / 0.1137 / 0.1142  last change 0.51%. Fine peak VM 5.51 MPa.
+PASS AK50E plus  1500 plate   max displacement (mm) 0.1643 / 0.1661 / 0.1680  last change 1.16%. Fine peak VM 3.43 MPa.
+PASS AK50E plus  1500 corner  max displacement (mm) 0.1866 / 0.1893 / 0.1907  last change 0.71%. Fine peak VM 5.64 MPa.
+PASS AK50E plus  2500 plate   max displacement (mm) 0.0986 / 0.0997 / 0.1008  last change 1.16%. Fine peak VM 3.43 MPa.
+PASS AK50E plus  2500 corner  max displacement (mm) 0.1120 / 0.1136 / 0.1144  last change 0.71%. Fine peak VM 5.64 MPa.
+PASS EF47E base  1500 plate   max displacement (mm) 0.1395 / 0.1413 / 0.1429  last change 1.15%. Fine peak VM 2.86 MPa.
+PASS EF47E base  1500 corner  max displacement (mm) 0.1585 / 0.1611 / 0.1624  last change 0.82%. Fine peak VM 4.85 MPa.
+PASS EF47E base  2500 plate   max displacement (mm) 0.0837 / 0.0848 / 0.0857  last change 1.15%. Fine peak VM 2.86 MPa.
+PASS EF47E base  2500 corner  max displacement (mm) 0.0951 / 0.0966 / 0.0975  last change 0.82%. Fine peak VM 4.85 MPa.
+PASS EF47E plus  1500 plate   max displacement (mm) 0.1378 / 0.1396 / 0.1411  last change 1.11%. Fine peak VM 2.93 MPa.
+PASS EF47E plus  1500 corner  max displacement (mm) 0.1584 / 0.1609 / 0.1623  last change 0.84%. Fine peak VM 4.93 MPa.
+PASS EF47E plus  2500 plate   max displacement (mm) 0.0827 / 0.0837 / 0.0847  last change 1.11%. Fine peak VM 2.93 MPa.
+PASS EF47E plus  2500 corner  max displacement (mm) 0.0950 / 0.0966 / 0.0974  last change 0.84%. Fine peak VM 4.93 MPa.
+Stress peaks at ideal constraints are mesh-sensitive. No impact, slip, preload, creep, fatigue, joints or resonance model.
+PASS 0.0116 Navier reference. PC E=1900 MPa nu=.35, 1.20 over 34.02 square, simply supported. Centre displacement 0.395 mm at 10 N over 8 x 8.
+All clearances in mm. Subtract 0.24 mm for assumed assembly scatter. Use worst nodes over three resolutions.
+HOLD AK50E original plate U14 local +Z 0.4468, original tray near U1 0.4075. Both fail after allowances.
+Comparison only: unreinforced ideal 6300 MPa GF30 at same nu, estimated max 0.1696 vs PA12 0.7122 on same coarse mesh.
+HOLD AK50E base E=1500 U1 peak 0.16551 mm, remaining 0.04449 mm.
+COMPARISON AK50E base E=2500 U1 peak 0.09930 mm, remaining 0.11070 mm.
+COMPARISON AK50E plus E=1500 U1 peak 0.16065 mm, remaining 0.19935 mm.
+COMPARISON AK50E plus E=2500 U1 peak 0.09639 mm, remaining 0.26361 mm.
+PASS AK50E pack overhead (mm) 0.900 - 0.347 - 0.24 = 0.313.
+PASS AK50E lead overhead (mm) 1.100 - 0.234 - 0.24 = 0.626.
+PASS AK50E bezel to pack lateral (mm) 0.870 - 0.055 - 0.24 = 0.575.
+PASS AK50E motor to roof (mm) 0.750 - 0.231 - 0.24 = 0.279.
+PASS AK50E motor feet lateral (mm) 0.730 - 0.173 - 0.24 = 0.317.
+PASS AK50E glass to rear (mm) 0.850 - 0.268 - 0.24 = 0.342.
+PASS AK50E lens to glass (mm) 1.980 - 0.607 - 0.24 = 1.133.
+PASS AK50E plus tray near U1 (mm) 0.600 - 0.161 - 0.24 = 0.199.
+PASS AK50E plus tray near U15 (mm) 0.450 - 0.049 - 0.24 = 0.161.
+PASS AK50E plus tray at L2 upper lip (mm) 0.700 - 0.191 - 0.24 = 0.269.
+PASS AK50E plus tray elsewhere (mm) 0.660 - 0.191 - 0.24 = 0.229.
+PASS AK50E Daily under U14 (mm) 0.850 - 0.316 - 0.24 = 0.294.
+PASS AK50E Daily near C15, side caps and Q4 (mm) 0.700 - 0.316 - 0.24 = 0.144.
+PASS AK50E Daily all other positions (mm) 0.850 - 0.353 - 0.24 = 0.257.
+PASS AK50E Vault under U14 (mm) 0.850 - 0.276 - 0.24 = 0.334.
+PASS AK50E Vault near C15, side caps and Q4 (mm) 0.700 - 0.275 - 0.24 = 0.185.
+PASS AK50E Vault all other positions (mm) 0.850 - 0.349 - 0.24 = 0.261.
+HOLD EF47E original plate U14 local +Z 0.4753, original tray near U1 0.3356. Both fail after allowances.
+Comparison only: unreinforced ideal 6300 MPa GF30 at same nu, estimated max 0.1405 vs PA12 0.5901 on same coarse mesh.
+HOLD EF47E base E=1500 U1 peak 0.13803 mm, remaining 0.07197 mm.
+COMPARISON EF47E base E=2500 U1 peak 0.08282 mm, remaining 0.12718 mm.
+COMPARISON EF47E plus E=1500 U1 peak 0.13308 mm, remaining 0.22692 mm.
+COMPARISON EF47E plus E=2500 U1 peak 0.07985 mm, remaining 0.28015 mm.
+PASS EF47E pack overhead (mm) 0.900 - 0.285 - 0.24 = 0.375.
+PASS EF47E lead overhead (mm) 1.100 - 0.211 - 0.24 = 0.649.
+PASS EF47E bezel to pack lateral (mm) 1.000 - 0.048 - 0.24 = 0.712.
+PASS EF47E motor to roof (mm) 0.750 - 0.246 - 0.24 = 0.264.
+PASS EF47E motor feet lateral (mm) 0.730 - 0.165 - 0.24 = 0.325.
+PASS EF47E glass to rear (mm) 0.850 - 0.159 - 0.24 = 0.451.
+PASS EF47E lens to glass (mm) 1.980 - 0.554 - 0.24 = 1.186.
+PASS EF47E plus tray near U1 (mm) 0.600 - 0.133 - 0.24 = 0.227.
+PASS EF47E plus tray near U15 (mm) 0.450 - 0.044 - 0.24 = 0.166.
+PASS EF47E plus tray at L2 upper lip (mm) 0.700 - 0.162 - 0.24 = 0.298.
+PASS EF47E plus tray elsewhere (mm) 0.660 - 0.162 - 0.24 = 0.258.
+PASS EF47E Daily under U14 (mm) 0.850 - 0.350 - 0.24 = 0.260.
+PASS EF47E Daily near C15, side caps and Q4 (mm) 0.700 - 0.351 - 0.24 = 0.109.
+PASS EF47E Daily all other positions (mm) 0.850 - 0.351 - 0.24 = 0.259.
+PASS EF47E Vault under U14 (mm) 0.850 - 0.284 - 0.24 = 0.326.
+PASS EF47E Vault near C15, side caps and Q4 (mm) 0.700 - 0.284 - 0.24 = 0.176.
+PASS EF47E Vault all other positions (mm) 0.850 - 0.337 - 0.24 = 0.273.

@@ -20,7 +20,7 @@ def render_art():
         )
         page = browser.new_page()
         page.goto(url)
-        for m in ("AK50", "EF47", "AK50D", "EF47D"):
+        for m in ("AK50", "EF47", "AK50D", "EF47D", "AK50E", "EF47E"):
             data = page.evaluate(
                 "async (model)=>{\n"
                 + js

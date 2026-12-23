@@ -12,6 +12,8 @@
 
 [回声折票](docs/12-回声折票.md)把“只互换、可领取、发完了、休息中”放在纸夹正面。六张票背能拼夜景。可用首页的折票工坊单面打印，也可直接取 [T6 纸夹试制包](mechanical/prototype/YAAR-T6.zip)。独立于主机，纸夹没电路，也不会自动改变蓝牙话题。
 
+**[FE1 日用与收藏](mechanical/fe1.md)** 对应两款 E1 原尺寸主板。日用纸样版厚 16.36 mm，5 mm 厚卡试装版厚 21.56 mm。[打开后盖](docs/preview/fe1-open.png)可看见横放电池占位、四线回弯、屏托和振动座。附[断电装配卡](mechanical/assembly-fe1.md)、[受压位移](docs/preview/fe1-pressure.png)与[浅色包内回光](docs/preview/fe1-pocket.png)。
+
 **1.12.0 [逐光 · 从展台到暗厅](docs/19-逐光与遮光.md)** 新增 AK50E 和 EF47E 两款固件。试验台点“逐光”，拖动时间轴比较手动、随光和遮光熄灯。可模拟侧灯漏光、读数卡住或断线。看[演示截图](docs/preview/sun112.png)和[双曝光与功耗模型](verification/E1/ambient.txt)。E1 的电路和程序仍待实物联调。
 
 **[见面码 · 当面互递](docs/18-互递见面码.md)** 人群拥挤时也能选准对方。手机或挂件电子纸出码，双方互扫，可断网暂存。联网后各自确认才出现[名片](docs/preview/meet-both.png)。更新本地站点和网页即可，兼容四款 1.11.0 固件。见[光学模拟](verification/visual-code.csv)。
@@ -28,9 +30,9 @@
 
 1.6.1 缩短待机前的灯轨通电时间，修正振动收尾和[负载交接](docs/08-拔线与负载交接.md)，附[整组驱动注错记录](verification/rails.txt)。1.6.0 增加[离线行程](docs/10-离线行程.md)，六款当前固件和混合型号试验台均支持。查看[六份工程包](hardware/prototype/README.md)、[引脚和内存复核](verification/firmware.txt)及[D2 的上电、振动、屏幕与色彩检查](docs/09-D2振动与裸屏.md)。模拟与软件测试不能替代实板或安全认证。
 
-![D2 两种尺寸的卡面与电子纸面](docs/preview/fd2-gallery.png)
+![E1 两种尺寸的日用卡面与电子纸面](docs/preview/fe1-gallery.png)
 
-这是 [FD2 结构模型](mechanical/fd2.md)的渲染。亮灯颜色为示意，卡面来自原创垫纸，电子纸显示本地程序的票根与集合卡。**只供评审和断电试装，未做实物联调**。用下面的型号选取制板文件和固件，不要跨行混用。
+这是 [FE1 日用版结构模型](mechanical/fe1.md)的渲染。亮灯颜色为示意，卡面来自原创垫纸，电子纸显示本地程序的票根与集合卡。**只供评审和断电试装，未做实物联调**。用下面的型号选取制板文件和固件，不要跨行混用。
 
 | 通行证 | 主板和固件 | PCB 尺寸，mm | 适配壳体和装配包 | A4 纸样 |
 |---|---|---|---|---|
@@ -38,10 +40,10 @@
 | 终末地 | [EF47](hardware/EF47/EF47.kicad_pro) | 47 × 120 | [FA2 正面灯](mechanical/prototype/EF47-FA2.zip) | [透光窗](output/pdf/YAAR-C2-inserts.pdf) |
 | 明日方舟 | [AK50D](hardware/D2/AK50D/AK50D.kicad_pro) | 50 × 114 | [FD2 侧灯](mechanical/prototype/AK50D-FD2.zip) | [侧灯刻度](output/pdf/YAAR-FD2-inserts.pdf) |
 | 终末地 | [EF47D](hardware/D2/EF47D/EF47D.kicad_pro) | 47 × 134 | [FD2 侧灯](mechanical/prototype/EF47D-FD2.zip) | [侧灯刻度](output/pdf/YAAR-FD2-inserts.pdf) |
-| 明日方舟 | [AK50E](hardware/E1/AK50E/AK50E.kicad_pro) | 50 × 100 | [E1 电路评审](hardware/E1/README.md) | [侧光与状态灯窗](output/pdf/YAAR-E1-inserts.pdf) |
-| 终末地 | [EF47E](hardware/E1/EF47E/EF47E.kicad_pro) | 47 × 120 | [E1 电路评审](hardware/E1/README.md) | [侧光与状态灯窗](output/pdf/YAAR-E1-inserts.pdf) |
+| 明日方舟 | [AK50E](hardware/E1/AK50E/AK50E.kicad_pro) | 50 × 100 | [FE1 日用](mechanical/prototype/AK50E-FE1-Daily.zip) · [厚卡](mechanical/prototype/AK50E-FE1-Vault.zip) | [日用四孔](output/pdf/YAAR-E1-inserts.pdf) |
+| 终末地 | [EF47E](hardware/E1/EF47E/EF47E.kicad_pro) | 47 × 120 | [FE1 日用](mechanical/prototype/EF47E-FE1-Daily.zip) · [厚卡](mechanical/prototype/EF47E-FE1-Vault.zip) | [日用四孔](output/pdf/YAAR-E1-inserts.pdf) |
 
-选择 [FA2](mechanical/fa2.md) 可保持 PCB 与卡片同尺寸，模型厚 26.18 mm。选择 [FD2](mechanical/fd2.md) 可让开不透光卡面，模型厚 20.86 mm，主板向下加长 14 mm，保留两种原卡尺寸。E1 保留侧灯与裸屏，将主板缩回两种原卡尺寸，增加环境光传感器和总线阻尼。E1 的固件和外壳独立验证，禁止套用前两版。
+选择 [FA2](mechanical/fa2.md) 可保持 PCB 与卡片同尺寸，模型厚 26.18 mm。选择 [FD2](mechanical/fd2.md) 可让开不透光卡面，模型厚 20.86 mm，主板向下加长 14 mm，保留两种原卡尺寸。E1 保留侧灯与裸屏，将主板缩回两种原卡尺寸，增加环境光传感器和总线阻尼。E1 须用同版固件和 FE1 外壳。厚卡版的衬纸按 ZIP 内的完整 DXF 裁切。
 
 ## 直接体验
 

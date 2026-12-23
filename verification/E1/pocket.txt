@@ -1,0 +1,24 @@
+FE1 / diffuse external return | geometric sensitivity, not measured lux
+Ten 2 mA ideal full-white sources. Typical 0.12 cd each, half angle 65 deg. Guide n=1.491. Side plate n=1.584.
+Cosine-power LED + ALS, two infinite Lambertian planes, up to 8 intercepts, 131072 initial rays per diode.
+Clearances from the guide guard and side wall in mm. Nominal detector centre. Uniform PWM scaling for illustration.
+No PCB scatter, light leaks, spectral correction, status lamps, lens absorption, card image or digital quantisation.
+The sampled maximum is not an upper bound. Goal <=0.35 lx additional at the eye under a dimmed display.
+Daily  entered 55.9305%, out 28.7370% (within 30 deg 12.6596%), rim loss 0.6354%.
+  Replace air at the bevel by water or adhesive, output 4.0255% or 0.0286%.
+  AK50E: 13.29935 lx at front 5 side 10 rho=0.85. 1st 0.00000 / 2nd 12.73871 lx.
+    Equivalent 12/255: 0.62585 lx. At goal 6.711/255.
+  EF47E: 12.65924 lx at front 5 side 10 rho=0.85. 1st 0.00000 / 2nd 12.12237 lx.
+    Equivalent 12/255: 0.59573 lx. At goal 7.050/255.
+  PASS alternate seed, 4x angular samples. Absolute out delta 0.000104, relative peak delta 1.3007%.
+  Max through 8 bounces before albedo weighting 0.0630% of output. Max 8th component 0.004663 lx.
+Vault  entered 55.9305%, out 28.1921% (within 30 deg 12.5159%), rim loss 0.7981%.
+  Replace air at the bevel by water or adhesive, output 3.8420% or 0.0277%.
+  AK50E: 7.30352 lx at front 5 side 10 rho=0.85. 1st 0.00000 / 2nd 6.99998 lx.
+    Equivalent 12/255: 0.34369 lx. At goal 12.220/255.
+  EF47E: 6.65724 lx at front 5 side 10 rho=0.85. 1st 0.00000 / 2nd 6.39144 lx.
+    Equivalent 12/255: 0.31328 lx. At goal 13.406/255.
+  PASS alternate seed, 4x angular samples. Absolute out delta 0.000020, relative peak delta 0.3648%.
+  Max through 8 bounces before albedo weighting 0.0574% of output. Max 8th component 0.004381 lx.
+PASS numerical controls and 384 finite grid points. Daily fails the return goal at 12/255.
+A white bag can keep a covered detector lit. Test the real control loop with white cloth, paper, LED PWM, both status banks and a dark reference.
