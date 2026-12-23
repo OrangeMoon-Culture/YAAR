@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { advanceTicket, initial, paperDraft, permutation, stopTrading } from '../web/tickets.js'
 import { lessons, nextLabel } from '../web/solo.js'
 import { Bench, chooseBadge, DEFAULT_CFG } from '../web/device.js'
 import {
@@ -829,6 +830,81 @@ const stops = [7, 19, 270, 773, 1447].map((x, i) => ({
   start: day + 60 * (x + 1),
   lead: [5, 15, 30, 0, 45][i],
 }))
+test('ticket pocket pauses without dispensing, reloads explicitly, and prints the chosen order', () => {
+  for (const policy of ['give', 'trade']) {
+    const d = { ...initial(), policy, order: permutation() }
+    for (let i = 0; i <= 6; i++) {
+      assert.equal(advanceTicket(d), i === 6 ? 'out' : policy)
+      assert.equal(advanceTicket(d, 't-hold'), 'rest')
+      for (let j = 0; j < 4; j++) assert.equal(advanceTicket(d, 't-offer'), 'rest')
+      assert.equal(d.index, i)
+      advanceTicket(d, 't-hold')
+      advanceTicket(d, 't-offer')
+    }
+    assert.equal(d.index, 0)
+    advanceTicket(d, 't-order', 2)
+    advanceTicket(d, 't-order', 3)
+    assert.deepEqual(permutation(d.order), [0, 1, 3, 2, 4, 5])
+    assert.throws(() => advanceTicket(d, 't-policy', 'ask'))
+    assert.throws(() => advanceTicket(d, 't-order', 6))
+    const card = paperDraft({ ...d, gift: '新年\u202e小卡', line: '短句' })
+    assert.equal(card.main, '新年小卡')
+    assert.equal(card.foot, '短句')
+    assert.ok(!/可领取|只互换/.test(card.lines))
+  }
+  for (const a of [[0, 1, 2, 3, 4], [0, 0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 6], [1, 2, 3, 4, , 5], null])
+    assert.throws(() => permutation(a))
+})
+test('closing exchange only removes topic bits 0 and 4, all 256 masks at minimum ATT across four boards', async () => {
+  for (const [i, model] of ['AK50', 'EF47', 'AK50D', 'EF47D'].entries()) {
+    const b = await bench(model),
+      s = await b.connect(true)
+    const unit = s.state.unit
+    for (let topics = i; topics < 256; topics += 4) {
+      const cfg = {
+        ...s.state.cfg,
+        mode: topics % 7,
+        topics,
+        options: topics,
+        team: 3324,
+        anchor: 555,
+        timer: 32,
+      }
+      await s.configure(cfg)
+      const out = await stopTrading(s, () => s, unit)
+      assert.deepEqual(out.cfg, { ...cfg, topics: topics & 238 })
+      const prev = b.nv.slice()
+      await stopTrading(s, () => s, unit)
+      assert.deepEqual(b.nv, prev)
+    }
+    await s.configure({ ...s.state.cfg, topics: 255 })
+    const prev = b.nv.slice()
+    await assert.rejects(stopTrading(s, () => null, unit))
+    await assert.rejects(stopTrading(s, () => s, unit + '?'))
+    let twice = false
+    await assert.rejects(
+      stopTrading(
+        s,
+        () => {
+          if (twice) return null
+          twice = true
+          return s
+        },
+        unit
+      )
+    )
+    assert.deepEqual(b.nv, prev)
+    s.close()
+    await assert.rejects(stopTrading(s, () => s, unit))
+    b.boot()
+    const reopened = await b.connect(true)
+    assert.equal(reopened.state.cfg.topics, 255)
+    await stopTrading(reopened, () => reopened, unit)
+    reopened.close()
+    b.boot()
+    assert.equal(b.state().topics, 238)
+  }
+})
 test('solo status rejects contradictory bands, rows, ranges and capability flags', () => {
   for (const ms of [0, 1999, 2000, 59999, 60000, 300000, 300001, 900000, 900001, 10800000, 172800000]) {
     const band = ms <= 300000 ? 1 : ms <= 900000 ? 2 : 3

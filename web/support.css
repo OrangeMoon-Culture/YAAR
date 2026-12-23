@@ -2194,3 +2194,219 @@ form[data-form='goal'] details p {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+.ticket-entry {
+  margin-top: 9px;
+  background: #fff3e6;
+  border-color: #f0d3bd;
+  color: #813614;
+}
+.t-build {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.89fr) minmax(0, 1.13fr);
+  gap: 24px;
+}
+.t-build p,
+.t-help p {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.t-build h3 {
+  margin-bottom: 7px;
+}
+.t-play {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  align-items: center;
+  background: radial-gradient(ellipse at center, #235053, #122e34 78%);
+  color: #f7f2db;
+  border-radius: 14px;
+  padding: 0 12px 15px;
+  min-width: 0;
+}
+.t-rack {
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  position: relative;
+  flex: 1;
+  isolation: isolate;
+  padding-top: 26px;
+}
+.t-rack::before {
+  content: '';
+  height: 50%;
+  position: absolute;
+  top: 0;
+  left: 33%;
+  width: 34%;
+  background: repeating-linear-gradient(90deg, #9f4926 0px, #d4642e 2px, #e5743a 4px);
+  z-index: -1;
+}
+.t-cassette {
+  width: 180px;
+  aspect-ratio: 47/60;
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #385758;
+  box-shadow:
+    0 12px 22px #03162044,
+    inset 0 1px #84a4a3;
+}
+.t-cassette canvas {
+  display: block;
+  width: 89.36%;
+  height: auto;
+  position: absolute;
+  left: 5.32%;
+  bottom: 4.2%;
+}
+.t-cassette::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #4b6666, #243e43 12.9%, transparent 12.9% 87.1%, #243e43 87.1%, #4b6666);
+  border-bottom: 21px solid #344d50;
+  box-shadow:
+    inset 1px 0 #739190,
+    inset -1px 0 #738f91;
+}
+.t-counter {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  min-height: 22px;
+  margin-top: 5px;
+}
+.t-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.t-actions .btn.small {
+  min-height: 36px;
+  background: #fff6e5;
+  color: #253337;
+  border: none;
+  padding-inline: 11px;
+}
+.t-actions .btn[aria-pressed='true'] {
+  background: #ffd5a0;
+}
+.t-edit.stack {
+  gap: 11px;
+}
+.t-edit .tabs {
+  display: flex;
+  gap: 5px;
+}
+.t-edit .tabs button {
+  flex: 1;
+}
+.t-summary,
+.t-connect {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.t-scenes {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 12px 0 0;
+  gap: 0;
+  border-radius: 8px;
+}
+.t-scenes button {
+  display: block;
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: #103239;
+}
+.t-scenes canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.t-scenes button:focus-visible,
+.t-scenes button[aria-pressed='true'] {
+  outline: 3px solid #f97531;
+  outline-offset: 1px;
+  z-index: 1;
+}
+.t-scenes button:hover {
+  box-shadow: 0 4px 16px #041b2350;
+  z-index: 2;
+  transform: translateY(-3px);
+}
+.t-help {
+  font-size: 14px;
+  padding: 11px 15px;
+  border: 1px solid #d9e4df;
+  border-radius: 10px;
+}
+.t-help p {
+  margin-top: 8px;
+}
+.t-help summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.t-connect small {
+  flex: 1 1 250px;
+}
+.t-connect .actions {
+  flex-wrap: wrap;
+}
+[data-confirm-paper],
+[data-confirm-topic] {
+  font-size: 14px;
+  line-height: 1.6;
+  background: #fff4eb;
+  color: #703018;
+  border-radius: 9px;
+  padding: 11px;
+}
+[data-confirm-paper] .actions,
+[data-confirm-topic] .actions {
+  margin-top: 10px;
+}
+[data-topic-result]:empty {
+  display: none;
+}
+@media (max-width: 655px) {
+  .t-build {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .t-scenes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 4px;
+  }
+  .t-cassette {
+    width: 134px;
+  }
+  .t-cassette::after {
+    border-bottom-width: 16px;
+  }
+  .t-rack {
+    padding-top: 19px;
+  }
+  .t-play {
+    gap: 8px;
+  }
+  .t-edit .tabs button {
+    font-size: 14px;
+  }
+  .t-connect .actions,
+  .t-connect button {
+    width: 100%;
+  }
+}

@@ -1,0 +1,13 @@
+T6 engineering sample, millimetres, unbuilt. No structural or wearable claim.
+PASS T6.stl closed, oriented positive volume; 70076 nearly opposing wall samples, minimum 1.250 mm
+PASS individual STEP and 11 reference members reread, names, volumes and bounds agree. 55 interference pairs clean.
+PASS 47.00 x 60.00 x 15.45 mm incl. bridges, 9.429 cm3 before process variation
+PASS stock, swept gauge to solid minimum 0.300 mm
+PASS pause leaf, swept gauge to solid minimum 0.300 mm
+PASS strap through both guides, swept gauge to solid minimum 0.360 mm
+PASS either transit band blocks 3 mm upward motion of both gauges. Ideal taut loop only
+PASS 1024 rigid tolerance corners; overlap >= 1.976, centred 25 mm label +/-15 deg margins X 0.865, Y 0.195 mm
+PASS rejects wide ticket, overpack, thick shutter, thick strap, 4 degree skew, forced past seat
+OPEN physical withdrawal, friction, delamination, visibility, strap slip, elastic retention, wear, powder removal and snag testing.
+PASS 8 members, both public prints + readme + generator SHA-256 checked.
+197e7e0d2262cbfaf877d1b86a5f59c5f8951e7334bd27d53271a928c1351dc5  YAAR-T6.zip

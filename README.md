@@ -8,6 +8,8 @@
 
 独立实现的离线相遇挂件。AK50 对应约 50 × 100 mm 通行认证，EF47 对应约 47 × 120 mm 白名单凭证。配套程序使用自有协议，不能接入原厂设备或服务。
 
+[回声折票](docs/12-回声折票.md)把“只互换、可领取、发完了、休息中”放在纸夹正面。六张票背能拼夜景。可用首页的折票工坊单面打印，也可直接取 [T6 纸夹试制包](mechanical/prototype/YAAR-T6.zip)。独立于四种主机，纸夹没电路，也不会自动改变蓝牙话题。
+
 **1.7.0 [独行与下一声](docs/11-独行与下一声.md)** 可以在退出相遇后保留行程和计时。左键问下一声还有多久，手里感受节奏，灯位核对场次。也可以先打开首页的“独行 · 试试下一声”，不用连接实物。
 
 1.6.1 缩短待机前的灯轨通电时间，修正振动收尾和[负载交接](docs/08-拔线与负载交接.md)，附[整组驱动注错记录](verification/rails.txt)。1.6.0 增加[离线行程](docs/10-离线行程.md)，四个固件目标与混合型号试验台都可使用。查看[四份工程包](hardware/prototype/README.md)、[引脚和内存复核](verification/firmware.txt)及[D2 的上电、振动、屏幕与色彩检查](docs/09-D2振动与裸屏.md)。模拟与软件测试不能替代实板或安全认证。
@@ -52,6 +54,7 @@ python -m station serve --demo --port 8724 --open
 - [本地相遇站与隐私规则](station/README.md) 以及 [账户、同步和好友测试](verification/service.txt)
 - [确定性测试](tests/core.c) 与 [运行记录](verification/core.txt)
 - [离线应用](web/app.js)、[四机固件试验台](firmware/simulator/bridge.c)、[协议测试](verification/browser-protocol.txt)和[浏览器回归](verification/browser.txt)
+- [交换折票及试装](docs/12-回声折票.md)、[纸夹验证](verification/tickets.txt)和[裁切、折向和画面](verification/ticket-prints.txt)
 - [独行提醒练习](docs/11-独行与下一声.md)、[离线与断电检查](verification/solo.txt)、[旧版实读](verification/rollback.txt)和[100 次查询耗电模型](verification/solo-cost.csv)
 - [行程的两段提醒、纸卡和进度](docs/10-离线行程.md)、[手写正面灯版](output/pdf/YAAR-C2-agenda-blank.pdf)、[手写侧灯版](output/pdf/YAAR-D2-agenda-blank.pdf)和[闪存断电测试](verification/agenda.txt)
 - [现场问题与改版记录](docs/05-场景评审与改版记录.md)、[保电策略](firmware/core/energy.c)和[故障注入](verification/energy.txt)

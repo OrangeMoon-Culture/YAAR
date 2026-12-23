@@ -172,8 +172,7 @@ export function drawCard(canvas, card, page) {
 
 function displayReceipt(s, demo) {
   const r = s.display
-  if (!r)
-    return hint('旧版固件没有逐页回执。保存后请主动刷新并核对实物，或先升级到 1.4.0。', 'alert', 'warn')
+  if (!r) return hint('旧版固件没有逐页回执。保存后请主动刷新并核对实物，或先升级到 1.4.0。', 'alert', 'warn')
   const label = (r.page ? 'B' : 'A') + ' 页' + (r.white ? '全白图' : '画面')
   const detail =
     r.stage === 0
@@ -223,6 +222,7 @@ export function paper(d) {
     <section class="liner-block stack">
       ${title('纸质配件', '为两种尺寸打印灯位垫纸和背面操作贴。')}
       ${button('liners', '制作垫纸与操作贴', 'file')}
+      ${button('tickets', '制作无料交换折票', 'swap')}
     </section>
    </section>
    <div class="right-stack">

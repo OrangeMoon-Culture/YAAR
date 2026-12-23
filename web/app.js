@@ -22,6 +22,7 @@ import * as V from './views.js'
 import * as C from './controls.js'
 import * as A from './agenda.js'
 import * as Solo from './solo.js'
+import * as Tickets from './tickets.js'
 import { readPlan, planView } from './energy.js'
 import { paper, blankPaper, drawCard, paperGuide, importArt, pack } from './paper.js'
 import { drawInsert, drawLegend, printModels, printSheet } from './insert.js'
@@ -706,6 +707,47 @@ async function act(action, ds) {
       return confirmFn?.()
     case 'guide':
       return modal('按键速查', C.guide())
+    case 'tickets':
+      modal('回声折票 · 无料交换', Tickets.studio(d.session?.state, d.paper.page), true)
+      return Tickets.mount($('.t-studio', dialog), d.session)
+    case 't-back':
+    case 't-paper':
+    case 't-hold':
+    case 't-offer':
+    case 't-policy':
+    case 't-order':
+    case 't-close':
+    case 't-cancel':
+      return Tickets.paint($('.t-studio', dialog), action, ds.key)
+    case 't-print': {
+      const file = await Tickets.ticketPDF(Tickets.entry($('.t-studio', dialog)))
+      return downloadFile('YAAR-T6-tickets.pdf', file, 'application/pdf')
+    }
+    case 't-apply': {
+      const el = $('.t-studio', dialog)
+      if (!el || $('[data-confirm-paper]', el).hidden) return
+      const draft = Tickets.paperDraft(Tickets.entry(el))
+      card().image?.close()
+      d.paper.cards[d.paper.page] = draft
+      return go('paper')
+    }
+    case 't-clear': {
+      const el = $('.t-studio', dialog)
+      if (!el || $('[data-confirm-topic]', el).hidden) return
+      const entry = Tickets.entry(el)
+      $('[data-confirm-topic]', el).hidden = true
+      try {
+        await Tickets.stopTrading(entry.link, () => d.session, entry.unit)
+        d.lab?.persist()
+        render()
+        $('[data-topic-result]', el).textContent =
+          '已核对收起交换话题，断开连接后生效。其他话题和相遇模式保留。'
+      } catch (err) {
+        $('[data-topic-result]', el).textContent = '未能核对。重连原挂件，在设备设置中检查话题。'
+        throw err
+      }
+      return
+    }
     case 'solo': {
       const link = d.session
       const s = d.session?.state?.next ? await session().info() : null
@@ -1215,6 +1257,7 @@ document.addEventListener('change', (ev) => {
 document.addEventListener('input', (ev) => {
   const el = ev.target
   if (el.closest('.ag-form')) return A.live(el.form, session().state)
+  if (el.closest('.t-studio')) return Tickets.paint(el.closest('.t-studio'))
   if (el.name === 'linerTitle') return drawFronts(el.value)
   if (el.id === 'friend-search') {
     const term = el.value.toLowerCase().trim()

@@ -520,14 +520,24 @@ async function raster(view) {
     const out = new Blob([rgb]).stream().pipeThrough(new CompressionStream('deflate'))
     return ['FlateDecode', new Uint8Array(await new Response(out).arrayBuffer())]
   }
-  const jpeg = await new Promise((resolve) => view.toBlob(resolve, 'image/jpeg', 0.99))
-  if (!jpeg) throw Error('无法生成垫纸文件')
-  return ['DCTDecode', new Uint8Array(await jpeg.arrayBuffer())]
+  // Some engines defer every toBlob callback to a separate idle period.
+  // Encode a single cropped piece at a time and yield between them.
+  const uri = view.toDataURL('image/jpeg', 0.99)
+  const head = 'data:image/jpeg;base64,'
+  if (!uri.startsWith(head)) throw Error('浏览器不能编码此次打印所需的 JPEG')
+  const binary = atob(uri.slice(head.length))
+  const jpg = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) jpg[i] = binary.charCodeAt(i)
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  return ['DCTDecode', jpg]
 }
 
 const pt = (mm) => +((mm * 72) / 25.4).toFixed(5)
+export { tools as printTools }
 export async function printSheet(caption = '', edition = 'C2', plan = null) {
-  const parts = partsOnPage(caption, edition, plan)
+  return pdfPage(partsOnPage(caption, edition, plan))
+}
+export async function pdfPage(parts) {
   const index = parts.map((_, i) => '/I' + i + ' ' + (i + 5) + ' 0 R').join(' ')
   const body = [
     '<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>',
@@ -562,7 +572,7 @@ export async function printSheet(caption = '', edition = 'C2', plan = null) {
     ops += 'q ' + pt(w) + ' 0 0 ' + pt(h) + ' ' + pt(x) + ' ' + pt(297 - y - h) + ' cm /I' + i + ' Do Q\n'
     if (!cut) continue
     ops += '0.12 0.19 0.22 RG 0.31 w\n'
-    const inset = p.id.includes('-') ? 0 : 0.05
+    const inset = p.inset ?? (p.id.includes('-') ? 0 : 0.05)
     const line = (a, b, c, d) => pt(a) + ' ' + pt(297 - b) + ' m ' + pt(c) + ' ' + pt(297 - d) + ' l S\n'
     for (const dx of [-1, 1])
       for (const dy of [-1, 1]) {
@@ -571,6 +581,14 @@ export async function printSheet(caption = '', edition = 'C2', plan = null) {
         ops += line(X + dx * 0.65, Y, X + dx * 2.6, Y)
         ops += line(X, Y + dy * 0.65, X, Y + dy * 2.6)
       }
+    if (p.fold) {
+      // Side ticks only. A full-width line would spoil the keepsake.
+      ops += '0.89 0.32 0.13 RG 0.54 w\n'
+      for (const dx of [-1, 1]) {
+        const a = x + (dx > 0 ? w : 0)
+        ops += line(a + dx * 0.45, y + p.fold, a + dx * 2.45, y + p.fold)
+      }
+    }
   }
   body[3] = stream(u8(ops))
   const chunks = [u8('%PDF-1.4\n%'), new Uint8Array([200, 201, 202, 203, 10])]

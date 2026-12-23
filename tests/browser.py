@@ -184,6 +184,88 @@ def layout(v):
     passed("6 pages at 21 widths (320 to 1920 CSS px), signed-in synthetic station")
 
 
+def tickets(v):
+    v.tab("desk")
+    start = len(v.requests)
+    v.act("tickets")
+    v.snapshot("tickets")
+    assert not v.l('dialog [data-action=t-close]').count()
+    assert "只互换" in v.texts(".t-counter")
+    default = v.download("t-print")
+    assert default.startswith(b"%PDF-1.4")
+    (WORK / "tickets-swap.pdf").write_bytes(default)
+    v.dlg("t-policy", "[data-key=give]")
+    (WORK / "tickets-give.pdf").write_bytes(v.download("t-print"))
+    private = "折票测试私语"
+    v.fill("gift", "小卡和贴纸")
+    v.fill("line", private)
+    v.dlg("t-order", '[data-key="2"]')
+    v.l('dialog [data-action=t-order][data-key="0"]').press("Enter")
+    v.idle()
+    assert "望星台" in v.l("[data-action=t-order]").first.get_attribute("aria-label")
+    v.dlg("t-hold")
+    assert v.l("dialog [data-action=t-offer]").is_disabled()
+    v.dlg("t-hold")
+    for i in range(6):
+        v.dlg("t-offer")
+        assert f"余 {5-i} 张" in v.texts(".t-counter")
+    assert "发完啦" in v.texts(".t-counter")
+    v.dlg("t-hold")
+    v.click("details.t-help summary")
+    for width in [1920, 910, 680, 656, 655, 392, 375, 320]:
+        v.check_width(width)
+    v.snapshot("tickets-small")
+    v.dlg("t-hold")
+    v.dlg("t-offer")
+    assert "余 6 张" in v.texts(".t-counter")
+    v.context.set_offline(True)
+    edited = v.download("t-print")
+    (WORK / "tickets-local.pdf").write_bytes(edited)
+    assert default != edited
+    v.page.evaluate("window.CompressionStream=undefined")
+    jpeg = v.download("t-print")
+    assert b'/DCTDecode' in jpeg
+    (WORK / 'tickets-jpeg.pdf').write_bytes(jpeg)
+    v.dlg("t-paper")
+    v.dlg("t-back")
+    assert v.l("dialog input[name=line]").input_value() == private
+    assert not any("/api/" in address or private in str(body) for address,body in v.requests[start:])
+    assert not v.page.evaluate("s=>[localStorage,sessionStorage].some(x=>JSON.stringify(x).includes(s))",private)
+    v.dlg("t-paper")
+    v.dlg("t-apply")
+    v.done()
+    assert v.l("input[name=main]").input_value() == "小卡和贴纸"
+    assert "请先看纸夹" in v.l("textarea[name=lines]").input_value()
+    assert v.l("input[name=foot]").input_value() == private
+    v.context.set_offline(False)
+    v.check_width(1360)
+    v.tab("desk")
+    v.act("configure")
+    for i in [0,1,3,4,6]:
+        v.click(f'dialog label:has(input[name=topic{i}])')
+    v.submit("config")
+    v.done()
+    v.act("tickets")
+    v.dlg("t-close")
+    v.audit("ticket-confirmation")
+    v.dlg("t-cancel")
+    v.close()
+    v.act("configure")
+    assert v.l('input[name^=topic]:checked').count()==5
+    v.close()
+    v.act("tickets")
+    v.dlg("t-close")
+    v.dlg("t-clear")
+    assert "已核对" in v.texts("[data-topic-result]")
+    v.close()
+    v.act("disconnect")
+    v.act("connect")
+    v.act("configure")
+    assert v.l('input[name^=topic]:checked').evaluate_all("els=>els.map(x=>x.name)") == ["topic1","topic3","topic6"]
+    v.close()
+    passed("T6 stock and shutter, custom night scene order, offline PDF, e-paper draft, no storage or API calls, confirmed topic removal after reconnect")
+
+
 def solo(v):
     v.tab("desk")
     v.page.evaluate("""() => {
@@ -1012,6 +1094,12 @@ def main():
                 card_studio(v)
                 journal_and_friends(v)
                 offline(v, db)
+                audits.extend(v.audits)
+                v.finish()
+            with serve() as (url, db):
+                v = Visit(browser, url, axe=args.axe)
+                v.act("demo", "[data-as=owner]")
+                tickets(v)
                 audits.extend(v.audits)
                 v.finish()
             with serve() as (url, db):

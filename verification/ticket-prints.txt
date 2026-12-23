@@ -1,0 +1,14 @@
+T6 / local A4 Chromium output at 16 px/mm; measurements of files, not paper.
+PASS swap: 210x297 mm, 50 mm gauge, 8 x 42x112, 64 trim + 16 fold ticks; 36 joins peak delta 0/255
+  Foreground extent X 9.062..32.938, Y 5.500..46.188 mm
+PASS give: 210x297 mm, 50 mm gauge, 8 x 42x112, 64 trim + 16 fold ticks; 36 joins peak delta 0/255
+  Foreground extent X 9.062..32.938, Y 5.500..46.188 mm
+PASS local: 210x297 mm, 50 mm gauge, 8 x 42x112, 64 trim + 16 fold ticks; 36 joins peak delta 0/255
+  Foreground extent X 9.062..32.938, Y 5.500..46.188 mm
+PASS jpeg: 210x297 mm, 50 mm gauge, 8 x 42x112, 64 trim + 16 fold ticks; 36 joins peak delta 4/255
+  Foreground extent X 9.062..32.938, Y 5.500..46.188 mm
+PASS distinct policy, counter-independent artwork, reordered station pair, custom text and DCT fallback.
+PASS rejects all 12 one-pixel shifts (six scenes, each along X and Y).
+PASS rejects lettering hidden behind rail. OPEN ink, cut, fold, paper thickness, optical contrast and viewing angle.
+9105714e42969f825e17dc0f6d7f110ba414b055cc6f395688bb0d14acbbe65d  YAAR-T6-swap.pdf
+28e4f06199d6729b0e7a6367d023195fcd7cbffa6923bdceb75202e4bdb0bd86  YAAR-T6-give.pdf

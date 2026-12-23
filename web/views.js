@@ -390,6 +390,7 @@ export function desk(d) {
          .join('')}
        </div>
        ${button('solo', '独行 · 试试下一声', 'offline', 'wide solo-entry')}
+       ${button('tickets', '无料交换 · 做一份折票', 'swap', 'wide ticket-entry')}
      </section>
     </div>
   </div>`

@@ -39,15 +39,17 @@ ok 36 - EF47 · retained ink, overwrite, low power, erase and restored panel rec
 ok 37 - AK50D · retained ink, overwrite, low power, erase and restored panel receipts
 ok 38 - EF47D · retained ink, overwrite, low power, erase and restored panel receipts
 ok 39 - reject contradictory, stale or incomplete screen reports
-ok 40 - solo status rejects contradictory bands, rows, ranges and capability flags
-ok 41 - solo lessons sample real firmware signals without touching a connected badge or its itinerary
-ok 42 - solo lock survives reboot and pause, rejects discovery, and permits only deliberate maintenance
-ok 43 - agenda encodes the same eleven bytes as the Python client and rejects contradictory status
-ok 44 - four virtual badges, agenda at MTU 23, same-frame collision, no encounter log and no retry replay
-ok 45 - motor-only agenda stays dark in sync, refuses disabled haptics, expires offline and leaves only time data
-ok 46 - local agenda rejects DST gaps, repeated wall times and misleading labels
-ok 47 - temporary agenda edits survive only one unit, repeated saves preserve progress and switching wipes staged paper
-# tests 47
-# pass 47
+ok 40 - ticket pocket pauses without dispensing, reloads explicitly, and prints the chosen order
+ok 41 - closing exchange only removes topic bits 0 and 4, all 256 masks at minimum ATT across four boards
+ok 42 - solo status rejects contradictory bands, rows, ranges and capability flags
+ok 43 - solo lessons sample real firmware signals without touching a connected badge or its itinerary
+ok 44 - solo lock survives reboot and pause, rejects discovery, and permits only deliberate maintenance
+ok 45 - agenda encodes the same eleven bytes as the Python client and rejects contradictory status
+ok 46 - four virtual badges, agenda at MTU 23, same-frame collision, no encounter log and no retry replay
+ok 47 - motor-only agenda stays dark in sync, refuses disabled haptics, expires offline and leaves only time data
+ok 48 - local agenda rejects DST gaps, repeated wall times and misleading labels
+ok 49 - temporary agenda edits survive only one unit, repeated saves preserve progress and switching wipes staged paper
+# tests 49
+# pass 49
 # fail 0
 # skipped 0
