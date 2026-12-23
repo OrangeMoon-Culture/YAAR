@@ -1,0 +1,23 @@
+D2 single installation with two 90 degree arcs. mm. NOT a bend rating or a yield estimate.
+The 0.14 mm marking is pixel pitch. Assumed t_film=0.12, verify the actual stack and approved radius.
+Old centered glass at X=-2.00: 0.860266 straight at glass; violates 1.0 minimum.
+FD2 nominal glass X=-2.700 Y=23.000, AA X=-5.460, tip X=10.500 fully seated.
+Tail 14.300: base 6.670266, two arcs 2.434734 each, stem 1.550000, exit 1.210266.
+Stem interval 9.105000..10.655000, taper 9.400..10.400. After stiffener 0.670266. Outer neutral X=18.720266.
+wide: 2048 corners, fixed centre 180, fitted 588, hold 1460.
+  glass straight       1.0312..1.4741
+  after stiffener      0.3662..1.4524
+  AA X                 -5.9300..-4.6024
+  left edge            -21.8300..-20.5024
+  outer X              18.1236..19.2862
+  glass Y              22.5650..23.2350
+  Fixed-position issues on rejected candidates (can overlap): [('glass exit', 500), ('neck', 560), ('stiffener', 716), ('vertical', 512)]
+selected: 2048 corners, fixed centre 1904, fitted 2048, hold 0.
+  glass straight       1.0716..1.3312
+  after stiffener      0.4431..1.3499
+  AA X                 -5.8069..-5.0119
+  left edge            -21.7069..-20.9119
+  outer X              18.5236..18.9899
+  glass Y              22.7150..23.2850
+PASS 12 input faults rejected, placement ±0.08 at fitted edge.
+Measure finished assembly. Reject if outside the fixture limits. Supplier approval needed.

@@ -20,7 +20,7 @@ def render_art():
         )
         page = browser.new_page()
         page.goto(url)
-        for m in ("AK50", "EF47"):
+        for m in ("AK50", "EF47", "AK50D", "EF47D"):
             data = page.evaluate(
                 "async (model)=>{\n"
                 + js
@@ -30,11 +30,11 @@ def render_art():
               const print=canvas.toDataURL()
               const {pack,unpack,drawCard,blankPaper}=await import('./paper.js')
               const {ticket}=await import('./review.js')
-              drawLegend(canvas,model,model==='AK50'?'daily':'team',24)
+              drawLegend(canvas,model,model.startsWith('AK50')?'daily':'team',24)
               const label=canvas.toDataURL()
               canvas.width=canvas.height=200
               const ctx=canvas.getContext('2d',{willReadFrequently:true})
-              if(model==='AK50'){
+              if(model.startsWith('AK50')){
                  ticket(canvas,{meets:38,touches:9,places:3,marks:7},true)
                  const data=unpack(pack(ctx.getImageData(0,0,200,200).data))
                  ctx.putImageData(new ImageData(data,200,200),0,0)

@@ -11,7 +11,7 @@
 | AK50D | 明日方舟 50 × 100 | 50 × 114 | [工程](AK50D/AK50D.kicad_pro) · [原理图](AK50D/AK50D.kicad_sch) · [PCB](AK50D/AK50D.kicad_pcb) | [物料](AK50D/BOM.csv) · [坐标](AK50D/assembly.csv) · [引脚](AK50D/pins.csv) |
 | EF47D | 终末地 47 × 120 | 47 × 134 | [工程](EF47D/EF47D.kicad_pro) · [原理图](EF47D/EF47D.kicad_sch) · [PCB](EF47D/EF47D.kicad_pcb) | [物料](EF47D/BOM.csv) · [坐标](EF47D/assembly.csv) · [引脚](EF47D/pins.csv) |
 
-尺寸单位为 mm。因底部状态区和电池净空，D2 板长额外增加 14 mm。若要求板与卡同尺寸，使用 [C2](../README.md)。[四套制板资料与原大纸样](../prototype/README.md)中的 D2 包需配 D2 的件和固件，不能套用 C2 的 FA1/FA2 壳和按键开孔。
+尺寸单位为 mm。因底部状态区和电池净空，D2 板长额外增加 14 mm。两款都有 [FD2 结构包](../../mechanical/fd2.md)、[装配卡](../../mechanical/assembly-fd2.md)和[相应的侧灯垫纸](../../output/pdf/YAAR-FD2-inserts.pdf)。若要求板与卡同尺寸，使用 [C2](../README.md)。[四套制板资料与原大纸样](../prototype/README.md)中的 D2 包需配 D2 的件和固件，不能套用 C2 的 FA1/FA2 壳和按键开孔。
 
 ## 主板与首件
 
@@ -30,7 +30,7 @@ F 视图，Y 从天线往 USB 增大。B 面 [Kingbright APFA2507LQBDSEEZGKC](ht
 
 ## 裸屏与软排线
 
-只装 [GDEY0154D67](https://www.good-display.com/product/388.html) 200 × 200 黑白裸屏。依据[屏图第 7、33 页](https://static-cdn.m5stack.com/resource/docs/products/core/AirQ/GDEY0154D67%281%29.pdf#page=7)与 [SSD1681 控制器](https://cdn-learn.adafruit.com/assets/assets/000/099/573/original/SSD1681.pdf)。面向 F 面将原图逆时针转 90°，排线朝右，J3 从右插入，底接触，1 脚靠 USB。玻璃名义范围 37.32 × 31.80，中心 (板宽/2−2, 22.90)。有效区中心与玻璃中心有偏移。插入排线时锁扣要打开，避免带电插拔、挤压玻璃边、折弯补强区或在金手指处锐折。
+只装 [GDEY0154D67](https://www.good-display.com/product/388.html) 200 × 200 黑白裸屏。依据[屏图第 7、33 页](https://static-cdn.m5stack.com/resource/docs/products/core/AirQ/GDEY0154D67%281%29.pdf#page=7)与 [SSD1681 控制器](https://cdn-learn.adafruit.com/assets/assets/000/099/573/original/SSD1681.pdf)。面向 F 面将原图逆时针转 90°，排线朝右，J3 从右插入，底接触，1 脚靠 USB。玻璃名义范围 37.32 × 31.80，FD2 名义中心 (板宽/2−2.70, 23.00)，有效区中心 (板宽/2−5.46, 23.00)。J3 中心 Y=22.95，屏图的 9.60 是安装后玻璃上缘到 24 脚一侧的排线边，务必按[排线定位检查](../../mechanical/side/flex.py)和实物尺寸调整。插入排线时锁扣要打开，避免带电插拔、挤压玻璃边、折弯补强区或在金手指处锐折。
 
 [Hirose FH12-24S-0.5SH(55) 图样](https://s3.amazonaws.com/snapeda/datasheet/FH12-24S-05SH-55-_Hirose_Electric_Co_Ltd.pdf#page=3)与屏排线的公差不能直接等同。连接器宽度 12.50±0.07，屏排线标注 ±0.10。裸露段 3.70±0.50 也可能短于所需 3.50。来料全检 12.43–12.57 宽、外露至少 3.50、补强至少 4.50、前端厚 0.30±0.05，核对 PIN1、插入深度、抗拉和镀层。触点钢网开口 0.25 × 1.30，0.10 厚与厂商参考 0.15 厚的转移量不同，要先做试印、拉力和断面。上述筛查不能代替供应商书面匹配。
 

@@ -1,0 +1,39 @@
+FD2 guide. Fractions of modeled hemispherical power. Specular flat ends. No absolute brightness claim.
+All sidewalls in air except adhesive on underside of the small inner ledge (conservative full ledge).
+PCB x<=0 at z=-1.20 absorbs off-axis light. Front stop conservatively extended to a rectangular throat at z=-10.57.
+Nominal rejected by PCB 0.22766, by exit guard 0.00514.
+Generalized cosine at a point, unpolarized Fresnel transport, PMMA n=1.491 nominal.
+Half-angle 65 degrees nominal, 1% loss per reflection, bulk attenuation 0.001/mm. Assumed.
+Reference incidence 47.000 deg on bevel, critical 42.120 deg. Worst axis margin at 1.48, +1 deg: 3.493 deg.
+54 guide profiles x 3 source locations x 8192 rays. No significance inferred for near ties.
+Trial score, port X, slope deg, axis X, coupled, front, cone30, min weighted score
+  0.17716 0.45000 45.00000 2.70000 0.56034 0.28364 0.13406 0.15671
+  0.17620 0.55000 45.00000 2.70000 0.53869 0.28273 0.13365 0.15533
+  0.17482 0.55000 47.00000 2.95000 0.53869 0.27464 0.13711 0.15367
+  0.17474 0.45000 47.00000 2.95000 0.56034 0.27389 0.13615 0.15456
+  0.17421 0.65000 45.00000 2.70000 0.51827 0.27985 0.13273 0.15298
+  0.17367 0.45000 45.00000 2.95000 0.56034 0.27939 0.12655 0.15654
+Best with >=3 deg design allowance at n=1.48, +1 degree bevel error (rank 8 before filter):
+  0.17308 0.45000 43.00000 2.70000 0.56034 0.28563 0.12552 0.15293
+Trade 2.30% on the composite score for extra axis margin. Keep reflecting facets in air.
+reference                        capture 0.55933 output 0.28535 45deg 0.21560 30deg 0.12540
+reference x4                     capture 0.55931 output 0.28536 45deg 0.21558 30deg 0.12540
+grease or adhesive on bevel      capture 0.55933 output 0.00028 45deg 0.00019 30deg 0.00007
+water on bevel                   capture 0.55933 output 0.03987 45deg 0.02127 30deg 0.00408
+air on mounting land             capture 0.55933 output 0.29433 45deg 0.21880 30deg 0.12612
+loss sensitivity                 capture 0.55933 output 0.23738 45deg 0.18179 30deg 0.10714
+unmodified 45                    capture 0.55933 output 0.28334 45deg 0.21899 30deg 0.13407
+no alignment                     capture 0.00000 output 0.00000 45deg 0.00000 30deg 0.00000
+weak x4                          capture 0.32370 output 0.19581 45deg 0.15831 30deg 0.08745
+384 corners, 15400960 rays excluding trials. Range:
+  coupled      0.306466 .. 0.759914
+  front        0.188298 .. 0.355953
+  front45      0.156833 .. 0.253378
+  front30      0.087173 .. 0.148511
+  lost         0.089314 .. 0.435548
+  residual     0.000000 .. 0.000044
+  bounces      0.530494 .. 1.432521
+  clipped_pcb  0.038422 .. 0.441589
+  clipped_guard 0.001576 .. 0.022055
+PASS worst absolute change in the four reported fractions using 4x rays: 0.000272.
+Test emitter extent, lens patterns, bevel finish, contamination, adhesive, pressure and actual colours physically.

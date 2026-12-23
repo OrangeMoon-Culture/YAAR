@@ -22,7 +22,7 @@ import * as V from './views.js'
 import * as C from './controls.js'
 import { readPlan, planView } from './energy.js'
 import { paper, blankPaper, drawCard, paperGuide, importArt, pack } from './paper.js'
-import { drawInsert, drawLegend, printSheet } from './insert.js'
+import { drawInsert, drawLegend, printModels, printSheet } from './insert.js'
 import { Lab, lab, paintLab } from './lab.js'
 import { ticket, review, localDate, loadReview } from './review.js'
 
@@ -60,7 +60,14 @@ let busy = false,
   labLoop
 const card = () => d.paper.cards[d.paper.page]
 function drawFronts(value) {
-  for (const m of ['AK50', 'EF47']) drawInsert($('#liner-' + m), m, 8, value)
+  const edition = $('[name="linerEdition"]', dialog).value
+  const [ak, ef] = printModels(edition)
+  drawInsert($('#liner-AK50'), ak, 8, value)
+  drawInsert($('#liner-EF47'), ef, 8, value)
+  drawLegend($('#guide-day'), ak, 'daily', 10)
+  drawLegend($('#guide-team'), ef, 'team', 10)
+  $('#liner-note').textContent =
+    edition === 'D2' ? '对齐卡边橙线与侧灯。右上角是 01，顺时针排列。' : '白色圆窗对准正面灯，保持透光。'
 }
 const painter = () => drawCard($('#paper-canvas'), card(), d.paper.page)
 
@@ -435,8 +442,7 @@ async function sync(data, upload) {
 }
 async function importArchive(row) {
   if (!d.home?.devices.some((b) => b.unit === row?.unit)) throw new Error('请登录原档案并检查设备关联')
-  if (!Number.isSafeInteger(row.count) || row.count < 1 || row.count > 1536)
-    throw new Error('备份计数不正确')
+  if (!Number.isSafeInteger(row.count) || row.count < 1 || row.count > 1536) throw new Error('备份计数不正确')
   if (d.session?.state?.unit === row.unit) return finishSync(row, d.session.key)
   importRow = row
   modal('解锁暂存', C.unlockArchive(row))
@@ -738,9 +744,7 @@ async function act(action, ds) {
       return render()
     }
     case 'event': {
-      const items = [d.review, d.history, d.home?.timeline].find((h) =>
-        h?.items.some((x) => x.id === +ds.id)
-      )
+      const items = [d.review, d.history, d.home?.timeline].find((h) => h?.items.some((x) => x.id === +ds.id))
       const item = items?.items.find((x) => x.id === +ds.id)
       if (!item) throw new Error('此记录已经更新，请刷新手记')
       return modal('记录详情', V.eventInfo(item))
@@ -783,6 +787,10 @@ async function act(action, ds) {
       modal(
         '垫纸与操作贴',
         `<div class="stack liner-studio">
+       <label class="field"><span>灯光位置</span><select name="linerEdition">
+        <option value="C2">正面透光 · C2（FA1 / FA2）</option>
+        <option value="D2">侧边导光 · D2（FD2）</option>
+       </select></label>
        <div class="liner-previews">
         <canvas id="liner-AK50" aria-label="明日方舟垫纸，标称 50 × 100 毫米"></canvas>
         <canvas id="liner-EF47" aria-label="终末地垫纸，标称 47 × 120 毫米"></canvas>
@@ -792,20 +800,24 @@ async function act(action, ds) {
         </div>
        </div>
        ${field('垫纸下方的称呼（可选）', 'linerTitle', '', 8, 'text', 'autocomplete="off" placeholder="最多 8 个字，留空使用原图"')}
-       <p>一页包含两款垫纸及各自的日常、组队操作贴。只在本机排版，不会自动带入个人资料。</p>
-       ${hint('A4 实际大小打印，先量两条校准线。白圈要透光，操作贴放在电子纸下方。', 'file')}
+       <p><b id="liner-note" aria-live="polite"></b> 一页含两款垫纸和日常、组队操作贴。只在本机排版。</p>
+       ${hint('A4 实际大小打印，先量两条校准线。操作贴放在电子纸下方。', 'file')}
        ${button('liner-pdf', '下载 A4 裁切图', 'download', 'orange')}
       </div>`,
         true
       )
-      drawLegend($('#guide-day'), 'AK50', 'daily', 10)
-      drawLegend($('#guide-team'), 'EF47', 'team', 10)
+      $('[name="linerEdition"]', dialog).value = V.current(d).model.endsWith('D') ? 'D2' : 'C2'
       return drawFronts('')
     }
     case 'liner-pdf': {
       const caption = $('input[name="linerTitle"]', dialog).value
-      const file = await printSheet(caption)
-      return downloadFile('YAAR-FA1-inserts.pdf', file, 'application/pdf')
+      const edition = $('[name="linerEdition"]', dialog).value
+      const file = await printSheet(caption, edition)
+      return downloadFile(
+        edition === 'D2' ? 'YAAR-FD2-inserts.pdf' : 'YAAR-C2-inserts.pdf',
+        file,
+        'application/pdf'
+      )
     }
     case 'paper-turn':
       card().turn = ((card().turn || 0) + 1) % 4
@@ -1047,6 +1059,7 @@ dialog.addEventListener('cancel', (ev) => {
 })
 document.addEventListener('change', (ev) => {
   const el = ev.target
+  if (el.name === 'linerEdition') return drawFronts($('[name="linerTitle"]', dialog).value)
   if (el.matches('input[type="file"]')) run(() => getFile(el))
 })
 document.addEventListener('input', (ev) => {

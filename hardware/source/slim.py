@@ -24,7 +24,7 @@ def display(model):
     # Face toward +Z. Viewed from F, turn the supplier's drawing CCW by 90 degrees.
     # COG band and flex point to the right. Pin 1 ends up toward USB.
     w, h = BOARDS[model]
-    return w / 2 - 2, 22.9, 37.32, 31.80, 1.1
+    return w / 2 - 2.70, 23.0, 37.32, 31.80, 1.1
 
 
 def fh12():

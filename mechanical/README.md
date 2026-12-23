@@ -1,5 +1,7 @@
 # FA1　独立换卡结构与后舱
 
+使用 D2 主板请取 [FD2 侧灯版](fd2.md)和对应的[装配卡](assembly-fd2.md)。本页两套结构用于 C2。
+
 [比较 FA2 减薄版与 FA1](fa2.md)。需要更深卡槽或更窄的终末地壳时，可先核对本页的 FA1。
 
 [AK50 评审包](prototype/AK50-FA1.zip) · [EF47 评审包](prototype/EF47-FA1.zip) · [中文装配卡](assembly.md) · [验证记录](../verification/enclosure.txt) · [C2 电子工程](../hardware/prototype/README.md)
@@ -13,7 +15,7 @@
 
 ![两款 FA1 正反面](../docs/preview/fa1.png)
 
-[AK50 电子舱方向分解图](../docs/preview/ak50-fa1.png) · [EF47 通光面方向分解图](../docs/preview/ef47-fa1.png) · [两款 A4 裁切图](../output/pdf/YAAR-FA1-inserts.pdf) · [打印坐标回读](../verification/inserts.txt)
+[AK50 电子舱方向分解图](../docs/preview/ak50-fa1.png) · [EF47 通光面方向分解图](../docs/preview/ef47-fa1.png) · [两款 A4 裁切图](../output/pdf/YAAR-C2-inserts.pdf) · [打印坐标回读](../verification/inserts.txt)
 
 上图是几何预览。透明片用简化反射，插卡图为原创排版。电子纸内容来自应用 200 × 200 的实际点阵，位置和阅读方向为装配目标。背面操作贴是可选附件。分解图沿板法向分开功能组，线束保持就位曲线，装配动作请以装配卡为准。
 

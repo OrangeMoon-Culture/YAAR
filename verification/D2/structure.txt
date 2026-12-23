@@ -1,0 +1,44 @@
+YAAR / D2 / FD2   Linear dry-assembly study, no safety or strength rating.
+Gmsh C3D10 straight sides, CalculiX static. PA12 E=1500 MPa, nu=0.36. Individual loads.
+Back: -10 N over lens seat, ~10 mm square above pack or actuator. Z held at screw collars or rim.
+Hanger: +20 N in plane, upper inside face or right third, cut at 16.50 fixed.
+Bracket: -1 N over adhesive or +1 N on outboard segment. Screw collars clamped. No resonance model.
+PASS 60 jobs. Maximum force error 1.41e-11 N, mesh volume error 0.670%.
+PASS AK50D back   bolt lens    max displacement (mm) 0.1960 / 0.1960 / 0.1967  last change 0.39%. Fine peak VM 3.51 MPa.
+PASS AK50D back   bolt cell    max displacement (mm) 0.3212 / 0.3198 / 0.3212  last change 0.43%. Fine peak VM 5.28 MPa.
+PASS AK50D back   bolt side    max displacement (mm) 0.1417 / 0.1437 / 0.1446  last change 0.65%. Fine peak VM 7.68 MPa.
+PASS AK50D back   rim  lens    max displacement (mm) 0.1856 / 0.1866 / 0.1880  last change 0.73%. Fine peak VM 3.45 MPa.
+PASS AK50D back   rim  cell    max displacement (mm) 0.2819 / 0.2816 / 0.2835  last change 0.69%. Fine peak VM 3.15 MPa.
+PASS AK50D back   rim  side    max displacement (mm) 0.1049 / 0.1077 / 0.1094  last change 1.51%. Fine peak VM 7.55 MPa.
+PASS AK50D hanger cut  strap   max displacement (mm) 0.0520 / 0.0527 / 0.0529  last change 0.46%. Fine peak VM 2.91 MPa.
+PASS AK50D hanger cut  offset  max displacement (mm) 0.0486 / 0.0497 / 0.0504  last change 1.35%. Fine peak VM 3.21 MPa.
+PASS AK50D motor  bolt normal  max displacement (mm) 0.0841 / 0.0888 / 0.0896  last change 0.88%. Fine peak VM 7.51 MPa.
+PASS AK50D motor  bolt peel    max displacement (mm) 0.1304 / 0.1357 / 0.1364  last change 0.52%. Fine peak VM 10.55 MPa.
+PASS EF47D back   bolt lens    max displacement (mm) 0.1659 / 0.1665 / 0.1671  last change 0.36%. Fine peak VM 3.25 MPa.
+PASS EF47D back   bolt cell    max displacement (mm) 0.2592 / 0.2608 / 0.2616  last change 0.30%. Fine peak VM 6.17 MPa.
+PASS EF47D back   bolt side    max displacement (mm) 0.1209 / 0.1234 / 0.1238  last change 0.27%. Fine peak VM 7.74 MPa.
+PASS EF47D back   rim  lens    max displacement (mm) 0.1582 / 0.1595 / 0.1608  last change 0.78%. Fine peak VM 3.11 MPa.
+PASS EF47D back   rim  cell    max displacement (mm) 0.2396 / 0.2420 / 0.2433  last change 0.53%. Fine peak VM 3.98 MPa.
+PASS EF47D back   rim  side    max displacement (mm) 0.0966 / 0.0998 / 0.1007  last change 0.87%. Fine peak VM 7.17 MPa.
+PASS EF47D hanger cut  strap   max displacement (mm) 0.0511 / 0.0519 / 0.0521  last change 0.40%. Fine peak VM 2.94 MPa.
+PASS EF47D hanger cut  offset  max displacement (mm) 0.0478 / 0.0489 / 0.0495  last change 1.24%. Fine peak VM 3.28 MPa.
+PASS EF47D motor  bolt normal  max displacement (mm) 0.0841 / 0.0888 / 0.0896  last change 0.90%. Fine peak VM 7.31 MPa.
+PASS EF47D motor  bolt peel    max displacement (mm) 0.1304 / 0.1357 / 0.1364  last change 0.53%. Fine peak VM 10.27 MPa.
+Peaks near ideal constraints are mesh-sensitive. No fatigue, slip, preload or impact claims.
+PASS square plate reference point coefficient 0.0116. Assume PC 1.20 over 34.02 square, simply supported.
+PC E=1900 MPa nu=.35, 8 x 8 patch 10 N, estimated centre displacement 0.395 mm.
+Sensitivity budgets only. Subtract 0.24 mm throughout for assembly scatter. Separate load cases, linear superposition screen.
+PASS AK50D cell overhead (mm) 0.900 - 0.321 - 0.24 = 0.339.
+PASS AK50D wires overhead (mm) 1.100 - 0.246 - 0.24 = 0.614.
+PASS AK50D cell to bezel XY (mm) 0.570 - 0.054 - 0.24 = 0.276.
+PASS AK50D bracket roof (mm) 0.750 - 0.291 - 0.24 = 0.219.
+PASS AK50D mount feet XY (mm) 0.480 - 0.054 - 0.24 = 0.186.
+PASS AK50D glass to bezel (mm) 0.850 - 0.197 - 0.24 = 0.413.
+PASS AK50D lens to glass (mm) 1.980 - 0.592 - 0.24 = 1.148.
+PASS EF47D cell overhead (mm) 0.900 - 0.262 - 0.24 = 0.398.
+PASS EF47D wires overhead (mm) 1.100 - 0.191 - 0.24 = 0.669.
+PASS EF47D cell to bezel XY (mm) 1.000 - 0.047 - 0.24 = 0.713.
+PASS EF47D bracket roof (mm) 0.750 - 0.260 - 0.24 = 0.250.
+PASS EF47D mount feet XY (mm) 0.480 - 0.047 - 0.24 = 0.193.
+PASS EF47D glass to bezel (mm) 0.850 - 0.167 - 0.24 = 0.443.
+PASS EF47D lens to glass (mm) 1.980 - 0.562 - 0.24 = 1.178.

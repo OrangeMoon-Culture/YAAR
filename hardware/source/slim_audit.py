@@ -23,7 +23,13 @@ def flex(b):
     x, y, _, _ = b.pos["J3"]
     # The folded tail approaches from +X and continues to the module edge.
     # After a 90 degree turn viewed from the display, pin 1 is at +Y.
-    require(isclose(y, 7.0 + 31.80 - 9.6 - 12.50 / 2, abs_tol=1e-5), "tail centre mismatch")
+    # Pin 24 is at -Y. The drawing's 9.6 measured to its edge is now
+    # relative to the TOP of the glass, not the edge by pin 1.
+    from slim import display
+
+    gx, gy, gw, gh, _ = display(b.model)
+    require(isclose(y, gy - gh / 2 + 9.6 + 12.50 / 2, abs_tol=1e-5), "tail centre mismatch")
+    require(isclose(gx + gw / 2 - x, 3.86, abs_tol=1e-5), "FD2 nominal glass position")
     require(b.lands["J3.24"].y < b.lands["J3.1"].y, "flex reversed")
     free = box(x + 2.8, y - 7, b.w, y + 7)
     for p in b.lands.values():

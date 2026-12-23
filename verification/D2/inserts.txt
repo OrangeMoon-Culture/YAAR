@@ -1,0 +1,7 @@
+YAAR A4 physical insert and key legend check, units mm
+PDF SHA256 6ca8ad071c34a2b2cfe55a8b3aba1271f8502645d1da7fedd3f687146fc4560b
+PASS A4 210 x 297 and 48 vector crop marks; trims 49.9 x 99.9 and 46.9 x 119.9 and four 40 x 38 labels
+PASS AK50D 10 side marks vs KiCad D2 LED heights; worst centre error 0.025 at 20 px/mm
+PASS EF47D 10 side marks vs KiCad D2 LED heights; worst centre error 0.000 at 20 px/mm
+PASS calibration lines 100.10 x 50.10 including end tick width
+PASS detected separate 0.30 X and Y shifts on both inserts. Check print scaling and material transmission physically.

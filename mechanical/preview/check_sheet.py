@@ -8,12 +8,16 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "hardware" / "source"))
 from assembly import ReadBoard, require
+from family import REV
 
 SCALE = 20
 P = 72 / 25.4
-FILE = ROOT / "output" / "pdf" / "YAAR-FA1-inserts.pdf"
+FILE = ROOT / "output" / "pdf" / "YAAR-C2-inserts.pdf"
 REPORT = ROOT / "verification" / "inserts.txt"
 WORK = ROOT / ".work" / "browser"
+if REV == "D2":
+    FILE = ROOT / "output/pdf/YAAR-FD2-inserts.pdf"
+    REPORT = ROOT / "verification/D2/inserts.txt"
 
 
 def point(v):
@@ -97,6 +101,25 @@ def windows(bitmap, m):
     return f"PASS {m} 14 clear windows vs KiCad C2 B side projected coordinates; largest centre error {worst:.3f} at {SCALE} px/mm"
 
 
+def ticks(bitmap, m):
+    b = ReadBoard(m + "D")
+    x0 = (58 if m == "AK50" else 152) - b.w / 2
+    y0 = 101 - (b.h - 14) / 2
+    worst = 0
+    amber = lambda rgb: rgb[0] > 229 and 80 < rgb[1] < 134 and rgb[2] < 78
+    for index, r in enumerate([5, 4, 3, 2, 1, 10, 9, 8, 7, 6]):
+        x, y, _, side = b.pos[f"D{r}"]
+        require(side == "B" and (x < b.w / 2) == (index < 5), "tick direction")
+        x = x0 + (b.w - 1.35 if index < 5 else 1.35)
+        y = y0 + y
+        xc, w = run(bitmap[round(y * SCALE)], x, amber)
+        yc, h = run(bitmap[:, round(x * SCALE)], y, amber)
+        err = dist((x, y), (xc, yc))
+        require(err < 0.075 and abs(w - 1.68) < 0.11 and abs(h - 0.52) < 0.10, (m, r, xc, yc, w, h))
+        worst = max(worst, err)
+    return f"PASS {m}D 10 side marks vs KiCad D2 LED heights; worst centre error {worst:.3f} at {SCALE} px/mm"
+
+
 def rulers(bitmap):
     dark = lambda rgb: np.max(rgb) < 158
     x, h = run(bitmap[round(265.1 * SCALE)], 66, dark)
@@ -109,6 +132,7 @@ def rulers(bitmap):
 
 
 def audit(data):
+    align = ticks if REV == "D2" else windows
     result = [
         "YAAR A4 physical insert and key legend check, units mm",
         "PDF SHA256 " + hashlib.sha256(data).hexdigest(),
@@ -121,20 +145,21 @@ def audit(data):
         result.append(check_size(page))
         pixels = measured(page)
         for m in ("AK50", "EF47"):
-            result.append(windows(pixels, m))
+            result.append(align(pixels, m))
         result.append(rulers(pixels))
         for m in ("AK50", "EF47"):
-            try:
-                windows(pixels[:, 6:], m)
-            except ValueError:
-                pass
-            else:
-                raise ValueError("missed 0.3 mm simulated print shift")
+            for cropped in (pixels[:, 6:], pixels[6:]):
+                try:
+                    align(cropped, m)
+                except ValueError:
+                    pass
+                else:
+                    raise ValueError("missed 0.3 mm simulated print shift")
         result.append(
-            "PASS detected 0.30 shift on both inserts. Check print scaling and material transmission physically."
+            "PASS detected separate 0.30 X and Y shifts on both inserts. Check print scaling and material transmission physically."
         )
         WORK.mkdir(exist_ok=True, parents=True)
-        page.get_pixmap(matrix=pdf.Matrix(1.4, 1.4)).save(str(WORK / "cut-preview.png"))
+        page.get_pixmap(matrix=pdf.Matrix(1.4, 1.4)).save(str(WORK / ("cut-" + REV + ".png")))
     return "\n".join(result) + "\n"
 
 
@@ -144,7 +169,8 @@ if __name__ == "__main__":
         "--publish", action="store_true", help="verify and copy the sheet from tests.browser"
     )
     args = p.parse_args()
-    data = ((WORK / "default-inserts.pdf") if args.publish else FILE).read_bytes()
+    which = "fd2-inserts.pdf" if REV == "D2" else "default-inserts.pdf"
+    data = ((WORK / which) if args.publish else FILE).read_bytes()
     report = audit(data)
     if args.publish:
         FILE.parent.mkdir(exist_ok=True, parents=True)

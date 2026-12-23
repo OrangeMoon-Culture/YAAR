@@ -10,9 +10,18 @@
 
 1.5.0 支持四个独立固件目标和混合型号的离线试验台。查看[四份工程包](hardware/prototype/README.md)、[引脚和内存复核](verification/firmware.txt)及[D2 的上电、振动、屏幕与色彩检查](docs/09-D2振动与裸屏.md)。模拟与软件测试不能替代实板或安全认证。
 
-![AK50、EF47 正反面工程预览](docs/preview/fa2.png)
+![D2 两种尺寸的卡面与电子纸面](docs/preview/fd2-gallery.png)
 
-FA2 装配模型渲染。正面为原创灯位样卡，背面使用本地应用的电子纸票根和集合卡。两款名义厚度从 32.46 降到 26.18 mm。[比较外形、选卡厚和查看样机包](mechanical/fa2.md)。[下载 A4 垫纸与操作贴](output/pdf/YAAR-FA1-inserts.pdf)。
+这是 [FD2 结构模型](mechanical/fd2.md)的渲染。亮灯颜色为示意，卡面来自原创垫纸，电子纸显示本地程序的票根与集合卡。**只供评审和断电试装，未做实物联调**。用下面的型号选取制板文件和固件，不要跨行混用。
+
+| 通行证 | 主板和固件 | PCB 尺寸，mm | 适配壳体和装配包 | A4 纸样 |
+|---|---|---|---|---|
+| 明日方舟 | [AK50](hardware/AK50/AK50.kicad_pro) | 50 × 100 | [FA2 正面灯](mechanical/prototype/AK50-FA2.zip) | [透光窗](output/pdf/YAAR-C2-inserts.pdf) |
+| 终末地 | [EF47](hardware/EF47/EF47.kicad_pro) | 47 × 120 | [FA2 正面灯](mechanical/prototype/EF47-FA2.zip) | [透光窗](output/pdf/YAAR-C2-inserts.pdf) |
+| 明日方舟 | [AK50D](hardware/D2/AK50D/AK50D.kicad_pro) | 50 × 114 | [FD2 侧灯](mechanical/prototype/AK50D-FD2.zip) | [侧灯刻度](output/pdf/YAAR-FD2-inserts.pdf) |
+| 终末地 | [EF47D](hardware/D2/EF47D/EF47D.kicad_pro) | 47 × 134 | [FD2 侧灯](mechanical/prototype/EF47D-FD2.zip) | [侧灯刻度](output/pdf/YAAR-FD2-inserts.pdf) |
+
+选择 [FA2](mechanical/fa2.md) 可保持 PCB 与卡片同尺寸，模型厚 26.18 mm。选择 [FD2](mechanical/fd2.md) 可让开不透光卡面，模型厚 20.86 mm，主板向下加长 14 mm，保留两种原卡尺寸。
 
 ## 直接体验
 
@@ -32,6 +41,7 @@ python -m station serve --demo --port 8724 --open
 - [AK50 与 EF47 的 KiCad 工程](hardware/README.md) 和 [电路核算](docs/02-电路依据与验证边界.md)
 - [两种尺寸的打样包、原理图和原尺寸纸样](hardware/prototype/README.md) 与 [光绘连通复核](verification/cam.txt)
 - [接线、钢网与物料方向](docs/06-贴装复核与接线.md) 和 [C2 装配复核](verification/assembly.txt)
+- [FD2 侧光版和排线工具](mechanical/fd2.md)、[装配卡](mechanical/assembly-fd2.md)、[行程检查](verification/D2/enclosure.txt)和[60 组受力筛查](verification/D2/structure.txt)
 - [FA2 减薄版与新线束](mechanical/fa2.md)、[装配卡](mechanical/assembly-fa2.md)、[几何复核](verification/enclosure-fa2.txt)和[受力筛查](mechanical/analysis/README.md)
 - [FA1 两套结构与 STEP、STL、DXF](mechanical/README.md)、[装配卡](mechanical/assembly.md)和[运动及间隙复核](verification/enclosure.txt)
 - [板上固件、签名和烧录包生成](firmware/README.md) 与 [MCUboot 验证](verification/boot.txt)

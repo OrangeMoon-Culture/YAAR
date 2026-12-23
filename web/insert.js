@@ -1,18 +1,36 @@
 // Original alignment insert. Coordinates in mm looking at the illuminated face.
 export const passSize = (model) => {
-  if (model === 'AK50') return [50, 100]
-  if (model === 'EF47') return [47, 120]
+  if (model === 'AK50' || model === 'AK50D') return [50, 100]
+  if (model === 'EF47' || model === 'EF47D') return [47, 120]
   throw Error('未知板型')
 }
 export function windowPoints(model) {
   const [w, h] = passSize(model)
+  if (model.endsWith('D')) return []
   const holes = []
   for (const x of [5.5, w - 5.5]) for (let i = 0; i < 5; i++) holes.push([x, 13 + (i * (h - 30)) / 4, 2.49])
   for (const x of [9.5, 13, w - 13, w - 9.5]) holes.push([x, h - 6, 1.31])
   return holes
 }
+// Face the pass. Index 1 is the upper right (logical pixel 0), continuing clockwise.
+// D2 light entrances are outside the paper. Keep the actual artwork opaque.
+export function edgeTicks(model) {
+  const [w, h] = passSize(model)
+  if (!model.endsWith('D')) return []
+  return Array.from({ length: 10 }, (_, i) => ({
+    pixel: i,
+    right: i < 5,
+    x: i < 5 ? w - 1.35 : 1.35,
+    y: 12 + ((i < 5 ? i : 9 - i) * (h - 19)) / 4,
+  }))
+}
+export function printModels(edition = 'C2') {
+  if (edition === 'C2') return ['AK50', 'EF47']
+  if (edition === 'D2') return ['AK50D', 'EF47D']
+  throw Error('未知垫纸版型')
+}
 export function drawInsert(canvas, model, scale = 24, caption = '') {
-  const ef = model === 'EF47'
+  const ef = model === 'EF47' || model === 'EF47D'
   const [w, h] = passSize(model)
   canvas.width = w * scale
   canvas.height = h * scale
@@ -140,9 +158,22 @@ export function drawInsert(canvas, model, scale = 24, caption = '') {
     'center',
     'Consolas'
   )
-  for (let i = 0; i < 25; i++)
-    bar(mx - 7 + i * 0.55, h - 7.7, i % 3 ? 0.16 : 0.39, 3.1, i % 7 ? ink : ember)
+  for (let i = 0; i < 25; i++) bar(mx - 7 + i * 0.55, h - 7.7, i % 3 ? 0.16 : 0.39, 3.1, i % 7 ? ink : ember)
   for (const x of [2.56, w - 2.56]) for (const y of [9.3, h - 3.05]) marker(x, y, 0.91, ink)
+  for (const { x, y, pixel, right } of edgeTicks(model)) {
+    bar(right ? w - 5.7 : 0, y - 2.05, 5.7, 4.1, ground)
+    bar(x - 0.84, y - 0.26, 1.68, 0.52, ember)
+    txt(
+      String(pixel + 1).padStart(2, '0'),
+      right ? w - 3.82 : 3.82,
+      y + 0.02,
+      1.98,
+      2.8,
+      ink,
+      'center',
+      'Consolas'
+    )
+  }
   for (const [x, y, r] of windowPoints(model)) {
     if (r > 2) dot(x, y, 3.6, ground)
     dot(x, y, r > 2 ? 3.05 : 1.53, aqua, 0.15)
@@ -231,7 +262,8 @@ const sheetInk = '#193641',
   sheetSub = '#40636b',
   accent = '#d34917'
 const canvas = () => document.createElement('canvas')
-function banner() {
+function banner(edition) {
+  const [ak, ef] = printModels(edition)
   const part = canvas()
   const { rect, text } = tools(part, 178, 23, 16, '#fff')
   rect(0, 0, 178, 0.6, sheetInk)
@@ -239,13 +271,23 @@ function banner() {
   for (let i = 0; i < 3; i++) rect(1.16 + i * 1.48, 4.55, 0.62, 3.6, '#fff')
   text('YAAR', 8.45, 6.75, 7, 25, sheetInk, 'left', 900)
   text('换卡垫纸与背面操作贴', 36.25, 6.45, 5, 82, sheetInk)
-  text('FA1    /    C1     +    A4', 178, 6.6, 3, 55, accent, 'right', 700, true)
-  text('明日方舟   /   AK50', 42, 18.05, 3.55, 75, sheetInk, 'center')
-  text('终末地   /   EF47', 136, 18.05, 3.55, 75, sheetInk, 'center')
+  text(
+    edition === 'D2' ? 'FD2    /    D2     +    A4' : 'FA1  ·  FA2    /    C2    +    A4',
+    178,
+    6.6,
+    3,
+    55,
+    accent,
+    'right',
+    700,
+    true
+  )
+  text('明日方舟   /   ' + ak, 42, 18.05, 3.55, 75, sheetInk, 'center')
+  text('终末地   /   ' + ef, 136, 18.05, 3.55, 75, sheetInk, 'center')
   rect(0, 12, 178, 0.12, sheetSub)
   return part
 }
-function notes() {
+function notes(edition) {
   const part = canvas()
   const { rect, text } = tools(part, 178, 52, 16, '#fff')
   rect(0, 0, 178, 0.45, sheetInk)
@@ -256,7 +298,9 @@ function notes() {
       'A4 单面，按实际大小 100% 打印。',
       '先量下方横线和右侧竖线，再沿四角裁切线修边。',
       '上排为薄垫纸，置于透明卡背面，图案朝外。',
-      '白色圆窗要透光。换纸后重新检查卡厚和余量。',
+      edition === 'D2'
+        ? '橙线对准两列侧灯。换纸后重新检查厚度和余量。'
+        : '白色圆窗要透光。换纸后重新检查卡厚和余量。',
     ],
     [
       '下排每个型号各有日常和组队两张，按需选一张。',
@@ -275,16 +319,26 @@ function notes() {
   text('50 mm', 171, 44, 3, 24, accent, 'right', 700, true)
   rect(175.1, 1, 0.22, 50, sheetInk)
   for (let j = 0; j <= 5; j++) rect(173.95, 1 + j * 10 - 0.07, 2.65, 0.14, sheetInk)
-  text('YAAR   /   FA1     •     1 : 1      /      mm', 0, 49, 2.78, 93, sheetSub, 'left', 600, true)
+  text(
+    'YAAR   /   ' + edition + '     •     1 : 1      /      mm',
+    0,
+    49,
+    2.78,
+    93,
+    sheetSub,
+    'left',
+    600,
+    true
+  )
   text('日常操作贴与组队操作贴均为  40 × 38 mm', 170, 49, 2.75, 75, sheetSub, 'right', 600)
   return part
 }
 
-export function partsOnPage(caption = '') {
+export function partsOnPage(caption = '', edition = 'C2') {
   const parts = []
   const add = (id, view, x, y, w, h, cut = false) => parts.push({ id, view, x, y, w, h, cut })
-  add('heading', banner(), 16, 12, 178, 23)
-  for (const [i, model] of ['AK50', 'EF47'].entries()) {
+  add('heading', banner(edition), 16, 12, 178, 23)
+  for (const [i, model] of printModels(edition).entries()) {
     const cx = 58 + 94 * i
     const [w, h] = passSize(model)
     const front = canvas()
@@ -295,7 +349,7 @@ export function partsOnPage(caption = '') {
       add(model + '-' + mode, label, cx - 43 + 46 * j, 174, 40, 38, true)
     }
   }
-  add('notes', notes(), 16, 223, 178, 52)
+  add('notes', notes(edition), 16, 223, 178, 52)
   return parts
 }
 
@@ -320,8 +374,8 @@ async function raster(view) {
 }
 
 const pt = (mm) => +((mm * 72) / 25.4).toFixed(5)
-export async function printSheet(caption = '') {
-  const parts = partsOnPage(caption)
+export async function printSheet(caption = '', edition = 'C2') {
+  const parts = partsOnPage(caption, edition)
   const index = parts.map((_, i) => '/I' + i + ' ' + (i + 5) + ' 0 R').join(' ')
   const body = [
     '<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>',

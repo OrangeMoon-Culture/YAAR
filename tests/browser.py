@@ -237,7 +237,9 @@ def energy(v):
     v.close()
     v.tab("lab")
     v.act("disconnect")
-    passed("Three USB source scenarios, mobile layout, light hold and diagnostics over the simulated GATT connection")
+    passed(
+        "Three USB source scenarios, mobile layout, light hold and diagnostics over the simulated GATT connection"
+    )
     v.act("sim-scene", '[data-key="rail"]')
     v.act("sim-act")
     assert "灯环电源未就绪" in v.texts("#rail-state")
@@ -262,7 +264,9 @@ def energy(v):
     assert "灯环已暂停" not in v.texts("dialog")
     assert "反馈检查通过" in v.texts("dialog [data-feedback]"), v.texts("dialog")
     v.close()
-    passed("PG loss and NACK in driver, dark bookmark, lockout, explicit recheck and fault readback, mobile rail exercise")
+    passed(
+        "PG loss and NACK in driver, dark bookmark, lockout, explicit recheck and fault readback, mobile rail exercise"
+    )
     v.tab("lab")
     v.act("disconnect")
     v.act("sim-reset")
@@ -317,7 +321,7 @@ def device(v):
         v.idle()
         assert label in v.texts(".hero") and model in v.texts(".hero")
         v.tab("lab")
-        assert v.l(".sim-glyph small").all_text_contents() == [model,"EF47","AK50D","EF47D"]
+        assert v.l(".sim-glyph small").all_text_contents() == [model, "EF47", "AK50D", "EF47D"]
         v.tab("desk")
     v.act("disconnect")
     v.act("switch-unit")
@@ -451,16 +455,31 @@ def card_studio(v):
     original = v.download("liner-pdf")
     assert original.startswith(b"%PDF-1.4") and original.endswith(b"%%EOF\n")
     (WORK / "default-inserts.pdf").write_bytes(original)
+    edition = v.l('dialog [name="linerEdition"]')
+    assert edition.input_value() == "C2"
+    edition.select_option("D2")
+    assert "侧灯" in v.texts("#liner-note")
+    v.snapshot("liners-d2")
+    side = v.download("liner-pdf")
+    assert side != original and side.count(b"/Subtype /Image") == 8
+    (WORK / "fd2-inserts.pdf").write_bytes(side)
+    passed("D2 side ticks can replace the C2 transmissive circles in both cut templates")
     start = len(v.requests)
     v.fill("linerTitle", "雨后<山/>")
     custom = v.download("liner-pdf")
-    assert custom != original and custom.count(b"/Subtype /Image") == 8
+    assert custom != side and custom != original and custom.count(b"/Subtype /Image") == 8
     assert not v.l('dialog [name="linerTitle"] + *').count()
+    edition.select_option("C2")
+    assert "白色圆窗" in v.texts("#liner-note")
+    assert v.l('[name="linerTitle"]').input_value() == "雨后<山/>"
+    assert v.download("liner-pdf") not in (original, side, custom)
     assert not any("雨后" in str(r) for r in v.requests[start:])
     assert not any("/api/" in addr for addr, _ in v.requests[start:])
     v.close()
     assert v.download("bin") == a
-    passed("Offline A4 insert and two-mode label export isolates custom captions from e-paper and APIs")
+    passed(
+        "Offline A4 insert and two-mode label export isolates custom captions from e-paper and APIs"
+    )
     v.act("write-paper")
     v.done()
     assert "回读一致" in v.texts("#toast")
