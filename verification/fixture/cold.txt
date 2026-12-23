@@ -1,0 +1,17 @@
+PF1.1    SOFTWARE ACCEPTANCE    synthetic data only    2026-12-23
+
+python bench/catalog.py --check
+PASS  PF1 / CAL1: 4 pin, BOM, placement & dry-test tables verified, 8 plans
+node --test bench/cold.test.cjs    Node 24.11.1
+PASS  34/34 tests
+PASS  Independent CAL1 pair coverage, C2/D2 × 2 sizes × service/full.
+PASS  3354 single-row omissions and 3102 single-U omissions, all block completion.
+PASS  Per-profile CSV round trip, column mutations, 3-cycle bounds, no example promotion.
+PASS  Fixed decimal limits, conservative 0.0313 mm radial budget, CLI error codes.
+python bench/browser.py --channel msedge --axe <local axe-core 4.14.1>
+PASS  Real file:// entry, offline Edge, 8 plans, 10 widths (320–1024) plus 1420, zoom, keyboard, dialogs
+PASS  Blank + round trips, corrupt file rejected atomically, source labels, no network requests or web storage
+PASS  Re-read 128 full sample pages + FIELD blank + 1-page sample digest, all with scope and origin
+PASS  12 axe state checks (WCAG A/AA 2.0 + 2.1, best practice)
+
+No physical fixture, readings, metrology, power-on or release approvals.

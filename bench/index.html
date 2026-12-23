@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; connect-src 'none'; form-action 'none'"
+    />
+    <title>PF1 冷态检针 · YAAR</title>
+    <link rel="stylesheet" href="bench.css" />
+    <script src="catalog.js" defer></script>
+    <script src="cold.js" defer></script>
+    <script src="desk.js" defer></script>
+  </head>
+  <body>
+    <div id="desk">
+      <a class="skip" href="#stage">跳到记录表</a>
+      <header>
+        <div class="wrap row header">
+          <h1>
+            <svg aria-hidden="true" viewBox="0 0 38 38">
+              <path d="M1 1h36v36H1z" fill="#ffcc61" />
+              <path
+                fill="none"
+                stroke="#002c30"
+                stroke-width="3"
+                d="M8 9h22m-19 0v9l2 3 2-3V9m7 0v9l2 3 2-3V9M7 27h23"
+              />
+              <circle cx="24" cy="16" r="1" /></svg
+            >YAAR <span>冷态检针</span>
+          </h1>
+          <div class="tools">
+            <button id="example">查看示例</button>
+            <button id="import">导入 CSV</button>
+            <button id="save" class="strong">保存工单</button>
+            <button id="print">打印报告</button>
+            <input hidden type="file" accept=".csv,text/csv" id="upload" aria-label="选择工单文件" />
+          </div>
+        </div>
+      </header>
+      <main class="wrap">
+        <section class="setup" aria-label="针板与校验板">
+          <div>
+            <div class="eyebrow">01 &nbsp; 夹具型号</div>
+            <div id="models" role="group" aria-label="型号"></div>
+          </div>
+          <div>
+            <div class="eyebrow">02 &nbsp; 装针</div>
+            <div id="build" role="group" aria-label="装针配置">
+              <button data-mode="service">常用</button><button data-mode="full">高阻专项</button>
+            </div>
+          </div>
+          <div class="align-end">
+            <div id="origin"></div>
+            <div class="plainTools">
+              <button id="template">下载空表</button><button id="reset">新建工单</button>
+            </div>
+          </div>
+        </section>
+        <div class="warning">
+          <b>全程断电</b><span>仅空夹具或 CAL1。校验板会短接针脚。移走主板、电源、电芯、USB 和调试器。</span
+          ><button id="how">测量说明</button>
+        </div>
+        <p id="message" role="alert" hidden></p>
+        <div class="layout">
+          <aside aria-label="针尾定位图">
+            <div class="row cap">
+              <div>
+                <small id="rev">PF1 / CAL1</small>
+                <h2 id="name">针位图</h2>
+              </div>
+              <span id="count"></span
+              ><button id="zoom" aria-controls="chart" aria-expanded="false">放大图</button>
+            </div>
+            <div id="chart"></div>
+            <div id="selected"></div>
+            <div class="row legend"><span>F 面俯视</span><span>USB 在下</span><span>坐标 mm</span></div>
+          </aside>
+          <section id="record" aria-label="校验工单">
+            <div class="summary">
+              <div class="row">
+                <h2 id="result" aria-live="polite">准备记录</h2>
+                <button id="pending">下一项待办 ↓</button>
+              </div>
+              <div class="meter">
+                <progress id="progress" aria-label="符合记录占比" max="1" value="0"></progress>
+                <span id="ratio"></span>
+              </div>
+              <div class="row stats">
+                <div id="statusTotals"></div>
+                <button id="jump">定位异常</button>
+              </div>
+            </div>
+            <div id="stage" tabindex="-1">
+              <div class="row picker">
+                <label for="phase">环节</label
+                ><select id="phase"></select>
+                <button id="prev" aria-label="上一环节">←</button
+                ><button id="next" aria-label="下一环节">→</button>
+              </div>
+              <p id="hint"></p>
+              <div class="row controls">
+                <label for="pin" class="sr">按探针定位</label
+                ><select id="pin"></select>
+                <label for="filter" class="sr">按状态筛选本环节</label>
+                <select id="filter">
+                  <option value="all">本环节全部</option>
+                  <option value="open">未完成</option>
+                  <option value="flagged">越限与复核</option>
+                </select>
+                <span id="position"></span>
+              </div>
+              <div id="box" role="region" aria-label="录入检查项" tabindex="0">
+                <table aria-label="当前环节记录">
+                  <thead>
+                    <tr>
+                      <th scope="col">项目与限值</th>
+                      <th scope="col">记录值</th>
+                      <th scope="col">± U</th>
+                      <th scope="col">判定</th>
+                    </tr>
+                  </thead>
+                  <tbody id="list"></tbody>
+                </table>
+                <p id="blank" hidden>本环节无匹配项。可切回“本环节全部”或定位下一项待办。</p>
+              </div>
+              <p id="detail" role="status"></p>
+            </div>
+            <details id="summary">
+              <summary>查看最差读数与对应针位</summary>
+              <div id="bounds"></div>
+              <button id="shortPrint">仅打印摘要与异常</button>
+            </details>
+          </section>
+        </div>
+      </main>
+      <footer class="wrap row">
+        <span>YAAR / PF1.1 · 离线，关闭前请保存工单。结论只覆盖夹具冷态筛查。</span
+        ><a href="../hardware/fixture/README.md">接线与装配 ↗</a>
+      </footer>
+      <dialog id="intro" aria-labelledby="howTitle">
+        <h2 id="howTitle">开始前请核对</h2>
+        <ol>
+          <li>
+            保持断电。校验板与主板不得共存。严禁连接 USB、调试器或电芯。测针板上方的 <b>P 露出针尾</b>，不要接
+            TP 方孔。
+          </li>
+          <li>
+            先核对型号、装针和量规。常用态不装
+            P6、P11、P12。需要高阻专项才装全针，再另测每根高阻针到其余针并联端。
+          </li>
+          <li>
+            干电路四线测量的开路上限 20 mV、限流 1 mA。绝缘测量限压 0.5 V、限流 1
+            µA。含仪器误差。绝缘仪须屏蔽、守卫、验零。
+          </li>
+          <li>
+            先测空夹具，再独立重装三轮。每轮大靶 A 面起，核针痕，松开翻至小靶 B
+            面。拆装前先撤表笔。越限停工，复核后重测，返工另存新单。
+          </li>
+          <li>
+            按行中单位填写读数和绝对不确定度 U，用半角小数点。区间碰到限值可接受，越过就需复核。OL、零
+            U、未测不能放行。按 Enter 移到下一格。
+          </li>
+          <li>
+            点图中针号定位相关项。电子表格请以 UTF-8
+            文本方式导入，保留模板前九列，填写最后两列。保存后可离线恢复。合成示例不能转实测。
+          </li>
+        </ol>
+        <button id="close" class="primary">返回工单</button>
+      </dialog>
+    </div>
+    <article id="report"></article>
+  </body>
+</html>
