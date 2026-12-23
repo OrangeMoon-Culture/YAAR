@@ -1,0 +1,70 @@
+S1 with E1 firmware 1.13.0 at 8cee299. No automatic calibration, hardware or measurement.
+PASS 576 separated optical scenes. Nominal finite-strip vs raster delta <= 0.000919 lx at code 12 across 48 checks.
+Figures in the route description refer to the centred open FE1 port, not to room illumination.
+Scale the external term by actual modelled sky throughput / 299849 ppm. Isotropic exterior assumption.
+Start at 1200 lx reference, use 12 s middle, then 12 s destination, unreflected light at first and last locations.
+Ambient times refer to illuminance immediately before integration, not to a sensor register value.
+Three transfer options: bare FE1, S1 guide open window, S1 guide plus film. Vault retains the stock guide.
+Strip pose 0 centred, 1 and 3 displaced per CSV input, 5 reversed. Ignore internal leakage except for constant test.
+PASS 62208 routes. Each row includes 4 board/case pairs x 6 gap pairs x 2 cloth albedos x 4 colours x 3 effects x 2 offsets.
+Using 0.85 and 0.95 cloth only. Colours 0/3/4/7, offsets 0/225 ms. Static scale, no battery or charging.
+fold = entered folded state in middle. left-dark = still folded at end. full = ended at cap 255, not a command to light.
+lag ms is first nonzero cap after exit, not necessarily an actual wake event. Negative = absent.
+series       part/pose        n  folds  left-dark  full  last fold ms  first cap ms(max)
+origin       bare/0        1152   1152          0  1152          3260               2805
+origin       guide/0       1152   1152          0  1152          3260               2805
+origin       strip/0       1152   1152          0  1152          3260               2805
+origin       strip/1       1152   1152          0  1152          3260               2805
+origin       strip/3       1152   1152          0  1152          3260               2805
+origin       strip/5       1152   1152          0  1152          3260               2805
+lining       bare/0        1152   1152          0  1152          5960               2860
+lining       guide/0       1152   1152          0  1152          5960               2860
+lining       strip/0       1152   1152          0  1152          4610               2805
+lining       strip/1       1152   1152          0  1152          4610               2805
+lining       strip/3       1152   1152          0  1152          3260               2805
+lining       strip/5       1152   1152          0  1152          4610               2805
+dusk         bare/0        1152      0          0  1152            -1                 36
+dusk         guide/0       1152      0          0  1152            -1                  5
+dusk         strip/0       1152   1152          0  1152          3260               2805
+dusk         strip/1       1152      0          0  1152            -1                  5
+dusk         strip/3       1152   1152          0  1152          3260               2805
+dusk         strip/5       1152   1152          0  1152          4610               2805
+theatre      bare/0        1152      0          0  1152            -1                 36
+theatre      guide/0       1152      0          0  1152            -1                  5
+theatre      strip/0       1152      0          0  1152            -1                  5
+theatre      strip/1       1152      0          0  1152            -1                  5
+theatre      strip/3       1152      0          0  1152            -1                  5
+theatre      strip/5       1152      0          0  1152            -1                  5
+corridor     bare/0        1152   1152          0     0          3260               2535
+corridor     guide/0       1152   1152          0     0          3260               2535
+corridor     strip/0       1152   1152       1152     0          3260                 -1
+corridor     strip/1       1152   1152       1152     0          3260                 -1
+corridor     strip/3       1152   1152       1152     0          3260                 -1
+corridor     strip/5       1152   1152       1152     0          3260                 -1
+shade        bare/0        1152   1152          0     0          3260               2535
+shade        guide/0       1152   1152          0     0          3260               2535
+shade        strip/0       1152   1152          0     0          3260               2535
+shade        strip/1       1152   1152          0     0          3260               2535
+shade        strip/3       1152   1152       1152     0          3260                 -1
+shade        strip/5       1152   1152          0     0          3260               2535
+warm         bare/0        1152   1152          0     0          3260               2535
+warm         guide/0       1152   1152          0     0          3260               2535
+warm         strip/0       1152   1152          0     0          3260               2535
+warm         strip/1       1152   1152          0     0          3260               2535
+warm         strip/3       1152   1152          0     0          3260               2535
+warm         strip/5       1152   1152          0     0          3260               2535
+kiosk        bare/0        1152   1152          0  1152          3260               2805
+kiosk        guide/0       1152   1152          0  1152          3260               2805
+kiosk        strip/0       1152   1152          0     0          3260               2910
+kiosk        strip/1       1152   1152          0     0          3260               2910
+kiosk        strip/3       1152   1152          0     0          3260               2910
+kiosk        strip/5       1152   1152          0     0          3260               2910
+constant     bare/0        1152      0          0  1152            -1                  5
+constant     guide/0       1152      0          0  1152            -1                  5
+constant     strip/0       1152      0          0  1152            -1                  5
+constant     strip/1       1152      0          0  1152            -1                  5
+constant     strip/3       1152   1026          0  1152          3485               2810
+constant     strip/5       1152      0          0  1152            -1                  5
+Reproduced failures in the nominal film: 1.2 lx fold, no wake at 7 lx, reduced cap at 500 lx.
+The open guide preserved the opposite outcomes. Both open and shaded nominal variants missed 0.10 lx + 0.90 lx PWM-dependent floor.
+Leave the port open by default. No claim of ambient accuracy or real-world shutdown.

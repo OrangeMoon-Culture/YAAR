@@ -12,11 +12,13 @@
 static struct ep pass;
 static struct lamp_model light;
 static struct y_device d;
+static bool plate;
 
 struct sample {
     unsigned id, model, code, color, effect, mode, shift, middle_mlx, duration, gain_x100,
         floor_mlx, pct, phase, mask, reduced, debug, period;
     struct lb_field box;
+    unsigned begin, end;
 };
 static bool input(struct sample *x) {
     int read =
@@ -38,6 +40,11 @@ static bool input(struct sample *x) {
         assert(scanf("%u", &v) == 1 && v <= LB_MAX);
         x->box.source[i] = (uint32_t)(((uint64_t)v * (i < 10 ? x->gain_x100 : 100) + 50) / 100);
     }
+    x->begin = x->end = 740000;
+    if (plate) {
+        assert(scanf("%u%u", &x->begin, &x->end) == 2);
+        assert(x->begin <= 100000000 && x->end <= 100000000);
+    }
     assert(lb_validate(&x->box));
     return true;
 }
@@ -56,7 +63,9 @@ static void lap(const struct sample *x) {
     struct mock_window m = {.conf = 1};
     struct y_window_io bus = window_bus(&m);
     struct lb_context c = {.phase = x->phase};
-    const struct lb_field free_air = {.external = 740000};
+    const struct lb_field free_air = {.external = x->begin};
+    const struct lb_field destination = {.external = x->end};
+    unsigned awake = 0;
     unsigned folded = 0, first_fold = 0, dark = 0, mask_time = 0, mid_cap = 0, reopen = 0,
              after_cap = 0, stabilized = 0, mid_rail_ms = 0, last = 0, max12 = 0, peak = 0,
              in_out = 0, pairs = 0, invalid = 0, rises = 0, rail_off = 0, starts = 0, full = 0,
@@ -106,6 +115,8 @@ static void lap(const struct sample *x) {
             dt = end - t;
         if (t < enter && t >= 4000 && w->cap > full)
             full = w->cap;
+        if (t >= exit && !awake && !w->folded && w->cap)
+            awake = t - exit + 1;
         if (t >= exit && !reopen && w->cap == 255)
             reopen = t - exit + 1;
         if (t >= exit + 9000 && w->cap > after_cap)
@@ -167,7 +178,7 @@ static void lap(const struct sample *x) {
                     max12 = current;
             }
             if (!(m.conf & 1))
-                lb_accumulate(&c, middle ? &x->box : &free_air, rgb, view.indicator, u);
+                lb_accumulate(&c, middle ? &x->box : a < enter ? &free_air : &destination, rgb, view.indicator, u);
             else
                 c.phase = (c.phase + u * 44544u) % 12288u;
             a = b;
@@ -175,6 +186,11 @@ static void lap(const struct sample *x) {
         t += dt;
     }
     assert(!x->mode || full == 255);
+    if (plate) {
+        printf("%u,%u,%u,%u,%u,%u,%u,%u,%u,%u\n", x->id, first_fold, mid_cap, awake, reopen,
+               d.day.cap, d.day.folded, peak, max12, light.starts);
+        return;
+    }
     printf("%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%llu,%llu,%u,%u,%u,%u,%u,%"
            "u,%u\n",
            x->id, folded, first_fold, dark, mask_time, mid_cap, reopen, after_cap, stabilized,
@@ -183,7 +199,9 @@ static void lap(const struct sample *x) {
            drop, d.day.cap, mid_cut, after_cut, shortest == UINT32_MAX ? 0 : shortest, total_after);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    plate = argc == 2 && !strcmp(argv[1], "--plate");
+    assert(plate || argc == 1);
     struct sample x;
     while (input(&x))
         lap(&x);

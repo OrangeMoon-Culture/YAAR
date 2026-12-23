@@ -152,12 +152,16 @@ bool rounded(double y, double z, double W, double H, double r) {
 // Parallel slab: R=(L-g)*t + g*t/sqrt(n^2+(n^2-1)*t^2), t=tan(theta).
 // The area-to-solid-angle derivative at the detector is (t/R)*cos^2(theta)/(dR/dt),
 // multiplied by the cosine of the direction to the transmitting patch.
-double atEye(V p, bool left) {
-    double L = p.x - eye;
-    if (L < top - eye - 1e-6)
+struct PassPoint {
+    double y, z, ty, tz;
+};
+double atEye(V p, bool left, V centre = {eye, 20.55, 1.95}, PassPoint *hit = nullptr) {
+    double L = p.x - centre.x;
+    if (L < top - centre.x - 1e-6)
         return 0;
-    double y = p.y - 20.55, z = p.z - 1.95;
-    if (std::abs(y) > L * .69 || std::abs(z) > L * .54)
+    double y = p.y - centre.y, z = p.z - centre.z;
+    double dy = centre.y - 20.55, dz = centre.z - 1.95;
+    if (std::abs(y) > L * .86 || std::abs(z) > L * .71)
         return 0;
     double R = std::hypot(y, z);
     constexpr double g = .50;
@@ -171,11 +175,16 @@ double atEye(V p, bool left) {
     verify(std::abs(std::hypot(1., t) * std::hypot(1., t) - 1 - t * t) < 1e-7);
     double Y = y / scale, Z = z / scale;
     auto thru = [&](double at, double W, double H, double r) {
-        return rounded(at * Y, at * Z, W, H, r);
+        return rounded(dy + at * Y, dz + at * Z, W, H, r);
     };
-    if (!thru(5.22 - eye, 3.95, 3.05, .56) || !thru(5.37 - eye, 4.08, 3.18, .64) ||
-        !thru(5.37 - eye + g / k, 4.95, 3.95, .75) || !thru(top - eye - g + g / k, 5.12, 4.15, .85))
+    if (!thru(5.22 - centre.x, 3.95, 3.05, .56) || !thru(5.37 - centre.x, 4.08, 3.18, .64) ||
+        !thru(5.37 - centre.x + g / k, 4.95, 3.95, .75) ||
+        !thru(top - centre.x - g + g / k, 5.12, 4.15, .85))
         return 0;
+    if (hit) {
+        double at = 5.37 - centre.x + g / k;
+        *hit = {dy + at * Y, dz + at * Z, Y, Z};
+    }
     double c = 1 / std::sqrt(1 + t * t);
     double emit = left ? c : -Z * c;
     if (emit <= 0)
@@ -200,6 +209,9 @@ struct Scramble {
         return left ? V{-c, y, x} : V{x, y, c};
     }
 };
+#ifdef FE1_PROBE
+void observe(V, bool, double, int, int);
+#endif
 struct Cloth {
     double guard, wall, floor, w;
     std::array<double, 5> rows;
@@ -229,9 +241,13 @@ struct Cloth {
                     break;
             }
             p = q;
+#ifdef FE1_PROBE
+            observe(p, left, v, id, j);
+#else
             double gain = v * atEye(p, left);
             e[j] += gain;
             by_source[id][j] += gain;
+#endif
             d = g.diffuse(left);
         }
         if (j == B)
@@ -281,6 +297,10 @@ struct Cloth {
                 }
         }
         verify(std::abs(ends + lost - e0.front * 10) < count * 1e-5);
+#ifdef FE1_PROBE
+        if (separate)
+            indicators(count, seed);
+#else
         for (double a : e)
             std::cout << a * e0.lumens / count << " ";
         std::cout << ends / count << " ";
@@ -296,6 +316,7 @@ struct Cloth {
                 for (double q : by_source[i])
                     std::cout << q * (i < 10 ? e0.lumens : 1.) / count << " ";
         }
+#endif
     }
 };
 void tests() {
@@ -318,6 +339,7 @@ void tests() {
     verify(std::abs(avg / 65536 - 2. / 3.) < .004);
 }
 } // namespace
+#ifndef FE1_PROBE
 int main(int argc, char **argv) {
     bool split = argc == 2 && std::string(argv[1]) == "--by-source";
     verify(argc == 1 || split);
@@ -354,3 +376,4 @@ int main(int argc, char **argv) {
         }
     }
 }
+#endif

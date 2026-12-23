@@ -1,0 +1,32 @@
+S1 optical bench kit | inert comparison parts, no electronics clearance for powering.
+AK50E Daily PASS 247 solids/groups, 30381 pairs, 626 boolean checks.
+ShadeGate PCB=0.3400 U15=0.3050 Carrier=2.7366 Back=0.6400 Shade1=0.1000 Shade2=0.1000
+Strip Frame=1.5655 Back=0.4571 SkyLens=0.0000
+PASS clip tool, exit and strip travel (1260 narrow pairs). Pilot 0.505 mm to U15. Two-axis, depth and film negative controls.
+PASS staged assembly incl. rear-fed prisms, board nest, unplugged pack, rear lid. 13361 narrow checks <=0.25 pitch.
+PASS 16 drivers from display side, diameter 3.00. Oversize 4.50 rejected at upper board screws.
+PASS 44 STEP overlay references, names, extents and volumes.
+PASS 5 component STEPs. Watertight tool, near-parallel wall 0.900 mm at 17293 samples.
+PASS 4 DXFs incl. XZ prism. Metric extents, closed profiles and volume after independent DXF import.
+AK50E Vault PASS 253 solids/groups, 31878 pairs, 499 boolean checks.
+ShadeGate PCB=0.3400 U15=0.3050 Carrier=2.7366 Back=0.6400 Shade1=0.1000 Shade2=0.1000
+Strip Frame=1.5655 Back=0.4571 SkyLens=0.0000
+PASS clip tool, exit and strip travel (1260 narrow pairs). Pilot 0.505 mm to U15. Two-axis, depth and film negative controls.
+PASS staged assembly incl. rear-fed prisms, board nest, unplugged pack, rear lid. 13379 narrow checks <=0.25 pitch.
+PASS 16 drivers from display side, diameter 3.00. Oversize 4.50 rejected at upper board screws.
+PASS 44 STEP overlay references, names, extents and volumes.
+EF47E Daily PASS 249 solids/groups, 30876 pairs, 626 boolean checks.
+ShadeGate PCB=0.3400 U15=0.3050 Carrier=1.2446 Back=0.6400 Shade1=0.1000 Shade2=0.1000
+Strip Frame=1.5655 Back=0.4571 SkyLens=0.0000
+PASS clip tool, exit and strip travel (1260 narrow pairs). Pilot 0.505 mm to U15. Two-axis, depth and film negative controls.
+PASS staged assembly incl. rear-fed prisms, board nest, unplugged pack, rear lid. 13573 narrow checks <=0.25 pitch.
+PASS 18 drivers from display side, diameter 3.00. Oversize 4.50 rejected at upper board screws.
+PASS 44 STEP overlay references, names, extents and volumes.
+EF47E Vault PASS 255 solids/groups, 32385 pairs, 499 boolean checks.
+ShadeGate PCB=0.3400 U15=0.3050 Carrier=1.2446 Back=0.6400 Shade1=0.1000 Shade2=0.1000
+Strip Frame=1.5655 Back=0.4571 SkyLens=0.0000
+PASS clip tool, exit and strip travel (1260 narrow pairs). Pilot 0.505 mm to U15. Two-axis, depth and film negative controls.
+PASS staged assembly incl. rear-fed prisms, board nest, unplugged pack, rear lid. 13591 narrow checks <=0.25 pitch.
+PASS 18 drivers from display side, diameter 3.00. Oversize 4.50 rejected at upper board screws.
+PASS 44 STEP overlay references, names, extents and volumes.
+PASS 17 files, SHA256 713f785898ae146b1a618b9b76f13d8eef86bcfc97c771b4481fde9eee626672

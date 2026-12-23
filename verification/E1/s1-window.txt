@@ -1,0 +1,37 @@
+S1 external reflection screening, not an ALS reading or firmware result.
+FE1 cloth corner, PMMA and 8 interactions. Ten RGB lamps each at equal code 12 of 255, 2 mA intensity reference.
+No status lamps, electrical limits, interior scatter, adhesive reflections, spectral effects or fabric texture.
+Bin pitch 0.05 mm at strip mid-plane, v=5.895. Mask assumed black. Values include neither gain nor calibration.
+Open = guide being tested with no film. Centre = nominal eye and strip. Reversed = strip turned 180 degrees.
+Posed = worst of nine eyes x nine strip placements per site. Extra exposes up to two more pixels along each axis.
+Min relative sky also obscures two extra pixels. This probes discretisation, cut and thickness, not a tolerance guarantee.
+Stock uses FE1 guides and tests the straight strip. Short = 0.8 mm shorter Daily with 3.3 mm notch. Candidate = S1.
+Uniform sky at 1048576 directions per eye. Cosine-power 55 degree half response as in the direct mesh screen.
+The optional bridge is checked separately on the mesh. There is no inferred lux contribution from internal light.
+Poses (mm, mm, degrees): [(0.0, 0.0, 0.0), (-0.25, -0.25, -1.5), (-0.25, -0.25, 1.5), (-0.25, 0.25, -1.5), (-0.25, 0.25, 1.5), (0.25, -0.25, -1.5), (0.25, -0.25, 1.5), (0.25, 0.25, -1.5), (0.25, 0.25, 1.5)]
+Detector locations (v,Y,Z) mm: [(-0.625, 20.55, 1.95), (-0.775, 20.1, 1.5), (-0.775, 20.1, 2.4), (-0.775, 21.0, 1.5), (-0.775, 21.0, 2.4), (-0.475, 20.1, 1.5), (-0.475, 20.1, 2.4), (-0.475, 21.0, 1.5), (-0.475, 21.0, 2.4)]
+PASS open window vs 96 FE1 reference scenes, max lux difference 0.000000004.
+PASS 636 pilot rows in five families. Different grids and ray counts, for ranking only within a family.
+
+Field. 269 gap pairs, 9 eyes each. One-way 0.85 albedo stress threshold 0.35 lx.
+AK50E Daily stock forward=28.7439% cone30=12.6549%, open=0.68790 centre=0.41721 reversed=0.60144 posed=0.50488 extra=0.51891 lx. Sky centre=22.2057%, relative=74.0563% min relative=65.8334%.
+AK50E Daily candidate forward=20.4138% cone30=10.9702%, open=0.43989 centre=0.26837 reversed=0.39876 posed=0.31756 extra=0.32502 lx. Sky centre=22.2057%, relative=74.0563% min relative=65.8334%.
+AK50E Daily short forward=22.4600% cone30=10.6761%, open=0.54476 centre=0.26427 reversed=0.42375 posed=0.32415 extra=0.33772 lx. Sky centre=18.7257%, relative=62.4505% min relative=53.0730%.
+AK50E Vault stock forward=28.1693% cone30=12.5081%, open=0.40288 centre=0.24052 reversed=0.35636 posed=0.28722 extra=0.29507 lx. Sky centre=22.2057%, relative=74.0563% min relative=65.8334%.
+AK50E Vault candidate forward=28.1937% cone30=12.5226%, open=0.41837 centre=0.24848 reversed=0.35990 posed=0.29514 extra=0.30447 lx. Sky centre=22.2057%, relative=74.0563% min relative=65.8334%.
+EF47E Daily stock forward=28.7439% cone30=12.6549%, open=0.65696 centre=0.39152 reversed=0.58683 posed=0.47040 extra=0.48414 lx. Sky centre=22.2057%, relative=74.0563% min relative=65.8334%.
+EF47E Daily candidate forward=20.4138% cone30=10.9702%, open=0.41688 centre=0.25185 reversed=0.37643 posed=0.29631 extra=0.30388 lx. Sky centre=22.2057%, relative=74.0563% min relative=65.8334%.
+EF47E Daily short forward=22.4600% cone30=10.6761%, open=0.51829 centre=0.24070 reversed=0.40499 posed=0.30227 extra=0.31418 lx. Sky centre=18.7257%, relative=62.4505% min relative=53.0730%.
+EF47E Vault stock forward=28.1693% cone30=12.5081%, open=0.37263 centre=0.21425 reversed=0.33671 posed=0.26401 extra=0.27256 lx. Sky centre=22.2057%, relative=74.0563% min relative=65.8334%.
+EF47E Vault candidate forward=28.1937% cone30=12.5226%, open=0.37394 centre=0.21820 reversed=0.33045 posed=0.26524 extra=0.27288 lx. Sky centre=22.2057%, relative=74.0563% min relative=65.8334%.
+
+Peaks. Six locations per case. Repeats use two scatter seeds and 524288 incident directions.
+Other probes use 131072, varying one group at a time. Low/high means minus/plus.
+Tilt 1 deg, aim 0.10 mm, cone 5 deg, position (0.10,0.15,0.15) mm in guide coordinates.
+Wear scatter 0.05. Wet interface n=1.46. Bright means 0.95 diffuse cloth.
+AK50E Daily: confirm 0.32292, repeat 0.32325, tilt-low 0.35091, aim-low 0.31528, cone-low 0.31401, position-low 0.28587, tilt-high 0.29546, aim-high 0.33067, cone-high 0.33274, position-high 0.32279, wear 0.30150, wet 0.00018, bright 0.40152 lx.
+AK50E Vault: confirm 0.29800, repeat 0.29551, tilt-low 0.30033, aim-low 0.30170, cone-low 0.28868, position-low 0.30276, tilt-high 0.29809, aim-high 0.29427, cone-high 0.30603, position-high 0.31198, wear 0.26869, wet 0.00022, bright 0.37915 lx.
+EF47E Daily: confirm 0.30092, repeat 0.30090, tilt-low 0.33408, aim-low 0.29274, cone-low 0.28894, position-low 0.26878, tilt-high 0.27367, aim-high 0.31492, cone-high 0.30962, position-high 0.31253, wear 0.27882, wet 0.00017, bright 0.37860 lx.
+EF47E Vault: confirm 0.26646, repeat 0.26544, tilt-low 0.27181, aim-low 0.27275, cone-low 0.25750, position-low 0.26672, tilt-high 0.26759, aim-high 0.26023, cone-high 0.27697, position-high 0.27686, wear 0.24389, wet 0.00019, bright 0.33674 lx.
+Known failures reproduced: brighter cloth and one shifted Daily bevel exceed the optical screening level.
+Do not extrapolate to actual heating, leakage, exposure, lux, EMI or darkness detection.

@@ -1,0 +1,8 @@
+S1. Direct light from uniform exterior through tessellated assembly. 262144 rays, nine eyes, five controls per model.
+Power relative to unobstructed cos^1.24697 sensor. No diffuse or internally reflected light.
+PASS gate interval: endpoint displacement +/-0.10 in y,z, +/-0.05 in v. Worst half-plane slack 0.03751 mm.
+Offset probes ignore tilt and panel deformation. Point sensor outside nominal shell, ideal flat interfaces.
+AK50E Daily mesh nominal 0.221771 open 0.299847, all 0.206522..0.232735. Grid delta 0.000381, film reversed 0.000356, gate delta 0.000000, upside down gate loss 0.042779.
+AK50E Vault mesh nominal 0.221771 open 0.299847, all 0.206522..0.232735. Grid delta 0.000381, film reversed 0.000356, gate delta 0.000000, upside down gate loss 0.042779.
+EF47E Daily mesh nominal 0.221771 open 0.299847, all 0.206522..0.232735. Grid delta 0.000381, film reversed 0.000356, gate delta 0.000000, upside down gate loss 0.042779.
+EF47E Vault mesh nominal 0.221771 open 0.299847, all 0.206522..0.232735. Grid delta 0.000381, film reversed 0.000356, gate delta 0.000000, upside down gate loss 0.042779.

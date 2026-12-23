@@ -14,6 +14,8 @@
 
 **1.13.0 [落潮 · 走出暗厅](docs/20-落潮与回光.md)** 逐光版的同频灯效在暗处收起上两排，保留下三排。走回展台，短暂熄灯核对外界光再恢复亮度。四机试验台点“落潮”，[切换四款外壳](docs/preview/tide113.png)或[放大低亮段](docs/preview/tide113-dip.png)。[回光反馈仿真](verification/E1/feedback.txt)保留未熄灯的样例，[余压分析](verification/E1/rail-cycle.txt)列出待测过冲与启动电流。
 
+**[S1 侧窗试验](mechanical/s1.md)** 给四套 FE1 增加可选内光阑、日用版导光柱及可退出的定位梳。[装配方向](docs/preview/s1-fit.png) · [断电试件](mechanical/prototype/S1-Optics.zip) · [固件光路对照](verification/E1/s1-loop.txt)。优先保留透明外窗，包内的外贴片用于对照，它会让 1.13.0 在部分暗厅场景误熄。
+
 **[FE1 日用与收藏](mechanical/fe1.md)** 对应两款 E1 原尺寸主板。日用纸样版厚 16.36 mm，5 mm 厚卡试装版厚 21.56 mm。[打开后盖](docs/preview/fe1-open.png)可看见横放电池占位、四线回弯、屏托和振动座。附[断电装配卡](mechanical/assembly-fe1.md)、[受压位移](docs/preview/fe1-pressure.png)与[浅色包内回光](docs/preview/fe1-pocket.png)。
 
 **1.12.0 [逐光 · 从展台到暗厅](docs/19-逐光与遮光.md)** 新增 AK50E 和 EF47E 两款固件。试验台点“逐光”，拖动时间轴比较手动、随光和遮光熄灯。可模拟侧灯漏光、读数卡住或断线。看[演示截图](docs/preview/sun112.png)和[双曝光与功耗模型](verification/E1/ambient.txt)。E1 的电路和程序仍待实物联调。

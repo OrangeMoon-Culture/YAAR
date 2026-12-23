@@ -1,0 +1,31 @@
+S1 internal coupling. Relative ppm of full facing hemisphere of unit radiance. No conversion to lux.
+All ten guides and 14 emitting component envelopes equally luminous. Zero external incident light.
+Same aperture outside both S1 options. This calculation follows only internally reflected light.
+Scenarios light / dark / extra dark. Diffuse reflection on frame, back and carrier = 60 / 10 / 2.5 percent.
+Shades and black bond = 8 / 8 / 2 percent, PCB = 32 percent, other solids = 42 percent.
+Window specular effective 2R/(1+R), coincident reflections, no walkoff. Treat the sensor package as a sink.
+The strip is outside the window. No internal return from strip or PC edges modelled separately.
+Use 8 interactions, offset 1 um. Fixed angular set. Three scatter seeds x 1048576 per assembly.
+Open = no C clips, one 262144-ray control per assembly, all 242 direct hits recovered. None on clipped assemblies.
+Cosine diffuse test passed. CSV depth 0 is direct. First and last are viewed from the detector.
+Each csv group repartitions the same contributions. Do not add groups together.
+AK50E Daily open    1839.56 / 976.65 / 937.22 ppm. Dark seed range 976.65 to 976.65.
+AK50E Daily FE1     343.39 / 17.11 / 3.94 ppm. Dark seed range 16.82 to 17.45.
+AK50E Daily strip   344.01 / 16.85 / 3.78 ppm. Dark seed range 16.21 to 17.33.
+AK50E Daily bridge  149.14 / 6.68 / 1.73 ppm. Dark seed range 6.30 to 7.06.
+  With suspended gate relative to the same optics without gate 43.35% / 39.64% / 45.78%.
+AK50E Vault open    1821.52 / 977.50 / 938.37 ppm. Dark seed range 977.50 to 977.50.
+AK50E Vault FE1     352.12 / 17.45 / 4.00 ppm. Dark seed range 17.25 to 17.62.
+AK50E Vault strip   341.74 / 16.96 / 3.85 ppm. Dark seed range 15.91 to 17.70.
+AK50E Vault bridge  147.21 / 6.61 / 1.80 ppm. Dark seed range 6.46 to 6.70.
+  With suspended gate relative to the same optics without gate 43.08% / 38.95% / 46.72%.
+EF47E Daily open    1817.49 / 973.18 / 935.43 ppm. Dark seed range 973.18 to 973.18.
+EF47E Daily FE1     296.79 / 14.98 / 3.00 ppm. Dark seed range 13.81 to 16.90.
+EF47E Daily strip   300.32 / 14.96 / 2.98 ppm. Dark seed range 13.99 to 16.59.
+EF47E Daily bridge  128.44 / 5.33 / 0.98 ppm. Dark seed range 5.08 to 5.79.
+  With suspended gate relative to the same optics without gate 42.77% / 35.65% / 32.79%.
+EF47E Vault open    1817.49 / 973.18 / 935.43 ppm. Dark seed range 973.18 to 973.18.
+EF47E Vault FE1     302.77 / 15.22 / 3.05 ppm. Dark seed range 14.42 to 16.80.
+EF47E Vault strip   296.07 / 14.49 / 2.90 ppm. Dark seed range 13.71 to 15.04.
+EF47E Vault bridge  128.36 / 5.25 / 0.95 ppm. Dark seed range 4.97 to 5.81.
+  With suspended gate relative to the same optics without gate 43.35% / 36.27% / 32.61%.
