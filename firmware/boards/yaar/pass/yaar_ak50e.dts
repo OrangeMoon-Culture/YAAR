@@ -1,0 +1,8 @@
+/dts-v1/;
+#include "pass.dtsi"
+#include "side.dtsi"
+#include "day.dtsi"
+/ {
+    model = "YAAR AK50E Rev E";
+    compatible = "yaar,ak50e";
+};

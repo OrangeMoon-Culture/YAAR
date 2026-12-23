@@ -5,7 +5,7 @@ param(
     [switch]$Dev,
     [string]$Keys,
     [ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+$')][string]$FirmwareVersion=(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../firmware/release.txt') -Raw).Trim(),
-    [ValidateSet('AK50','EF47','AK50D','EF47D','C2','D2','Both','All')][string]$Board='All',
+    [ValidateSet('AK50','EF47','AK50D','EF47D','AK50E','EF47E','C2','D2','E1','Both','All')][string]$Board='All',
     [switch]$BootOnly,
     [ValidateRange(1,64)][int]$Jobs=8,
     [switch]$Incremental,
@@ -80,10 +80,11 @@ try {
     if($Dev){$cli+='--dev'}else{$cli+=@('--keys',$Keys)}
     if($Incremental){$cli+='--incremental'}
     $models=switch($Board){
-        'All'  { 'AK50'; 'EF47'; 'AK50D'; 'EF47D' }
+        'All'  { 'AK50'; 'EF47'; 'AK50D'; 'EF47D'; 'AK50E'; 'EF47E' }
         'Both' { 'AK50'; 'EF47' }
         'C2'   { 'AK50'; 'EF47' }
         'D2'   { 'AK50D'; 'EF47D' }
+        'E1'   { 'AK50E'; 'EF47E' }
         default { $Board }
     }
     if($BootOnly){$cli+=@('--only','boot')}

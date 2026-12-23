@@ -43,6 +43,13 @@ void y_init(struct y_device *d,struct ep *s,struct ep_nvm *n,struct y_port port,
  d->last_slot=UINT32_MAX;
  y_screen_boot(d,false);
 }
+/* The upper bits of the panel byte are reserved on C2 and D2. E1 has
+ * its own factory model, key and image TLV, with no older released reader. */
+static void daylight_reset(struct y_device *d,uint8_t mode){
+ d->day=(struct y_window){.mode=mode};
+ d->s->daylight_limit=mode!=Y_MANUAL;
+ d->s->daylight_cap=0;
+}
 int y_restore(struct y_device *d){
  if(!d->ready)return -1;
  const uint8_t *v=ep_load(d->n,EP_SETTINGS,32);
@@ -50,7 +57,9 @@ int y_restore(struct y_device *d){
  y_screen_boot(d,v||d->cards);
  if(!v)return 0;
  struct ep_config c;
- if(v[0]!=YAAR_FORMAT||v[1]!=d->model||v[2]>1||v[3]>1||!decode(&c,v+20))return -1;
+ uint8_t day=v[3]>>1;
+ if(v[0]!=YAAR_FORMAT||v[1]!=d->model||v[2]>1||day>Y_COVER||
+    (day&&(!y_daylight(d->model)||!v[2]))||!decode(&c,v+20))return -1;
  if(ep_saved_page(v[31])>1||c.mode==EP_SOLO||
     (v[31]>1&&(c.mode!=EP_PAUSED||!v[2])))return -1;
  d->s->policy=EP_ORDERED;d->s->held=0;d->s->resume_mode=EP_BEACON;
@@ -72,7 +81,8 @@ int y_restore(struct y_device *d){
   if(v[31]&EP_SAVED_SOLO)c.mode=EP_SOLO;
   if(v[31]&EP_SAVED_PAUSE)d->s->resume_mode=EP_SOLO;
  }
- d->s->bound=v[2];d->panel=v[3];memcpy(d->salt,v+4,16);d->s->page=v[31]&1;
+ d->s->bound=v[2];d->panel=v[3]&1;memcpy(d->salt,v+4,16);d->s->page=v[31]&1;
+ if(day!=d->day.mode)daylight_reset(d,day);
  d->s->cfg=d->s->pending=c;
  if(!d->s->bound&&ep_retire_previous(d->n,EP_SETTINGS))return -1;
  if(d->s->bound&&uniform(d->salt,16,0))return -1;
@@ -83,6 +93,7 @@ int y_restore(struct y_device *d){
 int y_persist(struct y_device *d){
  struct ep *s=d->s;
  uint8_t r[32]={YAAR_FORMAT,d->model,s->bound,d->panel};
+ if(s->bound&&y_daylight(d->model))r[3]|=(uint8_t)(d->day.mode<<1);
  struct ep_config saved=s->connected?s->pending:s->cfg;
  r[31]=d->view.page;
  struct ep_rule q={0};
@@ -238,6 +249,35 @@ static int journal_control(struct y_device *d,const uint8_t *p,unsigned n,uint8_
  b[10]=(uint8_t)(automatic|(hand<<1)|((s->count==EP_CAP)<<2)|(s->io_fault<<3));
  *len=11;return Y_OK;
 }
+void y_window_info(const struct y_device *d,uint8_t b[Y_DAY_BYTES]){
+ const struct y_window *w=&d->day;
+ uint32_t age=d->s->now-w->stamp;
+ bool valid=w->fresh&&age<=Y_DAY_STALE;
+ b[0]=w->mode;
+ b[1]=(uint8_t)(valid|((valid&&w->dirty)<<1)|(w->folded<<2)|
+                 ((valid&&w->saturated)<<3)|(((d->faults&YF_WINDOW)!=0)<<4)|
+                 ((valid&&w->unstable)<<5)|(w->running<<6));
+ b[2]=w->mode?w->cap:255;
+ b[3]=w->mode?w->target:255;
+ ep_put16(b+4,valid?w->wide:0);ep_put16(b+6,valid?w->detail:0);
+ ep_put16(b+8,valid?(uint16_t)age:UINT16_MAX);
+ b[10]=w->errors;b[11]=w->seq;
+}
+static int daylight_control(struct y_device *d,const uint8_t *p,unsigned n,uint8_t *b,unsigned *len){
+ if(!y_daylight(d->model))return Y_UNKNOWN;
+ if(n){
+  if(n!=1||p[0]>Y_COVER)return Y_ARGUMENT;
+  if(d->test||d->screen==Y_DRAWING||d->screen==Y_WAITING||d->send_after)return Y_BUSY;
+  if(d->day.mode!=p[0]){
+   if(!supply(d->s))return Y_POWER;
+   uint8_t previous=d->day.mode;
+   d->day.mode=p[0];
+   if(y_persist(d)){d->day.mode=previous;return Y_IO;}
+   daylight_reset(d,p[0]);
+  }
+ }
+ y_window_info(d,b);*len=Y_DAY_BYTES;return Y_OK;
+}
 static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,uint8_t *b,unsigned *len){
  struct ep *s=d->s;
  if((op==Y_INFO||op==Y_HEALTH||op==Y_LOCATE||op==Y_ABORT)&&n)return Y_ARGUMENT;
@@ -280,6 +320,7 @@ static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,u
   return transfer(d,(uint8_t)op,p,n,b,len);
  if(d->job!=Y_IDLE)return Y_BUSY;
  switch(op){
+ case Y_DAYLIGHT:return daylight_control(d,p,n,b,len);
  case Y_JOURNAL:return journal_control(d,p,n,b,len);
  case Y_GROUP_LIGHT:
   /* Foreground app explicitly requests group LIGHTS. It must handle any
@@ -347,6 +388,7 @@ static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,u
   s->pending=(struct ep_config){EP_BEACON,EP_HEART,90,EP_HAPTIC|EP_REDUCE_FLASH,0,0,0,25,0};
   if(y_persist(d)){s->bound=true;s->pending=old;memcpy(d->salt,salt,16);return Y_IO;}
   s->policy=EP_ORDERED;s->held=0;
+  daylight_reset(d,Y_MANUAL);
   wipe(&d->agenda,sizeof d->agenda);s->cue_row=0;
   y_energy_forget(&d->energy,s);d->last_slot=UINT32_MAX;d->released=true;
   if(ep_retire_previous(d->n,EP_SETTINGS)){d->faults|=YF_STORE;return Y_IO;}

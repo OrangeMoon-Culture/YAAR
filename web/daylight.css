@@ -1,0 +1,178 @@
+.sun-room button[aria-pressed] {
+  transition: none;
+}
+.sun-room {
+  gap: 14px;
+}
+.sun-controls,
+.sun-stops {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.sun-controls .btn {
+  font-size: 14px;
+  min-height: 43px;
+  padding: 8px 3px;
+}
+.sun-controls button[aria-pressed='true'] {
+  background: #163b40;
+  border-color: #163b40;
+  color: white;
+}
+.sun-live,
+.sun-row,
+.sun-top,
+.sun-title,
+.sun-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sun-live {
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+}
+.sun-live .mono {
+  color: var(--mint);
+  font-size: 12px;
+}
+.sun-live b,
+.sun-live small,
+.sun-top b,
+.sun-top small,
+.sun-value strong {
+  display: block;
+}
+.sun-live b {
+  margin: 3px 0;
+}
+.sun-card {
+  background: linear-gradient(135deg, #123238, #12262f 76%);
+  color: white;
+  border-radius: 16px;
+  padding: 16px 18px;
+}
+.sun-title,
+.sun-card small,
+.sun-footer {
+  font-size: 12px;
+  color: #bfd6da;
+  line-height: 1.45;
+}
+.sun-title {
+  padding-bottom: 14px;
+  border-bottom: 1px solid #325156;
+}
+.sun-top {
+  margin: 15px 0;
+  min-height: 66px;
+}
+.sun-top b {
+  font-size: 20px;
+  letter-spacing: -0.025em;
+  margin-bottom: 3px;
+}
+.sun-value {
+  flex: none;
+  text-align: right;
+}
+.sun-value strong {
+  font: 700 32px/1.15 var(--mono);
+  letter-spacing: -0.055em;
+  color: var(--ice);
+}
+.sun-graph svg {
+  width: 100%;
+  height: 111px;
+  display: block;
+  overflow: visible;
+}
+.sun-graph {
+  padding: 0 9px;
+}
+.sun-graph input[type='range'] {
+  display: block;
+  padding: 0;
+  width: calc(100% + 18px);
+  height: 26px;
+  min-height: 26px;
+  margin: 2px -9px 0;
+  accent-color: #ff9562;
+  cursor: ew-resize;
+}
+.sun-stops {
+  grid-template-columns: 4fr 4fr 4fr 6fr;
+  gap: 3px;
+  margin-bottom: 14px;
+}
+.sun-stops button {
+  text-align: center;
+  border: 0;
+  border-radius: 6px;
+  background: #26444c;
+  color: #d8e5e8;
+  min-height: 36px;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 3px;
+}
+.sun-stops button[aria-pressed='true'] {
+  background: #f3ece0;
+  color: #163237;
+}
+.sun-card :focus-visible {
+  outline: 3px solid #a9ffdc;
+  outline-offset: 2px;
+}
+.sun-footer .mono {
+  flex: none;
+  color: #ffb184;
+}
+.sun-row select {
+  min-width: 0;
+  width: auto;
+  max-width: 70%;
+  font-size: 14px;
+}
+.sun-room details {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.sun-room details p,
+.sun-room > small {
+  font-size: 13px;
+  color: #52666c;
+  line-height: 1.65;
+}
+.sun-room details p {
+  margin: 8px 0 0;
+}
+.sun-room summary {
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (max-width: 430px) {
+  .sun-card {
+    padding: 13px;
+  }
+  .sun-top b {
+    font-size: 16px;
+  }
+  .sun-value strong {
+    font-size: 26px;
+  }
+  .sun-graph svg {
+    height: 84px;
+  }
+  .sun-stops button {
+    text-align: center;
+    font-size: 12px;
+  }
+  .sun-controls .btn {
+    font-size: 13px;
+  }
+}

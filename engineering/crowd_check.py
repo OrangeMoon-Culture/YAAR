@@ -1,4 +1,4 @@
-"""Re-run the 1.10/current capacity comparison with production C and NOR mount."""
+"""Re-run the published 1.10/1.11 capacity comparison with production C and NOR mount."""
 import argparse
 import csv
 import io
@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 OLD = "f5b856b4a7045b082299a1757a8a16ae1ccf0383"
-SOURCE = ROOT / "firmware/core"
+PUBLISHED = "eb94997e616bb35c5d2f719b3cbe575041b0ae9d"
 REPORT = ROOT / "verification/radio"
 COLUMNS = {
     "last": "both_last,auto,peer_grant,records,last_kind,touch_ms,beacon_ms,confirm_a,confirm_b,echo_a,echo_b",
@@ -104,9 +104,10 @@ def run(check):
     with TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         old = snapshot(tmp / "old", OLD)
+        published = snapshot(tmp / "published", PUBLISHED)
         for name, columns in COLUMNS.items():
             baseline = build(tmp, True, old, name)
-            live = build(tmp, False, SOURCE, name)
+            live = build(tmp, False, published, name)
             validate(name, baseline, live)
             path = REPORT / f"crowd-{name}.csv"
             lines = ["firmware," + columns]
@@ -120,7 +121,7 @@ def run(check):
             else:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(data)
-            print("PASS", name, len(lines) - 1, "historical + current replays")
+            print("PASS", name, len(lines) - 1, "1.10 + 1.11 replays")
 
 
 if __name__ == "__main__":

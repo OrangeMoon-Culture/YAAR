@@ -1,36 +1,41 @@
+import { layout } from './badge.js'
 // Original alignment insert. Coordinates in mm looking at the illuminated face.
+export const printEdition = (model) => (model.endsWith('E') ? 'E1' : model.endsWith('D') ? 'D2' : 'C2')
 export const passSize = (model) => {
-  if (model === 'AK50' || model === 'AK50D') return [50, 100]
-  if (model === 'EF47' || model === 'EF47D') return [47, 120]
+  if (/^AK50[DE]?$/.test(model)) return [50, 100]
+  if (/^EF47[DE]?$/.test(model)) return [47, 120]
   throw Error('未知板型')
 }
 export function windowPoints(model) {
   const [w, h] = passSize(model)
   if (model.endsWith('D')) return []
   const holes = []
-  for (const x of [5.5, w - 5.5]) for (let i = 0; i < 5; i++) holes.push([x, 13 + (i * (h - 30)) / 4, 2.49])
+  if (!model.endsWith('E'))
+    for (const x of [5.5, w - 5.5]) for (let i = 0; i < 5; i++) holes.push([x, 13 + (i * (h - 30)) / 4, 2.49])
   for (const x of [9.5, 13, w - 13, w - 9.5]) holes.push([x, h - 6, 1.31])
   return holes
 }
 // Face the pass. Index 1 is the upper right (logical pixel 0), continuing clockwise.
-// D2 light entrances are outside the paper. Keep the actual artwork opaque.
+// E1 uses side light entrances too. Its bottom status lamps still need apertures.
 export function edgeTicks(model) {
-  const [w, h] = passSize(model)
-  if (!model.endsWith('D')) return []
+  const [w] = passSize(model)
+  if (!/[DE]$/.test(model)) return []
+  const centers = agendaCenters(model)
   return Array.from({ length: 10 }, (_, i) => ({
     pixel: i,
     right: i < 5,
     x: i < 5 ? w - 1.35 : 1.35,
-    y: 12 + ((i < 5 ? i : 9 - i) * (h - 19)) / 4,
+    y: centers[Math.min(i, 9 - i)],
   }))
 }
 export function printModels(edition = 'C2') {
   if (edition === 'C2') return ['AK50', 'EF47']
   if (edition === 'D2') return ['AK50D', 'EF47D']
+  if (edition === 'E1') return ['AK50E', 'EF47E']
   throw Error('未知垫纸版型')
 }
 export function drawInsert(canvas, model, scale = 24, caption = '') {
-  const ef = model === 'EF47' || model === 'EF47D'
+  const ef = /^EF47[DE]?$/.test(model)
   const [w, h] = passSize(model)
   canvas.width = w * scale
   canvas.height = h * scale
@@ -184,15 +189,15 @@ export function drawInsert(canvas, model, scale = 24, caption = '') {
 // Same coordinates as the optical apertures. A public face without times also
 // hides the number of active rows. The separate label is always for the owner.
 export function agendaCenters(model) {
-  const [, h] = passSize(model)
-  return Array.from({ length: 5 }, (_, i) =>
-    model.endsWith('D') ? 12 + (i * (h - 19)) / 4 : 13 + (i * (h - 30)) / 4
-  )
+  passSize(model)
+  return layout(model)
+    .dots.slice(0, 5)
+    .map(([, y]) => y)
 }
 export function drawAgendaFace(view, model, rows, show = false, scale = 20) {
   const [w, h] = passSize(model),
     dark = model.startsWith('AK'),
-    side = model.endsWith('D')
+    side = /[DE]$/.test(model)
   const bg = dark ? '#0c2d34' : '#f0ecda',
     ink = dark ? '#f3efdf' : '#15333b',
     marker = dark ? '#89d9cb' : '#25756a',
@@ -411,7 +416,11 @@ function banner(edition, plan) {
   text('YAAR', 8.45, 6.75, 7, 25, sheetInk, 'left', 900)
   text(plan ? '行程垫纸与随身提示贴' : '换卡垫纸与背面操作贴', 36.25, 6.45, 5, 82, sheetInk)
   text(
-    edition === 'D2' ? 'FD2    /    D2     +    A4' : 'FA1  ·  FA2    /    C2    +    A4',
+    edition === 'E1'
+      ? 'E1    /    1 : 1    +    A4'
+      : edition === 'D2'
+        ? 'FD2    /    D2     +    A4'
+        : 'FA1  ·  FA2    /    C2    +    A4',
     178,
     6.6,
     3,
@@ -437,9 +446,11 @@ function notes(edition, plan) {
       'A4 单面，按实际大小 100% 打印。',
       '先量下方横线和右侧竖线，再沿四角裁切线修边。',
       '上排为薄垫纸，置于透明卡背面，图案朝外。',
-      edition === 'D2'
-        ? '橙线对准两列侧灯。换纸后重新检查厚度和余量。'
-        : '白色圆窗要透光。换纸后重新检查卡厚和余量。',
+      edition === 'E1'
+        ? '四个白孔留透光。橙线对准侧灯，侧窗避胶。'
+        : edition === 'D2'
+          ? '橙线对准两列侧灯。换纸后重新检查厚度和余量。'
+          : '白色圆窗要透光。换纸后重新检查卡厚和余量。',
     ],
     [
       plan ? '灯从上往下对应第 1 至 5 场。核对日期和场次。' : '下排每个型号各有日常和组队两张，按需选一张。',

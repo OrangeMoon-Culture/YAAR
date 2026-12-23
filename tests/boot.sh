@@ -18,17 +18,26 @@ mkdir -p .work/test verification
 gcc "${flags[@]}" tests/boot_board.c "${files[@]}" -o .work/test/boot_board
 gcc -std=c11 -Wall -Wextra -Werror -O2 -Ifirmware/core tests/images.c firmware/core/image.c firmware/core/echo.c -o .work/test/images_board
 [ "${1:-}" != "--compile" ] || exit 0
-from="${1:-.work/images/1.10.0}"
+from="${1:-.work/images/1.11.0}"
 to="${2:-.work/images/$(tr -d '\r\n' < firmware/release.txt)}"
-for model in AK50 EF47 AK50D EF47D; do
+for model in AK50 EF47 AK50D EF47D AK50E EF47E; do
   case "$model" in
     AK50) id=1; other=AK50D;;
     EF47) id=2; other=EF47D;;
-    AK50D) id=3; other=AK50;;
-    EF47D) id=4; other=EF47;;
+    AK50D) id=3; other=AK50E;;
+    EF47D) id=4; other=EF47E;;
+    AK50E) id=5; other=AK50D;;
+    EF47E) id=6; other=EF47D;;
   esac
   baseline=$from
-  echo "$model"
+  # No earlier E1 release exists. Build the same tree with a laboratory version
+  # and matching development keys to exercise swap/revert on the first release.
+  if [[ $model == *E && ! -e $from/$model/update.bin ]]; then
+    baseline=${3:-.work/images/0.0.1}
+    echo "$model laboratory baseline 0.0.1"
+  else
+    echo "$model"
+  fi
   cmp "$baseline/$model/public.der" "$to/$model/public.der"
   .work/test/images_board "$id" "$baseline/$model/update.bin" "$to/$model/update.bin"
   .work/test/boot_board "$to/$model/public.der" "$baseline/$model/update.bin" "$to/$model/update.bin" "$to/$other/update.bin"

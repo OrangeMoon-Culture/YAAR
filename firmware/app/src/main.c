@@ -89,6 +89,10 @@ int main(void){
   }
   struct ep_output output;
   ep_tick(&pass,k_uptime_get_32());
+#if YAAR_E1
+  window_poll();
+  ep_tick(&pass,k_uptime_get_32());
+#endif
   ep_render(&pass,&output);
   io_render(&output);
   if(!confirmed&&pass.now-started>=12000&&ep_high_load(&pass)){

@@ -42,9 +42,9 @@ class TestFactory(unittest.TestCase):
                     image_from(path, model)
 
     def test_key_and_family_separation(self):
-        self.assertEqual(len({(BASE / m / "public.der").read_bytes() for m in HARDWARE}), 4)
+        self.assertEqual(len({(BASE / m / "public.der").read_bytes() for m in HARDWARE}), len(HARDWARE))
         for model in HARDWARE:
-            other = model[:4] if model.endswith("D") else model + "D"
+            other = model[:4] if model.endswith(("D","E")) else model + "D"
             with TemporaryDirectory() as root:
                 folder = Path(root)
                 shutil.copytree(BASE / model, folder, dirs_exist_ok=True)

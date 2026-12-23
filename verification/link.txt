@@ -3,6 +3,8 @@ test_agenda_session (tests.test_link.TestLink) ... ok
 test_bind_and_restore (tests.test_link.TestLink) ... ok
 test_busy_att (tests.test_link.TestLink) ... ok
 test_cable_flow (tests.test_link.TestLink) ... ok
+test_daylight (tests.test_link.TestLink) ... ok
+test_daylight_report (tests.test_link.TestLink) ... ok
 test_durable_ack (tests.test_link.TestLink) ... ok
 test_group_light (tests.test_link.TestLink) ... ok
 test_group_light_veto (tests.test_link.TestLink) ... ok
@@ -20,6 +22,6 @@ test_two_cards_and_minimum_mtu (tests.test_link.TestLink) ... ok
 test_upgrade_transport (tests.test_link.TestLink) ... ok
 
 ----------------------------------------------------------------------
-Ran 20 tests
+Ran 22 tests
 
 OK

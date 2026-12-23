@@ -40,6 +40,7 @@ void y_lamp_status(struct y_device *d,const struct y_ring *r,enum y_lamp_result 
 static bool keep_rail(const struct ep *s){
  if(!s||!s->bound||s->connected||s->asleep||s->cfg.mode==EP_PAUSED||!s->cfg.brightness)
   return false;
+ if(s->daylight_limit&&!s->daylight_cap)return false;
  if(s->confirmed||s->alert||s->armed||s->targeting)return true;
  if(s->cfg.mode==EP_TEAM)return s->message_visible||s->trend||s->guard_state==2;
  return s->cfg.mode==EP_SYNC&&!(s->cfg.options&EP_QUIET);
@@ -57,6 +58,7 @@ enum y_lamp_result y_lamp_update(struct y_device *d,struct y_ring *r,const struc
   d->probe=false;
   result=y_ring_probe(r,now,rgb);
  }else result=y_ring_render(r,now,rgb,keep_rail(s));
+ if(d&&(r->active||r->uncertain))d->day.contaminated=true;
  y_lamp_status(d,r,result);
  return result;
 }

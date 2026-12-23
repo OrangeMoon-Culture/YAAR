@@ -305,7 +305,7 @@ function railLabel(v) {
 // not a measurement of the LEDs, light pipes, viewer or display.
 export function previewChannels(model, pwm) {
   const [r, g, b] = pwm
-  if (!model.endsWith('D')) return [r, g, b]
+  if (!/[DE]$/.test(model)) return [r, g, b]
   return [
     1.826925 * r - 3.718589 * g + 0.001033 * b,
     -0.124075 * r + 5.250017 * g - 0.336264 * b,
@@ -352,6 +352,7 @@ export function lab(d) {
           ${button('sim-advance', '+ 46 秒', null, 'small', 'data-ms="46000"')}
         </div>
       </div>
+      ${button('sun-demo','逐光 · 模拟从展台到暗厅','light','wide')}
       ${tuning ? choices + rhythmPanel(l) : ''}
       <div class="sim-nodes">${codes.map((_, i) => nodeCard(l, i)).join('')}</div>
       ${

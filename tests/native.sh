@@ -34,6 +34,7 @@ gcc "${flags[@]}" firmware/core/{echo,lights,nvm,agenda,link,screen,energy,instr
 .work/test/solo | tee verification/solo.txt
 gcc "${flags[@]}" firmware/core/{echo,lights,nvm,agenda,link,screen,energy,instruments}.c tests/journal.c -o .work/test/journal
 .work/test/journal | tee verification/journal.txt
+bash tests/daylight.sh | tee verification/E1/daylight.txt
 gcc "${flags[@]}" firmware/core/instruments.c tests/instruments.c -o .work/test/instruments
 .work/test/instruments | tee verification/instruments.txt
 gcc "${flags[@]}" firmware/core/energy.c firmware/core/echo.c firmware/core/instruments.c firmware/core/lights.c tests/energy.c -o .work/test/energy

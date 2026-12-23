@@ -3,7 +3,7 @@ PASS disagreements, battery and driver gates, low battery abort, quiet agenda an
 PASS 13600 one-millisecond samples across wrap, 85 ms pulses, 220 vs 550 ms spacing, debounce and no NOR writes
 PASS 19380 manual readouts including all brightness settings, C2 and D2, left row or timer, right band and bottom unknown
 PASS 28416 offline button/advertisement/RSSI combinations, no encounters or generated discovery data
-PASS 32 saved solo/pause settings across all boards, both pages, receipt restore and optional itinerary
+PASS 48 saved solo/pause settings across all boards, both pages, receipt restore and optional itinerary
 PASS 4185 byte cuts during local pause, old and new both stay undiscoverable
 PASS 8369 public-to-solo byte cuts: 4184 precommit, 4184 private fallback, 1 acknowledged
 PASS 512 latest-sector bit flips, locked resume, no duplicate erase, and pause after solo within one link

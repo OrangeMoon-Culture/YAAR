@@ -1,5 +1,5 @@
-Node v24.11.1 / WASM 3fd83ec8eee6ce93be30a77cdeb06bbb77e86c680183dc639ea6e74548198154
-Firmware 1.11.0
+Node v24.11.1 / WASM 8cacca2bbd1ed4ea641fd275deb5c904f420f8b9a3fcbb511f29baf693dc9985
+Firmware 1.12.0
 ok 1 - charged BAT reading must cover unplugging bias before every high-load start
 ok 2 - wire primitives and ownership QR match the factory encoding
 ok 3 - AK50 · handshake, applied on close, durable configuration, 20-byte transport
@@ -10,63 +10,77 @@ ok 7 - AK50D · handshake, applied on close, durable configuration, 20-byte tran
 ok 8 - AK50D · two-way intent, per-peer deduplication, bad receipt, reset, durable clear
 ok 9 - EF47D · handshake, applied on close, durable configuration, 20-byte transport
 ok 10 - EF47D · two-way intent, per-peer deduplication, bad receipt, reset, durable clear
-ok 11 - three similar-strength participants veto the touch, ordinary encounters remain
-ok 12 - team-only relay carries a signal across two intermediaries, expires and warns on separation
-ok 13 - pause, inactivity, wake by USB, bookmark, timer and lighthouse
-ok 14 - USB load interlock qualifies over time and drops immediately when the thermal input opens
-ok 15 - cancelled card write keeps old image, display needs panel enabled, release rotates unit
-ok 16 - Web Bluetooth API adapter handles busy responses, DataView offsets and disconnect
-ok 17 - previous release skips instruments and preserves basic status
-ok 18 - clock and meter data, reserve policy, session loss, interrupted I2C and reboot
-ok 19 - reply corruption closes a session before a destructive action can follow
-ok 20 - AK50 · actual signed image preflight and wrong target, downgrade, damage rejection
-ok 21 - EF47 · actual signed image preflight and wrong target, downgrade, damage rejection
-ok 22 - AK50D · actual signed image preflight and wrong target, downgrade, damage rejection
-ok 23 - EF47D · actual signed image preflight and wrong target, downgrade, damage rejection
-ok 24 - offline backup, altered metadata, stale receipts and retry with expanded journal
-ok 25 - write failure leaves the device journal alone
-ok 26 - display frame is exactly 200×200, MSB first, white=1, transparent=white
-ok 27 - mixed peer hardware uses each actual PWM transform, independent of the primary
-ok 28 - day review respects date, bookmarks, time gaps and poster minimisation
-ok 29 - USB signal, four-minute trend, weak port limit and high port recovery use real frames
-ok 30 - rail loss blanks the LP output, records a bookmark and reports failures after recovery
-ok 31 - bench presets: crowded approach then separate third badge, three hops and isolated guard
-ok 32 - import PC and browser backups, strip unknown fields, reject wrong receipt
-ok 33 - all four models map the logical light walk to the acrylic side of the board
-ok 34 - all 40,000 pixel coordinates in each rotation, including negative turns and a bidirectional sign
-ok 35 - AK50 · retained ink, overwrite, low power, erase and restored panel receipts
-ok 36 - EF47 · retained ink, overwrite, low power, erase and restored panel receipts
-ok 37 - AK50D · retained ink, overwrite, low power, erase and restored panel receipts
-ok 38 - EF47D · retained ink, overwrite, low power, erase and restored panel receipts
-ok 39 - reject contradictory, stale or incomplete screen reports
-ok 40 - ticket pocket pauses without dispensing, reloads explicitly, and prints the chosen order
-ok 41 - closing exchange only removes topic bits 0 and 4, all 256 masks at minimum ATT across four boards
-ok 42 - solo status rejects contradictory bands, rows, ranges and capability flags
-ok 43 - solo lessons sample real firmware signals without touching a connected badge or its itinerary
-ok 44 - solo lock survives reboot and pause, rejects discovery, and permits only deliberate maintenance
-ok 45 - agenda encodes the same eleven bytes as the Python client and rejects contradictory status
-ok 46 - four virtual badges, agenda at MTU 23, same-frame collision, no encounter log and no retry replay
-ok 47 - motor-only agenda stays dark in sync, refuses disabled haptics, expires offline and leaves only time data
-ok 48 - local agenda rejects DST gaps, repeated wall times and misleading labels
-ok 49 - temporary agenda edits survive only one unit, repeated saves preserve progress and switching wipes staged paper
-ok 50 - only a verified team session may request the 8 s light window
-ok 51 - group-light reply never silently changes timing
-ok 52 - rehearsal lights are four simulated LP5030 registers, no persistent bench data
-ok 53 - phone budget, conservative disconnect, three in-window exposures
-ok 54 - whole-frame ranking penalizes clipping, flat areas and resizes without cropping
-ok 55 - shortest circular span includes all members, including at the 2 s seam
-ok 56 - AK50 · four lights converge, split, relay, abandon an absent leader, rejoin and keep the book empty
-ok 57 - AK50D · four lights converge, split, relay, abandon an absent leader, rejoin and keep the book empty
-ok 58 - EF47 · four lights converge, split, relay, abandon an absent leader, rejoin and keep the book empty
-ok 59 - EF47D · four lights converge, split, relay, abandon an absent leader, rejoin and keep the book empty
-ok 60 - 1.11 client never sends collection commands to 1.10 badges
-ok 61 - journal validation rejects cross-field errors and checks 24,592 capacity bounds
-ok 62 - journal selection is persistent, standby is silent, and each key invitation is reversible
-ok 63 - last row replay isolates the real journal and refuses to populate any main NOR
-ok 64 - YR1 optical codes: Python vectors, clock guard, self, alternative station and non-QR content
-ok 65 - offline tray purges expired peers and owner, rejects malformed, mixed and repeated entries
-ok 66 - QR worker rejects out-of-range frames ahead of WASM, never returns a raw frame
-# tests 66
-# pass 66
+ok 11 - AK50E · handshake, applied on close, durable configuration, 20-byte transport
+ok 12 - AK50E · two-way intent, per-peer deduplication, bad receipt, reset, durable clear
+ok 13 - EF47E · handshake, applied on close, durable configuration, 20-byte transport
+ok 14 - EF47E · two-way intent, per-peer deduplication, bad receipt, reset, durable clear
+ok 15 - three similar-strength participants veto the touch, ordinary encounters remain
+ok 16 - team-only relay carries a signal across two intermediaries, expires and warns on separation
+ok 17 - pause, inactivity, wake by USB, bookmark, timer and lighthouse
+ok 18 - USB load interlock qualifies over time and drops immediately when the thermal input opens
+ok 19 - cancelled card write keeps old image, display needs panel enabled, release rotates unit
+ok 20 - Web Bluetooth API adapter handles busy responses, DataView offsets and disconnect
+ok 21 - previous release skips instruments and preserves basic status
+ok 22 - clock and meter data, reserve policy, session loss, interrupted I2C and reboot
+ok 23 - reply corruption closes a session before a destructive action can follow
+ok 24 - AK50 · actual signed image preflight and wrong target, downgrade, damage rejection
+ok 25 - EF47 · actual signed image preflight and wrong target, downgrade, damage rejection
+ok 26 - AK50D · actual signed image preflight and wrong target, downgrade, damage rejection
+ok 27 - EF47D · actual signed image preflight and wrong target, downgrade, damage rejection
+ok 28 - AK50E · actual signed image preflight and wrong target, downgrade, damage rejection
+ok 29 - EF47E · actual signed image preflight and wrong target, downgrade, damage rejection
+ok 30 - offline backup, altered metadata, stale receipts and retry with expanded journal
+ok 31 - write failure leaves the device journal alone
+ok 32 - display frame is exactly 200×200, MSB first, white=1, transparent=white
+ok 33 - mixed peer hardware uses each actual PWM transform, independent of the primary
+ok 34 - day review respects date, bookmarks, time gaps and poster minimisation
+ok 35 - USB signal, four-minute trend, weak port limit and high port recovery use real frames
+ok 36 - rail loss blanks the LP output, records a bookmark and reports failures after recovery
+ok 37 - bench presets: crowded approach then separate third badge, three hops and isolated guard
+ok 38 - import PC and browser backups, strip unknown fields, reject wrong receipt
+ok 39 - all six models map the logical light walk to the acrylic side of the board
+ok 40 - all 40,000 pixel coordinates in each rotation, including negative turns and a bidirectional sign
+ok 41 - AK50 · retained ink, overwrite, low power, erase and restored panel receipts
+ok 42 - EF47 · retained ink, overwrite, low power, erase and restored panel receipts
+ok 43 - AK50D · retained ink, overwrite, low power, erase and restored panel receipts
+ok 44 - EF47D · retained ink, overwrite, low power, erase and restored panel receipts
+ok 45 - AK50E · retained ink, overwrite, low power, erase and restored panel receipts
+ok 46 - EF47E · retained ink, overwrite, low power, erase and restored panel receipts
+ok 47 - reject contradictory, stale or incomplete screen reports
+ok 48 - ticket pocket pauses without dispensing, reloads explicitly, and prints the chosen order
+ok 49 - closing exchange only removes topic bits 0 and 4, all 256 masks at minimum ATT across six boards
+ok 50 - solo status rejects contradictory bands, rows, ranges and capability flags
+ok 51 - solo lessons sample real firmware signals without touching a connected badge or its itinerary
+ok 52 - solo lock survives reboot and pause, rejects discovery, and permits only deliberate maintenance
+ok 53 - agenda encodes the same eleven bytes as the Python client and rejects contradictory status
+ok 54 - four virtual badges, agenda at MTU 23, same-frame collision, no encounter log and no retry replay
+ok 55 - motor-only agenda stays dark in sync, refuses disabled haptics, expires offline and leaves only time data
+ok 56 - local agenda rejects DST gaps, repeated wall times and misleading labels
+ok 57 - temporary agenda edits survive only one unit, repeated saves preserve progress and switching wipes staged paper
+ok 58 - only a verified team session may request the 8 s light window
+ok 59 - group-light reply never silently changes timing
+ok 60 - rehearsal lights are four simulated LP5030 registers, no persistent bench data
+ok 61 - phone budget, conservative disconnect, three in-window exposures
+ok 62 - whole-frame ranking penalizes clipping, flat areas and resizes without cropping
+ok 63 - shortest circular span includes all members, including at the 2 s seam
+ok 64 - AK50 · four lights converge, split, relay, abandon an absent leader, rejoin and keep the book empty
+ok 65 - AK50D · four lights converge, split, relay, abandon an absent leader, rejoin and keep the book empty
+ok 66 - EF47 · four lights converge, split, relay, abandon an absent leader, rejoin and keep the book empty
+ok 67 - EF47D · four lights converge, split, relay, abandon an absent leader, rejoin and keep the book empty
+ok 68 - AK50E · four lights converge, split, relay, abandon an absent leader, rejoin and keep the book empty
+ok 69 - EF47E · four lights converge, split, relay, abandon an absent leader, rejoin and keep the book empty
+ok 70 - 1.11 client never sends collection commands to 1.10 badges
+ok 71 - journal validation rejects cross-field errors and checks 24,592 capacity bounds
+ok 72 - journal selection is persistent, standby is silent, and each key invitation is reversible
+ok 73 - last row replay isolates the real journal and refuses to populate any main NOR
+ok 74 - YR1 optical codes: Python vectors, clock guard, self, alternative station and non-QR content
+ok 75 - offline tray purges expired peers and owner, rejects malformed, mixed and repeated entries
+ok 76 - QR worker rejects out-of-range frames ahead of WASM, never returns a raw frame
+ok 77 - six board profiles, signed tags, status holes and both printable faces match the assembly coordinates
+ok 78 - daylight reports distinguish window light, clipped output, self-light and stale readings
+ok 79 - E1 automatic light at ATT MTU 23, preview isolation, mode restore, optional absence on earlier boards
+ok 80 - 18-second studio, six-model isolation, reflected light, disconnection, stale data and saturation
+# tests 80
+# pass 80
 # fail 0
 # skipped 0

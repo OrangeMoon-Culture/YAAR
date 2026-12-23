@@ -14,10 +14,10 @@ gcc "${flags[@]}" -I"$headers" -Itests -Ifirmware/core -Ifirmware/app/src -DCONF
     firmware/core/{link,echo,screen,agenda,energy,instruments,nvm}.c tests/radio.c -o .work/test/radio
 .work/test/radio
 if [[ ${1:-} == --radio ]]; then exit 0; fi
-for board in AK50 AK50D; do
+for board in AK50 AK50D AK50E; do
     gcc "${flags[@]}" -I"$headers" -Itests -Ifirmware/core -Ifirmware/app/src -DCONFIG_BOARD_YAAR_"$board" \
         firmware/app/src/{guard,power,drivers,io,display}.c \
-        firmware/core/{lamp_policy,ring,controls,screen,haptics,panel,link,echo,lights,nvm,agenda,energy,instruments}.c \
+        firmware/core/{lamp_policy,daylight,ring,controls,screen,haptics,panel,link,echo,lights,nvm,agenda,energy,instruments}.c \
         tests/rails.c -o ".work/test/rails-$board"
     ".work/test/rails-$board"
 done

@@ -61,13 +61,27 @@ def check(v, explain):
 
 def board(model, path):
     rev = HARDWARE[model]
-    project = BASE / "hardware" / ("D2" if rev == "D" else "") / model
+    project = BASE / "hardware" / {"C": "", "D": "D2", "E": "E1"}[rev] / model
     with (project / "pins.csv").open(encoding="utf-8-sig") as f:
-        pins = {
-            row["Net"]: row["Pin"]
-            for row in csv.DictReader(f)
-            if row["Ref"] == "U1" and row["Net"] != "NC"
-        }
+        rows = list(csv.DictReader(f))
+        pins = {row["Net"]: row["Pin"] for row in rows if row["Ref"] == "U1" and row["Net"] != "NC"}
+    pads = {(r["Ref"], r["Land"]): r["Net"] for r in rows}
+    if rev == "E":
+        for ref, local, net in [
+            ("R54", "DATA_M", "SDA"),
+            ("R55", "CLK_M", "SCL"),
+            ("R56", "HDATA_M", "HAP_SDA"),
+            ("R57", "HCLK_M", "HAP_SCL"),
+        ]:
+            check(
+                pads[ref, "1"] == local and pads[ref, "2"] == net and net not in pins,
+                ref + " source resistor",
+            )
+            pins[net] = pins.pop(local)
+        check([pads["U15", k] for k in "1234"] == ["SCL", "+3V3", "GND", "DATA_ALS"], "U15 pinout")
+        check(pads["R58", "1"] == "DATA_ALS" and pads["R58", "2"] == "SDA", "U15 source resistor")
+    else:
+        check(all(ref != "U15" for ref, _ in pads), "unexpected U15")
     built = path / model
     dts = dtlib.DT(str(built / "app/zephyr/zephyr.dts"))
     node = dts.label2node
@@ -81,7 +95,7 @@ def board(model, path):
         check("-DNRF_CONFIG_GPIO_AS_PINRESET" in build, "nRESET SDK option " + target)
     user = dts.get_node("/zephyr,user").props
     check(dts.get_node("/").props["model"].to_string() == f"YAAR {model} Rev {rev}", "board model")
-    extra = {"hap-sda": ("HAP_SDA", 6), "hap-scl": ("HAP_SCL", 6)} if rev == "D" else {}
+    extra = {"hap-sda": ("HAP_SDA", 6), "hap-scl": ("HAP_SCL", 6)} if rev in "DE" else {}
     # GPIO_OPEN_DRAIN = SINGLE_ENDED | LINE_OPEN_DRAIN. No internal pull.
     for p, (net, polarity) in (GPIO | extra).items():
         port, idx, active = dtlib.to_nums(user[p + "-gpios"].value)
@@ -99,13 +113,23 @@ def board(model, path):
             ("HAP_SDA", "P1.09"),
             ("HAP_SCL", "P0.07"),
         ]:
-            check(pins[x] == y, x + " D2 pin")
+            check(pins[x] == y, x + " integrated pin")
         for label in ("i2c1", "spi1"):
             check(
                 node[label].props["status"].to_string() == "disabled", "reserve TWIM1 exclusively"
             )
     else:
         check("hap-scl-gpios" not in user and "hap-sda-gpios" not in user, "unexpected C2 bus")
+    check(("window" in node) == (rev == "E"), "sensor presence")
+    if rev == "E":
+        light = node["window"]
+        check(
+            light.parent is node["i2c0"]
+            and light.props["status"].to_string() == "okay"
+            and light.props["reg"].to_num() == 16
+            and light.props["compatible"].to_string() == "vishay,veml7700",
+            "U15 bus and 7-bit address",
+        )
     check(node["gpio1"].props["sense-edge-mask"].to_num() & 1, "PG low-power interrupt")
     for bus, bits in BUS.items():
         for state in ["on", "off"]:
@@ -139,6 +163,7 @@ def board(model, path):
         for key in flags.split():
             check("CONFIG_" + key + "=y\n" in conf, folder + " / " + key)
         if folder == "app":
+            check("CONFIG_VEML7700=y" not in conf, "single sensor owner required")
             check("CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC=32768\n" in conf, "RTC cycle scale")
             check("CONFIG_ZERO_LATENCY_IRQS=y" not in conf, "unmasked IRQs in raise callbacks")
             check("CONFIG_BT_BONDABLE=y" not in conf, "unexpected system bond")
@@ -204,6 +229,8 @@ def board(model, path):
                 bool(syms.get_symbol_by_name(name)) == bool(extra),
                 "wrong switched-bus ELF: " + name,
             )
+        for name in ("y_window_poll", "y_window_off", "y_window_wait"):
+            check(bool(syms.get_symbol_by_name(name)) == (rev == "E"), "window driver: " + name)
         memory = sum(
             x["sh_size"]
             for x in elf.iter_sections()
@@ -217,6 +244,13 @@ def board(model, path):
     return [
         f"PASS {model} Rev {rev}: {len(GPIO|extra)} GPIO maps+polarities, 4 active/sleep bus pins{' and two switched high-speed pins' if extra else ''}, 3 ADC channels, RESET + SWD, boot and app GPIO-as-nRESET",
         f"PASS {model}: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. PG interrupt, gauge, calendar, power policy, agenda, one-shot progress, solo and on-demand locks, admission, guarded settings, stop retry, next alert, group photo, RX timestamp, screen receipts and isolation",
+        *(
+            [
+                f"PASS {model}: four series MCU nets, U15 pinout and SDA damper, TWIM0 address 0x10, single sensor driver and ARM ELF entry points"
+            ]
+            if rev == "E"
+            else []
+        ),
         f"{model}: boot {sizes['boot']}/65536 B, unsigned app {sizes['app']}/401408 B including header space, allocated RAM sections {memory}/262144 B",
     ]
 

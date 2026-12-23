@@ -1,8 +1,8 @@
 // YAAR v1 central. The same code talks to the browser bench and Web Bluetooth.
 export const SERVICE = '56934110-6497-4a4c-8f17-2d452fd4db7b'
 export const CONTROL = '56934111-6497-4a4c-8f17-2d452fd4db7b'
-export const MODELS = ['', 'AK50', 'EF47', 'AK50D', 'EF47D']
-export const revision = (name) => (MODELS.indexOf(name) > 2 ? 'D' : MODELS.indexOf(name) > 0 ? 'C' : null)
+export const MODELS = ['', 'AK50', 'EF47', 'AK50D', 'EF47D', 'AK50E', 'EF47E']
+export const revision = (name) => [null, 'C', 'C', 'D', 'D', 'E', 'E'][MODELS.indexOf(name)] ?? null
 export const MODES = ['暂停', '信标', '雷达', '同频', '组队', '灯塔', '独行']
 export const OP = Object.freeze({
   AUTH: 1,
@@ -37,6 +37,7 @@ export const OP = Object.freeze({
   NEXT: 70,
   GROUP_LIGHT: 71,
   JOURNAL: 72,
+  DAYLIGHT: 73,
 })
 const errors = [
   '完成',
@@ -68,7 +69,7 @@ export function unhex(s) {
 }
 export function ownerCode(value) {
   const clean = value.trim().replace(/[\s-]/g, '')
-  const parts = /^(?:YAAR1:(AK50D?|EF47D?):)?([a-fA-F0-9]{32})$/.exec(clean)
+  const parts = /^(?:YAAR1:(AK50[DE]?|EF47[DE]?):)?([a-fA-F0-9]{32})$/.exec(clean)
   if (!parts || /^(?:0{32}|[fF]{32})$/.test(parts[2]))
     throw new Error('请提供随设备生成的 32 位十六进制归属码')
   return { model: parts[1], key: unhex(parts[2]) }
@@ -494,6 +495,49 @@ export async function verifyImage(model, version, manifest, image) {
   )
     throw new Error('升级包内容与清单不符')
 }
+export function parseDaylight(b) {
+  if (b.length !== 12) throw new WireError('感光状态长度异常')
+  const [mode, f, cap, target] = b,
+    wide = get16(b, 4),
+    detail = get16(b, 6),
+    age = get16(b, 8)
+  const [fresh, lit, folded, saturated, fault, unstable, running] = [1, 2, 4, 8, 16, 32, 64].map(
+    (bit) => !!(f & bit)
+  )
+  if (
+    mode > 2 ||
+    f > 127 ||
+    (!mode && (f & ~16 || cap !== 255 || target !== 255)) ||
+    (folded && (mode !== 2 || cap || target)) ||
+    (fresh && (age > 1800 || !running || fault)) ||
+    (!fresh && (age !== 65535 || wide || detail || lit || saturated || unstable)) ||
+    (saturated && unstable) ||
+    saturated !== Math.max(wide, detail) >= 65000 ||
+    (mode && fault && (cap || target))
+  )
+    throw new WireError('感光读数和状态标志矛盾')
+  const clean = fresh && !lit && !saturated && !unstable
+  const nominal = wide < 100 ? detail * 0.0672 : wide * 0.5376
+  return {
+    mode,
+    cap,
+    target,
+    running,
+    fresh,
+    folded,
+    saturated,
+    fault,
+    unstable,
+    clean,
+    lit,
+    errors: b[10],
+    sample: b[11],
+    age: fresh ? age : null,
+    counts: fresh ? [wide, detail] : null,
+    lux: clean && nominal < 1000 ? Math.round(nominal * 10) / 10 : null,
+    strong: clean && nominal >= 1000,
+  }
+}
 export class Session {
   static async connect(transport, raw, expectedModel) {
     if (!globalThis.crypto?.subtle) throw new Error('请在本机或 HTTPS 页面中打开')
@@ -599,6 +643,8 @@ export class Session {
       status.agenda = parseAgenda(await this.call(OP.AGENDA_INFO))
       if (major > 1 || minor >= 7) status.next = parseNext(await this.call(OP.NEXT))
       if (major > 1 || minor >= 11) status.journal = parseJournal(await this.call(OP.JOURNAL), status)
+      if (revision(this.model) === 'E' && (major > 1 || minor >= 12))
+        status.daylight = parseDaylight(await this.call(OP.DAYLIGHT))
     }
     this.state = status
     return status
@@ -612,6 +658,16 @@ export class Session {
     const s = await this.info()
     if (a.rule !== rule || s.journal?.rule !== rule || s.cfg.mode !== (radar ? 2 : before))
       throw new WireError('保存后的规则或模式未能核对，请断开重连检查')
+    return s
+  }
+  async daylight(mode) {
+    if (!this.state?.daylight) throw Error('请连接已绑定的 E1 挂件')
+    if (mode === undefined) return parseDaylight(await this.call(OP.DAYLIGHT))
+    if (!Number.isInteger(mode) || mode < 0 || mode > 2) throw Error('感光选项无效')
+    const a = parseDaylight(await this.call(OP.DAYLIGHT, bytes(mode)))
+    const s = await this.info()
+    if (a.mode !== mode || s.daylight?.mode !== mode)
+      throw new WireError('保存后的感光模式不符，请断开重连检查')
     return s
   }
   async groupLight(team) {

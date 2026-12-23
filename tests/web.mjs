@@ -20,6 +20,9 @@ import {
   parseNext,
   roomFor,
   parseJournal,
+  parseDaylight,
+  MODELS,
+  revision,
   ownerCode,
   hex,
   unhex,
@@ -45,7 +48,7 @@ const illustration = Uint8Array.from({ length: 5000 }, (_, i) => (i * 51) & 255)
 
 test('charged BAT reading must cover unplugging bias before every high-load start', async () => {
   assert.deepEqual(thresholds({ version: '1.4.0', usb: true }), { ring: 3650, glass: 3750, motor: 3521 })
-  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D']) {
+  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D', 'AK50E', 'EF47E']) {
     const b = await bench(model)
     const owner = await b.connect(true)
     await owner.putCard(0, illustration)
@@ -77,14 +80,14 @@ test('charged BAT reading must cover unplugging bias before every high-load star
 })
 test('wire primitives and ownership QR match the factory encoding', () => {
   assert.equal(crc32(utf8('123456789')), 0xcbf43926)
-  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D'])
+  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D', 'AK50E', 'EF47E'])
     assert.deepEqual(ownerCode('YAAR1:' + model + ':' + code.toUpperCase()), { model, key })
   for (const s of [code.slice(2), 'f'.repeat(32), '0'.repeat(32), '12zz', code + '!', 'YAAR1:BAD:' + code])
     assert.throws(() => ownerCode(s))
   assert.equal(hex(configBytes(DEFAULT_CFG)), '028e120000000119000000')
   assert.throws(() => configBytes({ ...DEFAULT_CFG, mode: 4, team: 0 }))
 })
-for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D']) {
+for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D', 'AK50E', 'EF47E']) {
   test(model + ' · handshake, applied on close, durable configuration, 20-byte transport', async () => {
     const b = await bench(model)
     await assert.rejects(Session.connect(b.transport(), key, model === 'AK50' ? 'EF47' : 'AK50'), /板型/)
@@ -328,7 +331,7 @@ test('previous release skips instruments and preserves basic status', async () =
   s.close()
 })
 test('clock and meter data, reserve policy, session loss, interrupted I2C and reboot', async () => {
-  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D']) {
+  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D', 'AK50E', 'EF47E']) {
     const b = await bench(model)
     b.inject(80, -60)
     const s = await b.connect(true)
@@ -409,7 +412,7 @@ test('reply corruption closes a session before a destructive action can follow',
   assert.equal((await b.connect()).state.bound, true)
 })
 if (process.env.YAAR_IMAGES)
-  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D']) {
+  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D', 'AK50E', 'EF47E']) {
     test(
       model + ' · actual signed image preflight and wrong target, downgrade, damage rejection',
       async () => {
@@ -420,7 +423,7 @@ if (process.env.YAAR_IMAGES)
         await assert.rejects(verifyImage(model, '0.1.0', { ...m, hardware: 'B' }, img))
         await assert.rejects(verifyImage(model, m.version, m, img))
         await assert.rejects(verifyImage(model === 'AK50' ? 'EF47' : 'AK50', '0.1.0', m, img))
-        const other = model.endsWith('D') ? model.slice(0, 4) : model + 'D'
+        const other = /[DE]$/.test(model) ? model.slice(0, 4) : model + 'D'
         await assert.rejects(
           verifyImage(other, '0.1.0', { ...m, model: other, hardware: m.hardware === 'D' ? 'C' : 'D' }, img)
         )
@@ -527,7 +530,7 @@ test('mixed peer hardware uses each actual PWM transform, independent of the pri
       assert.ok(cv.some(Boolean))
       for (let i of [0, 2, 3]) {
         const raw = Array.from(b.state(i).pixels.slice(0, 3))
-        if (b.models[i].endsWith('D')) assert.notDeepEqual(raw, cv)
+        if (/[DE]$/.test(b.models[i])) assert.notDeepEqual(raw, cv)
         else assert.deepEqual(raw, cv)
         const seen = previewChannels(b.models[i], raw)
         assert.ok(
@@ -566,7 +569,7 @@ test('day review respects date, bookmarks, time gaps and poster minimisation', a
   assert.ok(!JSON.stringify(r.summary).includes('private'))
 })
 test('USB signal, four-minute trend, weak port limit and high port recovery use real frames', async () => {
-  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D']) {
+  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D', 'AK50E', 'EF47E']) {
     const l = await Lab.create(model, null, null, binary),
       b = l.b
     const duty = (i = 0) => b.state(i).pixels.reduce((a, v) => a + v, 0)
@@ -719,11 +722,14 @@ test('import PC and browser backups, strip unknown fields, reject wrong receipt'
 })
 
 import { layout } from '../web/badge.js'
-test('all four models map the logical light walk to the acrylic side of the board', () => {
-  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D']) {
+test('all six models map the logical light walk to the acrylic side of the board', () => {
+  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D', 'AK50E', 'EF47E']) {
     const rows = readFileSync(
       new URL(
-        '../hardware/' + (model.endsWith('D') ? 'D2/' : '') + model + '/placement.csv',
+        '../hardware/' +
+          (model.endsWith('E') ? 'E1/' : model.endsWith('D') ? 'D2/' : '') +
+          model +
+          '/placement.csv',
         import.meta.url
       ),
       'utf8'
@@ -731,7 +737,7 @@ test('all four models map the logical light walk to the acrylic side of the boar
     const { w, dots } = layout(model)
     assert.equal(dots.length, 10)
     dots.forEach((dot, index) => {
-      const ref = model.endsWith('D') ? [5, 4, 3, 2, 1, 10, 9, 8, 7, 6][index] : index + 1
+      const ref = /[DE]$/.test(model) ? [5, 4, 3, 2, 1, 10, 9, 8, 7, 6][index] : index + 1
       const line = rows.find((x) => x.startsWith('D' + ref + ',')).split(',')
       assert.equal(line[5], 'B')
       assert.deepEqual(dot, [w - Number(line[3]), Number(line[4])])
@@ -761,7 +767,7 @@ test('all 40,000 pixel coordinates in each rotation, including negative turns an
   assert.throws(() => rotatePaper(src, 0.5))
   assert.deepEqual(src, source)
 })
-for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D'])
+for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D', 'AK50E', 'EF47E'])
   test(model + ' · retained ink, overwrite, low power, erase and restored panel receipts', async () => {
     const b = await bench(model)
     let s = await b.connect()
@@ -862,12 +868,12 @@ test('ticket pocket pauses without dispensing, reloads explicitly, and prints th
   for (const a of [[0, 1, 2, 3, 4], [0, 0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 6], [1, 2, 3, 4, , 5], null])
     assert.throws(() => permutation(a))
 })
-test('closing exchange only removes topic bits 0 and 4, all 256 masks at minimum ATT across four boards', async () => {
-  for (const [i, model] of ['AK50', 'EF47', 'AK50D', 'EF47D'].entries()) {
+test('closing exchange only removes topic bits 0 and 4, all 256 masks at minimum ATT across six boards', async () => {
+  for (const [i, model] of ['AK50', 'EF47', 'AK50D', 'EF47D', 'AK50E', 'EF47E'].entries()) {
     const b = await bench(model),
       s = await b.connect(true)
     const unit = s.state.unit
-    for (let topics = i; topics < 256; topics += 4) {
+    for (let topics = i; topics < 256; topics += 6) {
       const cfg = {
         ...s.state.cfg,
         mode: topics % 7,
@@ -946,7 +952,7 @@ test('solo status rejects contradictory bands, rows, ranges and capability flags
 })
 
 test('solo lessons sample real firmware signals without touching a connected badge or its itinerary', async () => {
-  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D']) {
+  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D', 'AK50E', 'EF47E']) {
     const b = await bench(model)
     b.boot(false, 1800000000)
     const s = await b.connect(true)
@@ -981,7 +987,7 @@ test('solo lessons sample real firmware signals without touching a connected bad
   }
 })
 test('solo lock survives reboot and pause, rejects discovery, and permits only deliberate maintenance', async () => {
-  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D']) {
+  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D', 'AK50E', 'EF47E']) {
     const b = await bench(model)
     const s = await b.connect(true)
     const c = { ...s.state.cfg, mode: 6, topics: 207 }
@@ -1054,7 +1060,7 @@ test('agenda encodes the same eleven bytes as the Python client and rejects cont
   assert.throws(() => parseAgenda(reply), WireError)
 })
 test('four virtual badges, agenda at MTU 23, same-frame collision, no encounter log and no retry replay', async () => {
-  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D']) {
+  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D', 'AK50E', 'EF47E']) {
     const b = await bench(model)
     b.boot(false, day)
     const transport = b.transport(true)
@@ -1211,7 +1217,7 @@ import { practice, estimate, available, burst } from '../web/portrait.js'
 import { analyze, pick, sizeFor } from '../web/contactsheet.js'
 
 test('only a verified team session may request the 8 s light window', async () => {
-  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D']) {
+  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D', 'AK50E', 'EF47E']) {
     const b = await bench(model)
     const s = await b.connect(true)
     assert.match(available(s), /组队/)
@@ -1339,7 +1345,7 @@ test('shortest circular span includes all members, including at the 2 s seam', (
   assert.equal(spread([1500, 0, 1000, 500]), 1500)
   assert.equal(spread([]), null)
 })
-for (const model of ['AK50', 'AK50D', 'EF47', 'EF47D']) {
+for (const model of ['AK50', 'AK50D', 'EF47', 'EF47D', 'AK50E', 'EF47E']) {
   test(
     model + ' · four lights converge, split, relay, abandon an absent leader, rejoin and keep the book empty',
     async () => {
@@ -1460,7 +1466,7 @@ test('journal validation rejects cross-field errors and checks 24,592 capacity b
 })
 
 test('journal selection is persistent, standby is silent, and each key invitation is reversible', async () => {
-  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D']) {
+  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D', 'AK50E', 'EF47E']) {
     const b = await bench(model)
     let s = await b.connect(true)
     const c = { ...s.state.cfg, mode: 4, team: 932, topics: 16, options: 19 }
@@ -1617,4 +1623,109 @@ test('QR worker rejects out-of-range frames ahead of WASM, never returns a raw f
     { width: 1450, height: 160, data: new Uint8ClampedArray(1450 * 160 * 4) },
   ])
     assert.deepEqual(await readPixels(f), { issue: 'size' })
+})
+
+import { trace, description } from '../web/daylight.js'
+import { agendaCenters, printEdition, edgeTicks, windowPoints } from '../web/insert.js'
+test('six board profiles, signed tags, status holes and both printable faces match the assembly coordinates', () => {
+  assert.equal(MODELS.length, 7)
+  for (const [id, model] of MODELS.entries()) {
+    if (!id) continue
+    assert.equal(revision(model), id < 3 ? 'C' : id < 5 ? 'D' : 'E')
+    const edition = printEdition(model)
+    assert.equal(edition, id < 3 ? 'C2' : id < 5 ? 'D2' : 'E1')
+    const { dots, w } = layout(model)
+    assert.deepEqual(
+      agendaCenters(model),
+      dots.slice(0, 5).map((p) => p[1])
+    )
+    const edges = edgeTicks(model)
+    assert.equal(edges.length, id <= 2 ? 0 : 10)
+    for (const t of edges) assert.equal(t.y, dots[t.pixel][1])
+    const windows = windowPoints(model)
+    assert.equal(windows.length, id <= 2 ? 14 : id <= 4 ? 0 : 4)
+    if (id >= 5) {
+      const csv = readFileSync(
+        new URL('../hardware/E1/' + model + '/placement.csv', import.meta.url),
+        'utf8'
+      ).split(/\r?\n/)
+      for (const [i, [x, y]] of windows.entries()) {
+        const f = csv.find((l) => l.startsWith('D' + (17 + i) + ',')).split(',')
+        assert.deepEqual([x, y], [w - Number(f[3]), Number(f[4])])
+      }
+    }
+  }
+  for (const model of ['AK50F', 'AK50EE', 'EF47B', '']) assert.equal(revision(model), null)
+})
+test('daylight reports distinguish window light, clipped output, self-light and stale readings', () => {
+  const v = bytes(2, 69, 0, 0, 1, 0, 8, 0, 70, 0, 1, 20)
+  const r = parseDaylight(v)
+  assert.ok(r.clean && r.folded && r.lux === 0.5)
+  for (const x of [0, 1, 2, 65 + 16, 65 + 8, 128, 255])
+    assert.throws(() => parseDaylight(bytes(2, x, ...v.slice(2))), WireError)
+  for (const bad of [v.slice(0, 11), bytes(1, ...v.slice(1)), bytes(2, 69, 1, ...v.slice(3))])
+    assert.throws(() => parseDaylight(bad), WireError)
+})
+test('E1 automatic light at ATT MTU 23, preview isolation, mode restore, optional absence on earlier boards', async () => {
+  for (const model of MODELS.slice(1)) {
+    const b = await bench(model)
+    const s = await b.connect(true)
+    if (revision(model) !== 'E') {
+      assert.equal(s.state.daylight, undefined)
+      assert.equal(b.daylight(), null)
+      assert.throws(() => b.ambient(30))
+      await assert.rejects(s.call(OP.DAYLIGHT), DeviceError)
+      continue
+    }
+    assert.equal(s.state.daylight.mode, 0)
+    for (const bad of [3, true, -1, 0.1, '1']) await assert.rejects(s.daylight(bad))
+    await s.daylight(2)
+    b.advance(1200)
+    const a = await s.daylight()
+    assert.ok(a.clean && a.lux > 299 && a.lux < 301 && a.cap === 160)
+    const nv = b.nv.slice()
+    const n = b.x.revision()
+    for (let i = 0; i < 5; i++) await s.daylight(2)
+    assert.equal(n, b.x.revision())
+    b.ambient(0.1)
+    b.advance(3500)
+    const dark = await s.daylight()
+    assert.ok(dark.folded && dark.cap === 0 && dark.lux === 0.1)
+    b.ambient(740)
+    b.advance(4800)
+    const bright = await s.daylight()
+    assert.ok(bright.cap === 255 && !bright.folded)
+    assert.deepEqual(b.nv, nv)
+    s.close()
+    const fresh = await bench(model, nv)
+    const owner = await fresh.connect()
+    assert.equal(owner.state.daylight.mode, 2)
+    assert.equal(owner.state.daylight.sample, 0)
+    assert.ok(!owner.state.daylight.folded)
+    owner.close()
+  }
+})
+test('18-second studio, six-model isolation, reflected light, disconnection, stale data and saturation', async () => {
+  for (const model of ['AK50E', 'EF47E']) {
+    const manual = await trace(model, 176, 0, 0, binary)
+    const dim = await trace(model, 176, 1, 0, binary)
+    const clean = await trace(model, 176, 2, 0, binary)
+    assert.equal(clean.frames.length, 361)
+    assert.ok(clean.frames[50].codes === manual.frames[50].codes)
+    assert.ok(clean.frames[140].v.cap === 12 && dim.frames[340].v.cap === 12)
+    assert.ok(clean.frames[230].v.folded && !clean.frames[230].rail)
+    assert.equal(clean.frames[340].starts, 2)
+    assert.equal(clean.frames[340].codes, manual.frames[340].codes)
+    assert.ok(clean.sum < manual.sum && clean.sum > dim.sum)
+    for (const issue of [1, 2, 3, 4]) {
+      const noisy = await trace(model, 176, 2, issue, binary)
+      const x = noisy.frames[230]
+      const why = description(x.v)
+      if (issue === 1)
+        assert.ok(x.v.fault && !x.codes && noisy.frames[340].codes === manual.frames[340].codes)
+      if (issue === 2) assert.ok(x.v.unstable && why.includes('不一致') && x.v.cap <= 24)
+      if (issue === 3) assert.ok(x.v.saturated && why.includes('过强') && x.v.cap <= 24)
+      if (issue === 4) assert.ok(!x.v.folded && x.v.lit && x.rail && x.codes > 0 && x.v.lux === null)
+    }
+  }
 })

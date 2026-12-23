@@ -4,7 +4,7 @@ import base64
 import json
 import hmac
 from client.archive import save_offline
-from client.protocol import health_report, agenda_bytes, agenda_report, next_report, Journal
+from client.protocol import health_report, agenda_bytes, agenda_report, next_report, Journal, daylight_report
 from client.__main__ import appointment
 import argparse
 from client.ble import Transport
@@ -31,6 +31,60 @@ class TestLink(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(DeviceError) as ctx:
             await self.s.call(op, body)
         self.assertEqual(ctx.exception.code, code)
+
+    async def test_daylight(self):
+        await self.owner()
+        await self.rejects(Op.DAYLIGHT, b"", 1)
+        with self.assertRaises(ValueError):
+            await self.s.daylight(1)
+        for model in (5, 6):
+            self.b = Board(model)
+            self.s = self.b.connect()
+            await self.s.login(NOW)
+            await self.rejects(Op.DAYLIGHT, b"", 4)
+            await self.s.call(Op.BIND)
+            for bad in (True, -1, 3, "0", 0.5):
+                with self.assertRaises(ValueError):
+                    await self.s.daylight(bad)
+            for b in (bytes([3]), bytes(2), bytes([255])):
+                await self.rejects(Op.DAYLIGHT, b, 3)
+            self.assertEqual((await self.s.daylight())["cap"], 255)
+            await self.s.call(Op.PANEL, bytes([1]))
+            chosen = await self.s.daylight(2)
+            self.assertEqual((chosen["mode"], chosen["cap"]), ("cover", 0))
+            self.b.hw.fixture_fail(1)
+            self.assertEqual(await self.s.daylight(2), chosen)
+            await self.rejects(Op.DAYLIGHT, bytes([1]), 6)
+            self.b.hw.fixture_fail(0)
+            self.assertEqual(await self.s.daylight(), chosen)
+            self.b.close()
+            self.b.boot()
+            self.s = self.b.connect()
+            state = await self.s.login(NOW)
+            self.assertTrue(state.cards & 8)
+            self.assertEqual(await self.s.daylight(), chosen)
+            await self.s.call(Op.TEST, bytes([1]))
+            await self.rejects(Op.DAYLIGHT, bytes([1]), 9)
+            await self.s.call(Op.TEST, bytes([0]))
+            self.b.hw.fixture_battery(3580)
+            await self.rejects(Op.DAYLIGHT, bytes([1]), 7)
+            self.b.hw.fixture_battery(3950)
+            await self.s.call(Op.RELEASE, b"DROP")
+            self.b.close()
+            self.b.boot()
+            self.s = self.b.connect()
+            await self.owner()
+            self.assertEqual((await self.s.daylight())["mode"], "manual")
+
+    def test_daylight_report(self):
+        dark = bytes.fromhex("02 45 00 00 01 00 08 00 10 00 00 04")
+        self.assertEqual(daylight_report(dark)["window_lux"], 0.5)
+        for flags in (0, 1, 2, 8, 17, 65 + 8, 65 + 16, 255):
+            with self.assertRaises(ProtocolError):
+                daylight_report(bytes([2, flags]) + dark[2:])
+        for bad in (dark[:11], bytes(12), bytes([1]) + dark[1:], dark[:2]+b"x"+dark[3:]):
+            with self.assertRaises(ProtocolError):
+                daylight_report(bad)
 
     async def test_journal(self):
         await self.s.login(NOW)
@@ -240,11 +294,11 @@ class TestLink(unittest.IsolatedAsyncioTestCase):
         page += u32(crc(page))
         self.assertTrue(self.b.hw.fixture_owner(page, 1))
         self.assertFalse(self.b.hw.fixture_owner(page, 2))
-        for stored in range(6):
+        for stored in range(8):
             prefix = KEY + b"YAAR" + bytes([1, stored, 0, 0])
             entry = prefix + u32(crc(prefix))
-            for expected in range(6):
-                self.assertEqual(bool(self.b.hw.fixture_owner(entry, expected)), 1 <= stored <= 4 and stored == expected)
+            for expected in range(8):
+                self.assertEqual(bool(self.b.hw.fixture_owner(entry, expected)), 1 <= stored <= 6 and stored == expected)
         for i in range(28):
             self.assertFalse(self.b.hw.fixture_owner(page[:i] + bytes([255]) * (28 - i), 1))
             changed = page[:i] + bytes([page[i] ^ 1]) + page[i + 1 :]

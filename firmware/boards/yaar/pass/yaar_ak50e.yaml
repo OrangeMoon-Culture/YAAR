@@ -1,0 +1,17 @@
+identifier: yaar_ak50e
+name: YAAR AK50E
+type: mcu
+arch: arm
+toolchain:
+  - zephyr
+  - gnuarmemb
+ram: 256
+flash: 1024
+supported:
+  - gpio
+  - ble
+  - adc
+  - i2c
+  - spi
+  - watchdog
+  - flash

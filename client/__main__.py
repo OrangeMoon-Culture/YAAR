@@ -13,7 +13,7 @@ from dataclasses import replace
 from .archive import save_offline
 from .ble import scan, connection
 from .models import HARDWARE, IMAGE_TAGS
-from .protocol import Op, MODELS, MODES, RULES, Config, DeviceError, ProtocolError
+from .protocol import Op, MODELS, MODES, RULES, DAYLIGHT, Config, DeviceError, ProtocolError
 
 
 def appointment(text):
@@ -47,6 +47,8 @@ def parser():
         ("abort", "终止传输"),
     ]:
         sub.add_parser(cmd, help=desc)
+    light = sub.add_parser("daylight", help="读取感光窗，或修改 E1 的自动调光")
+    light.add_argument("--mode", choices=DAYLIGHT, help="手动、随光、遮光熄灯")
     journal = sub.add_parser("collection", help="读取或修改收录规则与留位数")
     journal.add_argument("--rule", choices=RULES, help="顺序、展会留位、话题优先、只记主动")
     journal.add_argument("--radar", action="store_true", help="同时切到雷达，搭配 hand 开启按需见面")
@@ -139,6 +141,20 @@ async def execute(args):
             raise ValueError("归属码文件与板型不匹配")
         state = await s.login()
         cmd = args.cmd
+        if cmd == "daylight":
+            if state.model not in (5, 6) or not state.bound or tuple(map(int, state.version.split("."))) < (1, 12, 0):
+                raise ValueError("请绑定 E1 并使用 1.12.0 或更新的固件")
+            chosen = DAYLIGHT.index(args.mode) if args.mode else None
+            report = await s.daylight(chosen)
+            for _ in range(5):
+                if report["mode"] == "manual" or report["age_ms"] is not None or report["fault"]:
+                    break
+                await asyncio.sleep(0.25)
+                report = await s.daylight()
+            if chosen is not None and DAYLIGHT[chosen] != report["mode"]:
+                raise ProtocolError("感光模式未保存，请核对")
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+            return
         if cmd == "collection":
             if tuple(map(int, state.version.split("."))) < (1, 11, 0) or not state.bound:
                 raise ValueError("请先绑定并使用 1.11.0 或更新的固件")

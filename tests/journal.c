@@ -257,7 +257,7 @@ static void settings(unsigned model, unsigned page, unsigned p, unsigned m) {
 }
 static void persistence(bool emit) {
     unsigned cases = 0;
-    for (unsigned m = 1; m <= 4; m++)
+    for (unsigned m = 1; m <= (emit?4u:6u); m++)
         for (unsigned page = 0; page <= 1; page++)
             for (unsigned rule = EP_FAIR; rule <= EP_HAND; rule++)
                 for (unsigned mode = 0; mode <= EP_SOLO; mode++) {
@@ -268,7 +268,7 @@ static void persistence(bool emit) {
                 }
     if (emit)
         return;
-    printf("PASS %u combinations of four models, both shown pages, three guarded rules, seven "
+    printf("PASS %u combinations of six models, both shown pages, three guarded rules, seven "
            "modes, receipt and agenda\n",
            cases);
     settings(1, 1, EP_HAND, EP_RADAR);

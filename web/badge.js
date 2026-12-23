@@ -3,13 +3,14 @@ import { e, SWATCHES } from './ui.js'
 // All points below are in mm, viewed from the light-facing side. Card art is illustrative.
 export function layout(model) {
   const [w, card] = model.startsWith('EF47') ? [47, 120] : [50, 100]
-  const side = model.endsWith('D')
-  const h = card + (side ? 14 : 0)
-  const dots = Array.from({ length: 10 }, (_, i) =>
-    side
-      ? [i < 5 ? w - 1 : 1, 12 + ((h - 33) * Math.min(i, 9 - i)) / 4]
-      : [i < 5 ? w - 5.5 : 5.5, 13 + ((h - 30) / 4) * Math.min(i, 9 - i)]
-  )
+  const side = /[DE]$/.test(model)
+  const h = card + (model.endsWith('D') ? 14 : 0)
+  // E1's second pair clears the key routing on both pass widths.
+  const rows = model.endsWith('E')
+    ? [11, 30, h / 2 - 1, 11 + (3 * (h - 24)) / 4, h - 13]
+    : Array.from({ length: 5 }, (_, i) => (side ? 12 + ((h - 33) * i) / 4 : 13 + ((h - 30) * i) / 4))
+  const edge = side ? 1 : 5.5
+  const dots = Array.from({ length: 10 }, (_, i) => [i < 5 ? w - edge : edge, rows[Math.min(i, 9 - i)]])
   return { w, h, dots, card, side }
 }
 function contours(w, h) {
@@ -51,8 +52,8 @@ export function badge(model = 'AK50', color = 1, id = 'badge', lit = true) {
     ink = SWATCHES[color] || '#34c7ce'
   const unlit = lit ? '' : ' off'
   const bars = [
-    1, 0.4, 0.4, 0.8, 0.4, 1, 0.5, 1.1, 1, 0.3, 1, 0.4, 0.4, 1, 0.3, 0.6, 1, 0.8, 1, 0.4, 0.4, 1, 0.8, 1,
-    0.4, 0.6, 0.4, 0.7, 0.5, 0.8,
+    1, 0.4, 0.4, 0.8, 0.4, 1, 0.5, 1.1, 1, 0.3, 1, 0.4, 0.4, 1, 0.3, 0.6, 1, 0.8, 1, 0.4, 0.4, 1, 0.8, 1, 0.4,
+    0.6, 0.4, 0.7, 0.5, 0.8,
   ]
   let x = 9
   return `<svg role="img" aria-label="${e(model)} 挂件外观示意" class="pass-art${unlit}" viewBox="-2 -10 ${w + 4} ${h + 14}" style="--glow:${ink}" xmlns="http://www.w3.org/2000/svg">
@@ -121,8 +122,7 @@ export function badge(model = 'AK50', color = 1, id = 'badge', lit = true) {
       [w - 3, h - 3],
     ]
       .map(
-        ([x, y]) =>
-          `<circle cx="${x}" cy="${y}" r=".68" fill="#b1bebe" stroke="#eef9f9" stroke-width=".27"/>`
+        ([x, y]) => `<circle cx="${x}" cy="${y}" r=".68" fill="#b1bebe" stroke="#eef9f9" stroke-width=".27"/>`
       )
       .join('')}
   </svg>`

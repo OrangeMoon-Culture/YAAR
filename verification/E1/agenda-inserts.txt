@@ -1,0 +1,25 @@
+YAAR A4 physical insert and key legend check, units mm
+PDF SHA256 648f82d959b40f9691b42607fb1ea530f69ba7dc63044ba15cb6e00c692e5b31
+PASS A4 210 x 297 and 48 vector crop marks; trims 49.9 x 99.9 and 46.9 x 119.9 and four 40 x 38 labels
+PASS AK50E 10 side marks vs KiCad E1 LED heights; worst centre error 0.050 at 20 px/mm
+PASS AK50E 4 clear status windows vs KiCad E1 B face; largest centre error 0.000 at 20 px/mm
+PASS EF47E 10 side marks vs KiCad E1 LED heights; worst centre error 0.000 at 20 px/mm
+PASS EF47E 4 clear status windows vs KiCad E1 B face; largest centre error 0.000 at 20 px/mm
+PASS calibration lines 100.10 x 50.10 including end tick width
+PASS detected separate 0.30 X and Y shifts on both inserts. Check print scaling and material transmission physically.
+PASS time-dependent private sample
+PASS A4 210 x 297 and 48 vector crop marks; trims 49.9 x 99.9 and 46.9 x 119.9 and four 40 x 38 labels
+PASS AK50E 10 side marks vs KiCad E1 LED heights; worst centre error 0.050 at 20 px/mm
+PASS AK50E 4 clear status windows vs KiCad E1 B face; largest centre error 0.000 at 20 px/mm
+PASS EF47E 10 side marks vs KiCad E1 LED heights; worst centre error 0.000 at 20 px/mm
+PASS EF47E 4 clear status windows vs KiCad E1 B face; largest centre error 0.000 at 20 px/mm
+PASS calibration lines 100.10 x 50.10 including end tick width
+PASS detected separate 0.30 X and Y shifts on both inserts. Check print scaling and material transmission physically.
+PASS time-dependent public sample
+PASS A4 210 x 297 and 48 vector crop marks; trims 49.9 x 99.9 and 46.9 x 119.9 and four 40 x 38 labels
+PASS AK50E 10 side marks vs KiCad E1 LED heights; worst centre error 0.050 at 20 px/mm
+PASS AK50E 4 clear status windows vs KiCad E1 B face; largest centre error 0.000 at 20 px/mm
+PASS EF47E 10 side marks vs KiCad E1 LED heights; worst centre error 0.000 at 20 px/mm
+PASS EF47E 4 clear status windows vs KiCad E1 B face; largest centre error 0.000 at 20 px/mm
+PASS calibration lines 100.10 x 50.10 including end tick width
+PASS detected separate 0.30 X and Y shifts on both inserts. Check print scaling and material transmission physically.

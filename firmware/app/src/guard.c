@@ -75,7 +75,7 @@ static void stop_motor(void){
 int guards_init(void){
  int a=build(&charge,Y_CC_LEASE_MS);
  int b=build(&motor,Y_MOTOR_LEASE_MS);
-#if YAAR_D2
+#if YAAR_INTEGRATED
  hbus_off();
 #endif
  return a?a:b;
@@ -94,7 +94,7 @@ bool guard_charge(bool ok,uint32_t sample_cycles){
  irq_unlock(irq);
  return charge.running;
 }
-#if YAAR_D2
+#if YAAR_INTEGRATED
 static struct y_lra driver;
 static int haptic_enable(void *ctx){
  ARG_UNUSED(ctx);

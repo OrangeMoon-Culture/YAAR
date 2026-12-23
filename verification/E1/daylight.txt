@@ -1,0 +1,7 @@
+PASS C2 and D2 use no sensor, manual warm reset shutdown, idle, old conversion, stale ambient discarded
+PASS 17 window levels from 0 to 60000 simulated lx, gain boundary, fade, all-lit veto, leakage, no forced dark frames
+PASS cover duration, transient shadow, reopening hysteresis, startup in dark, photo lock, haptic and indicator isolation
+PASS 21 single I2C cuts, NACK, frozen and saturated output, wrong ID, config and PSM, lit unplug, retry and recovery
+PASS 266 timing scenarios including 32-bit wrap, delayed transfers, first conversion wait, stall, OTA and low battery
+PASS 8394 byte-level interrupted settings writes, old-or-new mode, no repeated writes, receipt, hand lock, agenda and corrupt-mode rejection
+PASS 142365 combined driver, render, status and lamp checks

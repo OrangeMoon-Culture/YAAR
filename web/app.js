@@ -29,7 +29,8 @@ import * as Collection from './collection.js'
 import * as Tickets from './tickets.js'
 import { readPlan, planView } from './energy.js'
 import { paper, blankPaper, drawCard, paperGuide, importArt, pack } from './paper.js'
-import { drawInsert, drawLegend, printModels, printSheet } from './insert.js'
+import { drawInsert, drawLegend, printModels, printSheet, printEdition } from './insert.js'
+import * as Daylight from './daylight.js'
 import { Lab, lab, paintLab } from './lab.js'
 import { ticket, review, localDate, loadReview } from './review.js'
 
@@ -62,6 +63,7 @@ const makeState = () => ({
 })
 const d = makeState()
 let closeMeeting,
+  sunPanel,
   busy = false,
   toastTimer,
   confirmFn,
@@ -77,7 +79,11 @@ function drawFronts(value) {
   drawLegend($('#guide-day'), ak, 'daily', 10)
   drawLegend($('#guide-team'), ef, 'team', 10)
   $('#liner-note').textContent =
-    edition === 'D2' ? '对齐卡边橙线与侧灯。右上角是 01，顺时针排列。' : '白色圆窗对准正面灯，保持透光。'
+    edition === 'E1'
+      ? '逐光薄垫纸与板顶齐平，橙线对准侧灯。底部四个白色圆窗保持透光，侧面感光窗避开贴纸和胶带。'
+      : edition === 'D2'
+        ? '对齐卡边橙线与侧灯。右上角是 01，顺时针排列。'
+        : '白色圆窗对准正面灯，保持透光。'
 }
 const painter = () => drawCard($('#paper-canvas'), card(), d.paper.page)
 
@@ -104,6 +110,7 @@ function hide() {
   if (dialog.open) dialog.close()
   dialog.replaceChildren()
   confirmFn = null
+  sunPanel = null
   importRow = null
 }
 function modal(label, body, large = false) {
@@ -818,6 +825,37 @@ async function act(action, ds) {
       }
       return
     }
+    case 'daylight':
+    case 'sun-demo': {
+      const active = action === 'daylight' ? await session().info() : null
+      if (active && !active.daylight) throw Error('请连接已绑定的 E1 挂件')
+      sunPanel = await Daylight.studio(active, d.version?.demo)
+      modal('逐光 · 从展台到暗厅', sunPanel.html)
+      return sunPanel.paint(dialog)
+    }
+    case 'sun-mode':
+      return sunPanel.update(dialog, +ds.n)
+    case 'sun-step':
+      return sunPanel.seek(dialog, +ds.point)
+    case 'sun-read': {
+      const link = session()
+      if (link.model !== sunPanel.model) throw Error('请重新打开逐光设置')
+      if (d.version?.demo) d.lab.b.advance(1350)
+      const report = await link.daylight()
+      link.state.daylight = report
+      sunPanel.refresh(dialog, report)
+      return render()
+    }
+    case 'sun-apply': {
+      const link = session()
+      if (link.model !== sunPanel.model) throw Error('请重新打开逐光设置')
+      const mode = sunPanel.selected
+      const state = await link.daylight(mode)
+      d.lab?.persist()
+      sunPanel.refresh(dialog, state.daylight)
+      render()
+      return toast('已保存' + Daylight.names[mode] + '。断开后按原有灯效运行。')
+    }
     case 'collection': {
       const link = session(),
         s = await link.info()
@@ -944,7 +982,7 @@ async function act(action, ds) {
     case 'agenda-paper':
       return putAgenda()
     case 'agenda-print': {
-      const edition = session().model.endsWith('D') ? 'D2' : 'C2'
+      const edition = printEdition(session().model)
       const plan = { rows: A.namedRows(d), show: $('[name="agPublic"]', dialog).checked }
       const blob = await printSheet('', edition, plan)
       return downloadFile('YAAR-' + edition + '-agenda.pdf', blob, 'application/pdf')
@@ -1088,6 +1126,7 @@ async function act(action, ds) {
        <label class="field"><span>灯光位置</span><select name="linerEdition">
         <option value="C2">正面透光 · C2（FA1 / FA2）</option>
         <option value="D2">侧边导光 · D2（FD2）</option>
+        <option value="E1">逐光薄垫纸 · E1</option>
        </select></label>
        <div class="liner-previews">
         <canvas id="liner-AK50" aria-label="明日方舟垫纸，标称 50 × 100 毫米"></canvas>
@@ -1105,7 +1144,7 @@ async function act(action, ds) {
       </div>`,
         true
       )
-      $('[name="linerEdition"]', dialog).value = V.current(d).model.endsWith('D') ? 'D2' : 'C2'
+      $('[name="linerEdition"]', dialog).value = printEdition(V.current(d).model)
       return drawFronts('')
     }
     case 'liner-blank': {
@@ -1118,7 +1157,11 @@ async function act(action, ds) {
       const edition = $('[name="linerEdition"]', dialog).value
       const file = await printSheet(caption, edition)
       return downloadFile(
-        edition === 'D2' ? 'YAAR-FD2-inserts.pdf' : 'YAAR-C2-inserts.pdf',
+        edition === 'E1'
+          ? 'YAAR-E1-inserts.pdf'
+          : edition === 'D2'
+            ? 'YAAR-FD2-inserts.pdf'
+            : 'YAAR-C2-inserts.pdf',
         file,
         'application/pdf'
       )
@@ -1370,12 +1413,20 @@ dialog.addEventListener('cancel', (ev) => {
 })
 document.addEventListener('change', (ev) => {
   const el = ev.target
+  if (el.id === 'sun-issue') {
+    if (busy) {
+      el.value = String(sunPanel.issue)
+      return
+    }
+    return run(() => sunPanel.update(dialog, undefined, +el.value))
+  }
   if (el.name === 'agPublic') return A.paint(d)
   if (el.name === 'linerEdition') return drawFronts($('[name="linerTitle"]', dialog).value)
   if (el.matches('input[type="file"]')) run(() => getFile(el))
 })
 document.addEventListener('input', (ev) => {
   const el = ev.target
+  if (el.name === 'sun-time') return sunPanel.seek(dialog, +el.value)
   if (el.closest('.reserve-demo')) return Collection.move(el.closest('.reserve-demo'), 'crowd-reset')
   if (el.name === 'reserve-rule') {
     if (!d.session?.state?.journal) {

@@ -7,6 +7,7 @@ import {
   configBytes,
   get16,
   parseHealth,
+  parseDaylight,
   parseAgenda,
 } from './wire.js'
 
@@ -143,6 +144,25 @@ export class Bench {
   }
   rail(fault = 0, i = 0) {
     if (!this.x.rail(i, fault)) throw new Error('请先断开模拟挂件，并检查故障类型')
+  }
+  ambient(lux, fault = 0, leak = 0) {
+    if (
+      !Number.isFinite(lux) ||
+      lux < 0 ||
+      lux > 150000 ||
+      !Number.isInteger(fault) ||
+      fault < 0 ||
+      fault > 6 ||
+      !Number.isFinite(leak) ||
+      leak < 0 ||
+      leak > 10000 ||
+      !this.x.ambient(Math.round(lux * 1000), fault, Math.round(leak * 1000))
+    )
+      throw Error('请检查 E1 模拟光照参数')
+  }
+  daylight() {
+    const p = this.x.sun()
+    return p ? parseDaylight(this.view(p, 12)) : null
   }
   inject(percent, rate, fault = 0) {
     if (!this.x.inject(Math.round(percent * 256), rate, fault)) throw new Error('电量计模拟参数超出范围')

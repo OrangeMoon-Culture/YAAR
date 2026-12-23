@@ -2,7 +2,7 @@ PASS 24608 rule x category x capacity checks, overflow and malformed enums
 PASS 1280 walk + 160 reciprocal + 64 lighthouse + 32 marks, remount, no eviction, private topics, team light and authenticated clear
 PASS invitation ages, tick rollover, pre-arm queue, cancel on either key, maintenance, pause, marks, timer, solo
 PASS last row held through timer and bookmark, both receipts, remount, equal-strength third peer, repeat and early close
-PASS 168 combinations of four models, both shown pages, three guarded rules, seven modes, receipt and agenda
+PASS 252 combinations of six models, both shown pages, three guarded rules, seven modes, receipt and agenda
 PASS 96 single-bit rule errors and erased tail, preserve approved display, agenda and fail to locked pause
 PASS 33524 byte cuts/retries (16784 intermediate locked pauses), retire active bank after success, policy/mode/topics/auto, duplicate write suppression
 PASS 33 last-record cuts, no acknowledgement or false touch on torn write

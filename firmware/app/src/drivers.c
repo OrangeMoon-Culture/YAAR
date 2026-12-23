@@ -33,6 +33,18 @@ static int instrument_write(void *ctx,uint8_t address,uint8_t index,const uint8_
 struct y_bus instrument_bus(void){
  return (struct y_bus){NULL,instrument_read,instrument_write};
 }
+#if YAAR_E1
+#if defined(CONFIG_VEML7700)
+#error "U15 must have exactly one driver"
+#endif
+BUILD_ASSERT(DT_REG_ADDR(DT_NODELABEL(window))==Y_ALS);
+static uint32_t sensor_time(void *ctx){ARG_UNUSED(ctx);return k_uptime_get_32();}
+static const struct y_window_io window_io={{NULL,instrument_read,instrument_write},sensor_time};
+void window_poll(void){
+ y_window_poll(&badge,&window_io,ring.active||ring.uncertain);
+}
+void window_off(void){y_window_off(&badge,&window_io);}
+#endif
 static bool reg(unsigned address,uint8_t index,uint8_t value){
  return i2c_reg_write_byte(bus,address,index,value)==0;
 }

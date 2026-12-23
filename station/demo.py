@@ -88,6 +88,8 @@ def install(path, now=None):
         for model, octet, operator, label, color in (
             ("AK50D", 33, "巡场员", "侧光三号", 3),
             ("EF47D", 34, "引导员", "侧光四号", 2),
+            ("AK50E", 35, "观演者", "逐光五号", 4),
+            ("EF47E", 36, "摄影师", "逐光六号", 5),
         ):
             device_action(
                 db,

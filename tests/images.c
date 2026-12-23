@@ -58,7 +58,7 @@ int main(int argc,char **argv){
   CHECK(y_image_profile(primary,load(argv[2],primary),model,&v,&id));
   unsigned size=load(argv[3],candidate);
   CHECK(y_image_profile(candidate,size,model,&v,&id));
-  for(unsigned other=0;other<=5;other++)if(other!=model)
+  for(unsigned other=0;other<=7;other++)if(other!=model)
    CHECK(!y_image_profile(candidate,size,other,&v,&id));
   CHECK(!send(size,model,235,0));
   CHECK(!send(size,model,11,0));

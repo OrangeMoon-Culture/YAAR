@@ -1,0 +1,8 @@
+/* U15 is powered throughout MCU resets. Polled explicitly by daylight.c. */
+&i2c0 {
+    window: ambient@10 {
+        compatible = "vishay,veml7700";
+        reg = <0x10>;
+        status = "okay";
+    };
+};

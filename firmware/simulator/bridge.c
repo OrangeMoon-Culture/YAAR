@@ -7,6 +7,7 @@
 #include "screen.h"
 #include "controls.h"
 #include "mock_ring.h"
+#include "mock_window.h"
 #include "lamp_policy.h"
 #include <tinycrypt/hmac.h>
 #include <string.h>
@@ -40,8 +41,28 @@ EXPORT(source) int sim_source(unsigned high){
 }
 static bool thermal[N];
 static struct lamp_model lamps[N];
-static uint32_t battery_at[N];
 static uint8_t nor[EP_STORAGE_SIZE],io[512],reply[YAAR_TX];
+static struct mock_window light;
+static void refresh_lamp(unsigned i){
+ if(!i&&y_daylight(control.model)){
+  struct y_window_io port=window_bus(&light);
+  light.now=nodes[0].now;
+  light.emitting=lamps[i].ring.active||lamps[i].ring.uncertain;
+  y_window_poll(&control,&port,light.emitting);
+ }
+ lamp_poll(lamps+i,i?NULL:&control);
+}
+EXPORT(ambient) int sim_ambient(uint32_t input,unsigned fault,uint32_t leak){
+ if(!y_daylight(control.model)||input>150000000u||fault>6||leak>10000000u)return 0;
+ light.input=input;light.leak=leak;light.fault=fault;
+ return 1;
+}
+EXPORT(sun) uint8_t *sim_sun(void){
+ if(!y_daylight(control.model))return NULL;
+ y_window_info(&control,io);
+ return io;
+}
+static uint32_t battery_at[N];
 static uint32_t flash_rev,window_at,last_tx[N];
 /* One previous virtual foreground refresh. The browser bench has perfect
  * links; it models the age of a broadcast, not collisions or radio windows. */
@@ -52,7 +73,7 @@ static bool window;
 static int rssi[N][N];
 static const uint8_t test_key[16]={1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16};
 /* Synthetic I2C register maps. The firmware polls these through the identical
- * battery, clock, checkpoint and policy code used by the two ARM builds. */
+ * battery, clock, checkpoint and policy code used by the ARM builds. */
 static struct meter {
  uint8_t rtc[256],fg[256];
  uint32_t epoch,base_ms,soc_at;
@@ -106,7 +127,7 @@ EXPORT(plan) int plan(uint32_t duration,unsigned reserve){
  return y_energy_goal(&control.energy,s,control.salt,duration?ep_time(s)+duration:0,reserve);
 }
 /* A simulator observation point. Only the authenticated control session can
- * change the simulated agenda, as on the four hardware targets. */
+ * change the simulated agenda, as on the hardware targets. */
 EXPORT(agenda_info) uint8_t *agenda_info(void){
  y_agenda_info(&control,io);
  return io;
@@ -138,6 +159,7 @@ EXPORT(nv_size) unsigned nv_size(void){return EP_STORAGE_SIZE;}
 EXPORT(revision) unsigned revision(void){return flash_rev;}
 EXPORT(boot) int sim_boot(unsigned model,unsigned resume,uint32_t epoch,uint32_t generation){
  if(!y_valid_model(model))return -1;
+ light=(struct mock_window){.conf=1,.input=300000};
  if(!resume){memset(nor,255,sizeof nor);memset(&meter,0,sizeof meter);}
  meter.base_ms=meter.soc_at=0;meter.epoch=epoch;meter.fault=0;
  meter.start=74*256;meter.rate=-15;be(8,0x11);
@@ -182,7 +204,7 @@ static void actions(unsigned i){
   if((s->actions&EP_W_SAVE)&&!s->connected)y_persist(&control);
  }
  s->actions=0;
- lamp_poll(&lamps[i],i?NULL:&control);
+ refresh_lamp(i);
 }
 EXPORT(link) void sim_link(unsigned a,unsigned b,int db){
  if(a<N&&b<N&&a!=b&&db>=-127&&db<=10)rssi[a][b]=db;
@@ -214,7 +236,7 @@ EXPORT(stagger) int sim_stagger(unsigned i,unsigned offset){
  s->actions=actions_before;
  beat[i].valid=false;s->phase=(uint16_t)offset;last_tx[i]=s->now;
  /* The simulated shift changes neither NOR configuration nor the wall clock. */
- lamp_poll(&lamps[i],i?NULL:&control);
+ refresh_lamp(i);
  return 1;
 }
 EXPORT(press) void sim_press(unsigned i,unsigned code){
@@ -233,7 +255,7 @@ EXPORT(power) void sim_power(unsigned i,unsigned mv,unsigned usb){
  bool ready=y_pack_step(&packs[i],nodes[i].now,usb!=0,thermal[i],mv,true);
  ep_supply(&nodes[i],mv,usb!=0,ready);
  if(!i){sample_cc();energy_poll();}
- lamp_poll(&lamps[i],i?NULL:&control);
+ refresh_lamp(i);
 }
 EXPORT(rail) int sim_rail(unsigned i,unsigned fault){
  if(i>=N||fault>3||nodes[i].connected)return 0;
@@ -241,7 +263,7 @@ EXPORT(rail) int sim_rail(unsigned i,unsigned fault){
  /* A forced stuck-high line or an I2C fault is tested at the next cold init. */
  if(fault>1)y_ring_off(&m->ring);
  m->fault=(uint8_t)fault;
- lamp_poll(m,i?NULL:&control);
+ refresh_lamp(i);
  return 1;
 }
 EXPORT(tick) void sim_tick(uint32_t now){

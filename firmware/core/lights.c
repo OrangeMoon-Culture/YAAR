@@ -190,6 +190,7 @@ void ep_render(const struct ep *s,struct ep_output *o){
  pattern(s,o,&cue,&envelope);
  if(!ep_high_load(s)){memset(o->pixel,0,sizeof o->pixel);o->motor=0;return;}
  unsigned brightness=s->cfg.brightness;
+ if(s->daylight_limit&&brightness>s->daylight_cap)brightness=s->daylight_cap;
  if(s->conserve){
   unsigned limit=s->conserve==1?56:24;
   if(brightness>limit)brightness=limit;

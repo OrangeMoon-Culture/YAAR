@@ -66,6 +66,7 @@ class Op(IntEnum):
     NEXT = 70
     GROUP_LIGHT = 71
     JOURNAL = 72
+    DAYLIGHT = 73
 
 
 class ProtocolError(Exception):
@@ -199,9 +200,45 @@ class Info:
             ring_cold_limited=bool(self.cards & 16),
             ring_rail_fault=bool(self.faults & 4096),
             haptic_fault=bool(self.faults & 8192),
+            window_fault=bool(self.faults & 16384),
             lamp_driver_fault=bool(self.faults & 2),
         )
         return obj
+
+
+DAYLIGHT = ("manual", "adapt", "cover")
+
+
+def daylight_report(data):
+    """Transient E1 exposure report. Never infer wear or room brightness."""
+    if len(data) != 12:
+        raise ProtocolError("感光状态长度异常")
+    mode, flags, cap, target, wide, detail, age, errors, sample = struct.unpack("<4B3H2B", data)
+    fresh, lit, folded, saturated, fault, unstable, running = (
+        bool(flags & (1 << i)) for i in range(7)
+    )
+    if (
+        mode >= len(DAYLIGHT)
+        or flags >= 128
+        or (not mode and (flags & ~16 or cap != 255 or target != 255))
+        or (folded and (mode != 2 or cap or target))
+        or (fresh and (age > 1800 or not running or fault))
+        or (not fresh and (age != 65535 or wide or detail or lit or saturated or unstable))
+        or (saturated and unstable)
+        or (saturated != (max(wide, detail) >= 65000))
+        or (mode and fault and (cap or target))
+    ):
+        raise ProtocolError("感光读数和状态标志矛盾")
+    clean = fresh and not (lit or saturated or unstable)
+    nominal = detail * 0.0672 if wide < 100 else wide * 0.5376
+    return dict(
+        mode=DAYLIGHT[mode], cap=cap, target=target, sampling=running, clean=clean,
+        folded=folded, illuminated=lit, saturated=saturated, unstable=unstable,
+        fault=fault, errors=errors, sample=sample,
+        age_ms=age if fresh else None, counts=[wide, detail] if fresh else None,
+        window_lux=round(nominal, 1) if clean and nominal < 1000 else None,
+        strong=clean and nominal >= 1000,
+    )
 
 
 RULES = ("ordered", "fair", "topics", "hand")
@@ -550,6 +587,16 @@ class Session:
         if rule is not None and report.rule != rule:
             raise ProtocolError("保存后的收录规则不符，请重新连接核对")
         return report
+
+    async def daylight(self, mode=None):
+        if self.model not in (5, 6):
+            raise ValueError("当前板型没有感光窗")
+        if mode is not None and (type(mode) is not int or not 0 <= mode < len(DAYLIGHT)):
+            raise ValueError("感光选项无效")
+        result = daylight_report(await self.call(Op.DAYLIGHT, b"" if mode is None else bytes([mode])))
+        if mode is not None and result["mode"] != DAYLIGHT[mode]:
+            raise ProtocolError("保存后的感光模式不符，请重连核对")
+        return result
 
     async def group_light(self, team: int):
         """Schedule the 8 s light cue only. End this session immediately on success."""

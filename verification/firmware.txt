@@ -1,12 +1,20 @@
 PASS AK50 Rev C: 20 GPIO maps+polarities, 4 active/sleep bus pins, 3 ADC channels, RESET + SWD, boot and app GPIO-as-nRESET
 PASS AK50: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. PG interrupt, gauge, calendar, power policy, agenda, one-shot progress, solo and on-demand locks, admission, guarded settings, stop retry, next alert, group photo, RX timestamp, screen receipts and isolation
-AK50: boot 25700/65536 B, unsigned app 215504/401408 B including header space, allocated RAM sections 108762/262144 B
+AK50: boot 25700/65536 B, unsigned app 216168/401408 B including header space, allocated RAM sections 108810/262144 B
 PASS EF47 Rev C: 20 GPIO maps+polarities, 4 active/sleep bus pins, 3 ADC channels, RESET + SWD, boot and app GPIO-as-nRESET
 PASS EF47: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. PG interrupt, gauge, calendar, power policy, agenda, one-shot progress, solo and on-demand locks, admission, guarded settings, stop retry, next alert, group photo, RX timestamp, screen receipts and isolation
-EF47: boot 25700/65536 B, unsigned app 215504/401408 B including header space, allocated RAM sections 108762/262144 B
+EF47: boot 25700/65536 B, unsigned app 216168/401408 B including header space, allocated RAM sections 108810/262144 B
 PASS AK50D Rev D: 22 GPIO maps+polarities, 4 active/sleep bus pins and two switched high-speed pins, 3 ADC channels, RESET + SWD, boot and app GPIO-as-nRESET
 PASS AK50D: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. PG interrupt, gauge, calendar, power policy, agenda, one-shot progress, solo and on-demand locks, admission, guarded settings, stop retry, next alert, group photo, RX timestamp, screen receipts and isolation
-AK50D: boot 25700/65536 B, unsigned app 217292/401408 B including header space, allocated RAM sections 108782/262144 B
+AK50D: boot 25700/65536 B, unsigned app 217956/401408 B including header space, allocated RAM sections 108830/262144 B
 PASS EF47D Rev D: 22 GPIO maps+polarities, 4 active/sleep bus pins and two switched high-speed pins, 3 ADC channels, RESET + SWD, boot and app GPIO-as-nRESET
 PASS EF47D: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. PG interrupt, gauge, calendar, power policy, agenda, one-shot progress, solo and on-demand locks, admission, guarded settings, stop retry, next alert, group photo, RX timestamp, screen receipts and isolation
-EF47D: boot 25700/65536 B, unsigned app 217308/401408 B including header space, allocated RAM sections 108782/262144 B
+EF47D: boot 25700/65536 B, unsigned app 217972/401408 B including header space, allocated RAM sections 108830/262144 B
+PASS AK50E Rev E: 22 GPIO maps+polarities, 4 active/sleep bus pins and two switched high-speed pins, 3 ADC channels, RESET + SWD, boot and app GPIO-as-nRESET
+PASS AK50E: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. PG interrupt, gauge, calendar, power policy, agenda, one-shot progress, solo and on-demand locks, admission, guarded settings, stop retry, next alert, group photo, RX timestamp, screen receipts and isolation
+PASS AK50E: four series MCU nets, U15 pinout and SDA damper, TWIM0 address 0x10, single sensor driver and ARM ELF entry points
+AK50E: boot 25700/65536 B, unsigned app 220116/401408 B including header space, allocated RAM sections 108830/262144 B
+PASS EF47E Rev E: 22 GPIO maps+polarities, 4 active/sleep bus pins and two switched high-speed pins, 3 ADC channels, RESET + SWD, boot and app GPIO-as-nRESET
+PASS EF47E: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. PG interrupt, gauge, calendar, power policy, agenda, one-shot progress, solo and on-demand locks, admission, guarded settings, stop retry, next alert, group photo, RX timestamp, screen receipts and isolation
+PASS EF47E: four series MCU nets, U15 pinout and SDA damper, TWIM0 address 0x10, single sensor driver and ARM ELF entry points
+EF47E: boot 25700/65536 B, unsigned app 220116/401408 B including header space, allocated RAM sections 108830/262144 B

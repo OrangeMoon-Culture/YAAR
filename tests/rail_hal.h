@@ -12,6 +12,7 @@
 #define ARRAY_SIZE(a) (sizeof(a)/sizeof(*(a)))
 #define DT_HAS_COMPAT_STATUS_OKAY(x) 0
 #define DT_NODE_HAS_STATUS(x,y) 0
+#define DT_REG_ADDR(x) 0x10u
 #define DT_NODELABEL(x) TEST_##x
 #define DEVICE_DT_GET(n) (&devices[n])
 #define GPIO_DT_SPEC_GET(n,p) {.pin=P_##p,.port=&devices[TEST_gpio0]}

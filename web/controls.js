@@ -219,6 +219,14 @@ export function diagnose(d) {
     ...(s.ringColdLimited
       ? { 灯环启动: `等待电源恢复并达到 ${(thresholds(s).ring / 1000).toFixed(2)} V` }
       : {}),
+    ...(s.daylight
+      ? {
+          感光窗:
+            ['手动', '随光', '遮光熄灯'][s.daylight.mode] +
+            ' · 亮度上限 ' +
+            Math.min(s.cfg.brightness, s.daylight.cap),
+        }
+      : {}),
     ...(s.lampHeld ? { 灯环保护: '已暂停自动启动' } : {}),
     故障标志: flagNames(s.faults).join('、') || (s.storageFault ? '存储写入失败' : '无'),
   }
@@ -237,6 +245,8 @@ export function diagnose(d) {
           ? hint('灯环电源曾异常。请检查供电和反馈线路。故障记录保留至重启。', 'alert')
           : ''
     }
+    ${s.daylight ? button('daylight', '逐光 · 感光窗与试光', 'light', 'wide') : ''}
+    ${s.faults & 16384 ? hint('感光窗异常。请检查侧窗与感光器连接。自动模式会停止彩灯，手动模式仍可使用。', 'alert') : ''}
     ${s.faults & 8192 ? hint('振动已停用。请先检查电池、振动马达和驱动器，排除故障后再重启。', 'alert') : ''}
     <div class="actions">${button('refresh-device', '重新读取', 'sync')}${s.bound && s.health ? button('energy', '留电到散场', 'battery') : ''}</div>
     ${

@@ -1,4 +1,4 @@
-/* D2 only. Pin names are verified against both exported board netlists.
+/* D2 and E1. Pin names are verified against both exported board netlists.
  * Reserve peripheral instance one to the short-lease driver. Generic recovery
  * enables pullups to +3V3 on timeout. This bus has only the switched pullups.
  */

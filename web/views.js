@@ -1,4 +1,5 @@
 import { agendaSummary } from './agenda.js'
+import { names as windowModes } from './daylight.js'
 import { energyNote } from './energy.js'
 import {
   e,
@@ -67,6 +68,7 @@ const ftitles = [
   '硬件保护',
   '灯环电源未就绪',
   '振动驱动保护',
+  '感光窗通信异常',
 ]
 const msgTypes = {
   request: '想加你为好友',
@@ -251,6 +253,17 @@ export function preflight(d) {
       energyNote(h),
       'energy',
       h.target && (h.stage === 2 || h.reason === 2 || h.reason === 3) ? 2 : 1
+    )
+  }
+  if (s.daylight) {
+    const v = s.daylight
+    add(
+      !v.fault,
+      'light',
+      '逐光 · ' + windowModes[v.mode],
+      v.fault ? '感光窗通信异常，检查后重试' : '调节彩灯 · 试走一段明暗路线',
+      'daylight',
+      v.fault ? 2 : 1
     )
   }
   if (s.agenda) {

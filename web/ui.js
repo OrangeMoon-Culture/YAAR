@@ -35,6 +35,8 @@ export const MODEL_NAMES = {
   EF47: '终末地',
   AK50D: '明日方舟 · 侧灯',
   EF47D: '终末地 · 侧灯',
+  AK50E: '明日方舟 · 逐光',
+  EF47E: '终末地 · 逐光',
 }
 export const BLANK = '暂无'
 export const signals = ['无', '集合', '已就位', '合影', '等一下']

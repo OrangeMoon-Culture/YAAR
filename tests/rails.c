@@ -18,6 +18,10 @@ static int fail_set=-1;
 static unsigned delay_adc,delay_lock,preempt,adc_count;
 static bool pg_bounce,thermal_loss,pg_loss;
 static uint8_t lp[64];
+#if YAAR_E1
+static uint16_t ambient[8]={[0]=0x1300,[3]=7,[7]=Y_ALS_ID};
+static unsigned window_calls;
+#endif
 static unsigned spi_refs;
 static bool pm[DEVICES];
 NRF_TIMER_Type timer3,timer4;
@@ -139,10 +143,25 @@ int i2c_reg_read_byte(const struct device *d,unsigned a,unsigned r,uint8_t *v){
  assert(!lock_depth&&d==&devices[TEST_i2c0]&&a==0x19&&r==15);*v=0x44;return 0;
 }
 int i2c_write_read(const struct device *d,unsigned a,const uint8_t *r,size_t n,uint8_t *v,size_t count){
+#if YAAR_E1
+ if(a==Y_ALS){
+  assert(!lock_depth&&d==&devices[TEST_i2c0]&&n==1&&count==2&&*r<8);
+  window_calls++;
+  ep_put16(v,ambient[*r]);return 0;
+ }
+#endif
  assert(!lock_depth&&d==&devices[TEST_i2c0]&&a==Y_LP&&pins[P(light_en)]&&n==1);
  assert(*r+count<=sizeof lp);memcpy(v,lp+*r,count);return 0;
 }
 int i2c_write(const struct device *d,const uint8_t *b,size_t n,unsigned a){
+#if YAAR_E1
+ if(a==Y_ALS){
+  assert(!lock_depth&&d==&devices[TEST_i2c0]&&n==3&&(!*b||*b==3));
+  window_calls++;
+  if(!*b&&!(ambient[0]&1)&&(b[1]&1))ambient[4]=ambient[0]==0x1000?1024:256;
+  ambient[*b]=ep_get16(b+1);return 0;
+ }
+#endif
  assert(!lock_depth&&d==&devices[TEST_i2c0]&&a==Y_LP&&pins[P(light_en)]&&n>=2);
  assert(b[0]+n-1<=sizeof lp);memcpy(lp+b[0],b+1,n-1);return 0;
 }
@@ -182,7 +201,7 @@ int nrfx_gppi_conn_alloc(uint32_t i,uint32_t p,nrfx_gppi_handle_t *id){
 }
 void nrfx_gppi_conn_enable(nrfx_gppi_handle_t i){timers[i]->connected=true;}
 
-#if YAAR_D2
+#if YAAR_INTEGRATED
 static uint8_t reg[256];
 void hbus_off(void){assert(!lock_depth);}
 bool hbus_discharged(void){return !pins[P(motor)];}
@@ -202,6 +221,9 @@ static void poll(unsigned dt){advance(dt);ep_tick(&pass,ms);power_poll();}
 static void render(void){
  struct ep_output o;
  ep_tick(&pass,ms);
+#if YAAR_E1
+ window_poll();
+#endif
  ep_render(&pass,&o);io_render(&o);
 }
 static int witness(void *ctx){
@@ -418,7 +440,21 @@ int main(void){
  pass.edge_lights=y_raw_glass(YAAR_MODEL);
  sample[0]=1455;sample[1]=1120;sample[4]=0;
  assert(!power_init()&&!io_init()&&!badge.faults);
- matrix();charge_test();motor_test();lamp_test();panel_test();motion_test();
+ matrix();charge_test();motor_test();lamp_test();
+#if YAAR_E1
+ assert(ambient[0]==1&&!ambient[3]&&window_calls==5);
+ pass.cfg.mode=EP_SYNC;pass.cfg.effect=EP_SOLID;pass.cfg.brightness=150;
+ pass.cfg.options=0;pass.daylight_limit=true;badge.day.mode=Y_ADAPT;
+ qualify(false);
+ unsigned n=rises[P(light_en)];
+ for(unsigned i=0;i<135;i++){poll(10);render();assert(io_next_wait()<=40);}
+ assert(badge.day.seq>=2&&pass.daylight_cap>=150&&rises[P(light_en)]==n+1);
+ badge.job=Y_FW_JOB;render();
+ assert(!pins[P(light_en)]&&(ambient[0]&1)&&!pass.daylight_cap&&!badge.day.running);
+ badge.job=Y_IDLE;badge.day.mode=0;pass.daylight_limit=false;pass.cfg.mode=EP_RADAR;
+ puts("PASS warm reset, VEML7700 address, two exposures, regulated boost start and upgrade veto");
+#endif
+ panel_test();motion_test();
  assert(!lock_depth&&!spi_refs&&adc_count>24000&&gets>40000);
  return 0;
 }

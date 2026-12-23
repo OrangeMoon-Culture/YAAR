@@ -135,7 +135,7 @@ static void populated(unsigned model,unsigned page,bool paused,bool plan){
 }
 static void persistence(bool emit){
  unsigned trials=0;
- for(unsigned m=1;m<=4;m++)for(unsigned page=0;page<2;page++)
+ for(unsigned m=1;m<=(emit?4u:6u);m++)for(unsigned page=0;page<2;page++)
  for(unsigned paused=0;paused<2;paused++)for(unsigned plan=0;plan<2;plan++){
   populated(m,page,paused,plan);
   if(emit)assert(fwrite(flash,1,sizeof flash,stdout)==sizeof flash);

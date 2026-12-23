@@ -77,7 +77,7 @@ int paper_init(void){
  if(!pm_device_runtime_is_enabled(spi)&&pm_device_runtime_enable(spi))return -EIO;
  if(shutdown_bus())return -EIO;
  const struct y_panel_ops ops={power,reset,read_busy,command,send_data,k_uptime_get_32};
- panel_init(&panel,ops,k_uptime_get_32(),!badge.cooled,YAAR_D2?Y_GDEY_D67:Y_WS_V2);
+ panel_init(&panel,ops,k_uptime_get_32(),!badge.cooled,YAAR_INTEGRATED?Y_GDEY_D67:Y_WS_V2);
  initialized=true;return 0;
 }
 bool paper_busy(void){return panel.stage!=Y_PANEL_OFF||isolating||preparing;}

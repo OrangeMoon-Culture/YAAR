@@ -3,10 +3,11 @@ PASS 6 pages at 21 widths (320 to 1920 CSS px), signed-in synthetic station
 PASS Three USB source scenarios, mobile layout, light hold and diagnostics over the simulated GATT connection
 PASS PG loss and NACK in driver, dark bookmark, lockout, explicit recheck and fault readback, mobile rail exercise
 PASS local end time, reserve and cancel, 12 minute power exercise, verified RAM, and mobile energy layout
-PASS WebCrypto ↔ WASM login, configuration after disconnect, timer, locate and four isolated models
+PASS WebCrypto ↔ WASM login, configuration after disconnect, timer, locate and six isolated models
 PASS Simulated encounter → encrypted IndexedDB → reload → verified SQLite receipt → hardware journal ACK
 PASS Plain and sealed file reimports are idempotent and cannot clear a different batch
 PASS Four lossless pixel rotations and a 180 degree readable meeting card
+PASS E1 side ticks and four status apertures on the two card sizes
 PASS D2 side ticks can replace the C2 transmissive circles in both cut templates
 PASS Offline A4 insert and two-mode label export isolates custom captions from e-paper and APIs
 PASS Two-page e-paper editing, PNG and 1-bit imports, readback, simulated display, overwrite white, delete one page
@@ -18,6 +19,7 @@ PASS Collection comparison, last row, third person, one-sided invitation, cancel
 PASS Solo lesson isolation, four explicit vibration requests, missing API, keyboard quiz, 320 px, silent warning, reconnect, retained options and offline practice
 PASS Five-row agenda, simultaneous planning warnings, tab-only names, local A4, paper staging, two real C cues, reboot, read-back and clear
 PASS EF47D paper variants and one-click minimum-MTU rehearsal from a blank agenda
+PASS Both E1 windows, disconnected rehearsal, fresh read, four simulated faults, saving, discard and reconnect without uploads
 PASS Rhythm: reduced motion, focus, clocks, split, line, reunion, loss and election on desktop/phone
 PASS Cross-tab stale local clear and a full browser process restart in offline mode, no cached profile
 PASS Optical e-paper draft, byte-identical C device readback, revoke rejects later stale write
@@ -32,4 +34,4 @@ PASS Non-demo registration, consent controls, profile changes, secondary account
 PASS Normal station with GATT test double: owner JSON → first binding → bookmark → server sync, no owner in request bodies
 PASS Idle link loss and a lost agenda reply recover tab-only drafts without replaying the write
 PASS Release clears both simulated device and station, then deletes temporary user and aliases
-PASS axe-core WCAG 2 A/AA, 2.1 AA and best practice rule checks, 52 page/dialog states
+PASS axe-core WCAG 2 A/AA, 2.1 AA and best practice rule checks, 57 page/dialog states

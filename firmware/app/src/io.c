@@ -32,6 +32,9 @@ int io_init(void){
  if(guards_init())badge.faults|=YF_GUARD;
  if(lights_init()){badge.faults|=YF_LED;badge.lamp_missing=true;}
  if(!motion_init()||irq(3,&movement,GPIO_INT_EDGE_TO_ACTIVE))badge.faults|=YF_SENSOR;
+#if YAAR_E1
+ window_off(); /* Reset can leave U15 running on the unswitched supply. */
+#endif
  y_keys_init(&buttons,keys(),k_uptime_get_32());
  io_ready=true;
  return 0;
@@ -71,7 +74,7 @@ void io_render(struct ep_output *o){
   lights_render(&o->pixel[0][0]);
  }
 }
-uint32_t io_next_wait(void){
+static uint32_t base_wait(void){
  if(pass.usb)return 5;
  if(radio_stopping())return 15;
  if(pass.asleep)return 5000;
@@ -83,9 +86,19 @@ uint32_t io_next_wait(void){
  if(pass.timer_on)return 220;
  return 1000;
 }
+uint32_t io_next_wait(void){
+#if YAAR_E1
+ return y_window_wait(&badge,k_uptime_get_32(),base_wait());
+#else
+ return base_wait();
+#endif
+}
 void io_off(void){
  guard_shutdown();
  lights_off();
  paper_shutdown();
+#if YAAR_E1
+ if(io_ready)window_off();
+#endif
  if(io_ready)show(EP_DARK);
 }

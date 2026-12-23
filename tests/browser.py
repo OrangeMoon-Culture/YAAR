@@ -633,7 +633,7 @@ def device(v):
     v.idle()
     assert "EF47" in v.texts(".hero") and "微光二号" in v.texts(".hero")
     v.screen("endfield")
-    for label, model in [("侧光三号", "AK50D"), ("侧光四号", "EF47D")]:
+    for label, model in [("侧光三号", "AK50D"), ("侧光四号", "EF47D"), ("逐光五号", "AK50E"), ("逐光六号", "EF47E")]:
         v.act("disconnect")
         v.act("switch-unit")
         v.l("dialog .person-row").filter(has_text=label).click()
@@ -648,8 +648,73 @@ def device(v):
     v.idle()
     assert "AK50" in v.texts(".hero") and "组队" in v.texts(".hero")
     passed(
-        "WebCrypto ↔ WASM login, configuration after disconnect, timer, locate and four isolated models"
+        "WebCrypto ↔ WASM login, configuration after disconnect, timer, locate and six isolated models"
     )
+
+
+def daylight(v):
+    assert not v.l('[data-action="daylight"]').count()
+    v.tab("lab")
+    v.act("sun-demo")
+    assert not v.l('[data-action="sun-apply"]').count()
+    assert v.texts('[data-sun-value]')=="0%"
+    v.snapshot("sun-standalone")
+    v.close()
+    v.tab("desk")
+    for label, model in (("逐光五号","AK50E"),("逐光六号","EF47E")):
+        v.act("disconnect")
+        v.act("switch-unit")
+        v.l("dialog .person-row").filter(has_text=label).click()
+        v.idle()
+        assert model in v.texts(".hero")
+        offset=len(v.requests)
+        v.act("daylight")
+        assert v.texts("[data-sun-mode]")=="手动"
+        v.dlg("sun-mode",'[data-n="2"]')
+        assert v.texts("[data-sun-mode]")=="手动"
+        assert v.texts("[data-sun-value]")=="0%"
+        v.dlg("sun-step",'[data-point="340"]')
+        assert v.texts("[data-sun-value]")=="100%"
+        v.dlg("sun-apply")
+        assert v.texts("[data-sun-mode]")=="遮光熄灯"
+        v.dlg("sun-read")
+        assert "300 lx" in v.texts("[data-sun-live]")
+        v.fill("sun-time","230")
+        assert v.texts("[data-sun-value]")=="0%"
+        v.snapshot("sun-live" if model=="EF47E" else "sun-live-ak")
+        for issue, title in (("1","无响应"),("2","不一致"),("3","过强"),("4","反射")):
+            v.l("#sun-issue").select_option(issue)
+            v.idle()
+            assert title in v.texts("[data-sun-status]"), v.texts("dialog")
+        assert v.texts("[data-sun-value]")!="0%"
+        if model=="EF47E":
+            v.page.set_viewport_size({"width":375,"height":850})
+            v.check_width(375)
+            v.snapshot("sun-narrow")
+            v.page.set_viewport_size({"width":1360,"height":925})
+        v.dlg("sun-mode",'[data-n="1"]')
+        v.close()
+        assert not any("/api/" in addr for addr,_ in v.requests[offset:])
+        v.act("disconnect")
+        v.act("connect")
+        v.act("daylight")
+        assert v.texts("[data-sun-mode]")=="遮光熄灯"
+        v.dlg("sun-mode",'[data-n="0"]')
+        v.dlg("sun-apply")
+        v.close()
+        assert "逐光 · 手动" in v.texts(".flight")
+        if model=="EF47E":
+            v.act("agenda")
+            v.dlg("agenda-sample")
+            v.submit("agenda")
+            v.click(".ag-art summary")
+            (WORK / "agenda-E1.pdf").write_bytes(v.download("agenda-print"))
+            v.click('input[name="agPublic"]')
+            (WORK / "agenda-E1-public.pdf").write_bytes(v.download("agenda-print"))
+            v.dlg("agenda-clear")
+            v.dlg("confirmed")
+            v.done()
+    passed("Both E1 windows, disconnected rehearsal, fresh read, four simulated faults, saving, discard and reconnect without uploads")
 
 
 def rhythm(v):
@@ -842,6 +907,15 @@ def card_studio(v):
     assert side != original and side.count(b"/Subtype /Image") == 8
     (WORK / "fd2-inserts.pdf").write_bytes(side)
     (WORK / "agenda-D2-blank.pdf").write_bytes(v.download("liner-blank"))
+    edition.select_option("E1")
+    assert "四个白色圆窗" in v.texts("#liner-note")
+    v.snapshot("liners-e1")
+    day = v.download("liner-pdf")
+    assert day != side and day != original and day.count(b"/Subtype /Image")==8
+    (WORK / "e1-inserts.pdf").write_bytes(day)
+    (WORK / "agenda-E1-blank.pdf").write_bytes(v.download("liner-blank"))
+    edition.select_option("D2")
+    passed("E1 side ticks and four status apertures on the two card sizes")
     passed("D2 side ticks can replace the C2 transmissive circles in both cut templates")
     start = len(v.requests)
     v.fill("linerTitle", "雨后<山/>")
@@ -1248,6 +1322,12 @@ def main():
                 v = Visit(browser, url, axe=args.axe)
                 v.act("demo", "[data-as=owner]")
                 agenda(v)
+                audits.extend(v.audits)
+                v.finish()
+            with serve() as (url, db):
+                v = Visit(browser, url, axe=args.axe)
+                v.act("demo", "[data-as=owner]")
+                daylight(v)
                 audits.extend(v.audits)
                 v.finish()
             with serve() as (url, db):

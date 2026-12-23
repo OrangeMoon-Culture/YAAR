@@ -20,6 +20,7 @@ files += [
     for name in (
         "echo.c",
         "lights.c",
+        "daylight.c",
         "ring.c",
         "lamp_policy.c",
         "nvm.c",
