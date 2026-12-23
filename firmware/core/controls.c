@@ -72,7 +72,7 @@ unsigned y_cc_side(int a,int b){
 }
 bool y_cc_step(struct y_cc *c,uint32_t now,bool power_good,int a,int b){
  unsigned side=power_good?y_cc_side(a,b):0;
- if(!side||c->side!=side||now-c->last>Y_CC_PERIOD_MS*2+4){
+ if(!side||c->side!=side||now-c->last>Y_CC_MAX_GAP_MS){
   c->since=now;c->side=(uint8_t)side;c->on=false;
  }else if(now-c->since>=Y_CC_QUALIFY_MS)c->on=true;
  c->last=now;

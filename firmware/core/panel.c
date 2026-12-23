@@ -32,9 +32,12 @@ int panel_stop(struct y_panel *p){
 }
 int panel_start(struct y_panel *p,uint32_t now,const uint8_t *page){
  if((p->type!=Y_WS_V2&&p->type!=Y_GDEY_D67)||!page||!panel_can_refresh(p,now))return -1;
+ int enabled=p->ops.power(true);
+ if(enabled==Y_POWER_DEFER)return Y_POWER_DEFER;
+ if(p->ops.clock_ms)now=p->ops.clock_ms();
  p->image=page;p->refresh=now;p->waited=false;p->seen_busy=false;p->used=0;
  go(p,Y_RAIL,now);
- if(p->ops.power(true)){panel_stop(p);return -1;}
+ if(enabled){panel_stop(p);return -1;}
  return 0;
 }
 static int init_waveform(struct y_panel *p){

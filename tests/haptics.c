@@ -6,7 +6,7 @@
 
 struct jig {
  uint32_t ms,us;
- unsigned ops,fail,stale,corrupt,drives,arms,cuts,first_drive,resets;
+ unsigned ops,fail,stale,corrupt,drives,arms,cuts,first_drive,resets,op_us;
  uint8_t reg[256],status;
  bool powered,stuck_reset;
  int grant;
@@ -27,7 +27,7 @@ static void cut(void *arg){
 static int transaction(struct jig *j,uint8_t addr,size_t n){
  assert(j->powered&&addr==0x5a&&n==1);
  unsigned k=++j->ops;
- j->us+=440;
+ j->us+=j->op_us?j->op_us:440;
  j->ms+=j->us/1000;
  j->us%=1000;
  if(k==j->stale)j->ms+=120;
@@ -90,7 +90,24 @@ static void locked(struct y_lra *h,struct jig *j){
  assert(!j->powered&&!h->running&&h->fault&&j->cuts==1);
  assert(tick(h,j,false,100)&&tick(h,j,true,50)&&j->arms==1&&j->ops==n);
 }
+static void stop_timing(void){
+ unsigned trials=0;
+ for(unsigned dt=70;dt<115;dt++)for(unsigned phase=0;phase<1000;phase+=10){
+  for(unsigned latency=0;latency<3;latency++){
+   struct jig j=init();j.us=phase;
+   struct y_lra h={0};assert(!tick(&h,&j,true,0));
+   uint32_t was=j.ms-h.start;
+   j.op_us=((unsigned[]){440,1100,2200})[latency];
+   assert(!tick(&h,&j,false,dt-was));
+   assert(!j.powered&&!h.running&&j.cuts==1&&!h.fault);
+   assert(dt>=Y_LRA_CUTOFF_MS||j.ms-h.start<Y_LRA_CUTOFF_MS);
+   trials++;
+  }
+ }
+ printf("PASS %u stop times/phases at 440/1100/2200 us per transaction, no spurious late lockout.\n",trials);
+}
 int main(void){
+ stop_timing();
  struct jig j=init();
  struct y_lra h={0};
  play(&h,&j);

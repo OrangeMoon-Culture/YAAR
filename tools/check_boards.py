@@ -139,6 +139,8 @@ def board(model, path):
         for key in flags.split():
             check("CONFIG_" + key + "=y\n" in conf, folder + " / " + key)
         if folder == "app":
+            check("CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC=32768\n" in conf, "RTC cycle scale")
+            check("CONFIG_ZERO_LATENCY_IRQS=y" not in conf, "unmasked IRQs in raise callbacks")
             check("CONFIG_BT_BONDABLE=y" not in conf, "unexpected system bond")
             check("CONFIG_ROM_START_OFFSET=0x200" in conf, "ROM offset")
             check("CONFIG_BT_ATT_PREPARE_COUNT=14" in conf, "long writes")
@@ -149,12 +151,14 @@ def board(model, path):
         for symbol in (
             "bt_enable",
             "guard_charge",
+            "guard_charge_live",
             "nrfx_gppi_conn_alloc",
             "io_render",
             "y_ring_render",
             "y_lamp_update",
             "y_test_pattern",
-            "power_request_mv",
+            "power_start",
+            "power_charge_valid",
             "power_lost",
             "radio_poll",
             "y_handle",

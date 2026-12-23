@@ -34,7 +34,16 @@ void y_lamp_status(struct y_device *d,const struct y_ring *r,enum y_lamp_result 
  if(result==Y_LAMP_RAIL)d->faults|=YF_LED_RAIL;
  if(result==Y_LAMP_BUS)d->faults|=YF_LED;
 }
-enum y_lamp_result y_lamp_update(struct y_device *d,struct y_ring *r,uint32_t now,const uint8_t *rgb){
+/* Bridge short internal blanks (e.g. the 200 ms heartbeat gap) without
+ * cold-starting the converter. End an effect before the long idle sleep. */
+static bool keep_rail(const struct ep *s){
+ if(!s||!s->bound||s->connected||s->asleep||s->cfg.mode==EP_PAUSED||!s->cfg.brightness)
+  return false;
+ if(s->confirmed||s->alert||s->armed||s->targeting)return true;
+ if(s->cfg.mode==EP_TEAM)return s->message_visible||s->trend||s->guard_state==2;
+ return s->cfg.mode==EP_SYNC&&!(s->cfg.options&EP_QUIET);
+}
+enum y_lamp_result y_lamp_update(struct y_device *d,struct y_ring *r,const struct ep *s,uint32_t now,const uint8_t *rgb){
  uint8_t mapped[Y_COLOURS];
  if(d&&y_raw_glass(d->model)&&rgb){y_apfa_reverse(mapped,rgb);rgb=mapped;}
  bool testing=d&&d->test==5&&d->s->connected;
@@ -46,7 +55,7 @@ enum y_lamp_result y_lamp_update(struct y_device *d,struct y_ring *r,uint32_t no
  if(testing&&d->probe){
   d->probe=false;
   result=y_ring_probe(r,now,rgb);
- }else result=y_ring_render(r,now,rgb);
+ }else result=y_ring_render(r,now,rgb,keep_rail(s));
  y_lamp_status(d,r,result);
  return result;
 }

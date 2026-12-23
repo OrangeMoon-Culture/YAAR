@@ -1,5 +1,5 @@
-Node v24.11.1 / WASM ef0e3701b76467097a843508f936d996563fd674431d4ee479e5246524fea827
-Firmware 1.6.0
+Node v24.11.1 / WASM 81631af19dbccd12cd0f9c9c8bbb0823271315b1aea7493a39e5521e8d845019
+Firmware 1.6.1
 ok 1 - charged BAT reading must cover unplugging bias before every high-load start
 ok 2 - wire primitives and ownership QR match the factory encoding
 ok 3 - AK50 · handshake, applied on close, durable configuration, 20-byte transport

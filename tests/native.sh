@@ -13,6 +13,7 @@ gcc "${flags[@]}" firmware/core/controls.c tests/controls.c -o .work/test/contro
 .work/test/controls | tee verification/controls.txt
 gcc "${flags[@]}" firmware/core/echo.c tests/demand.c -o .work/test/demand
 .work/test/demand | tee verification/demand.txt
+bash tests/rails.sh | tee verification/rails.txt
 gcc "${flags[@]}" firmware/core/ring.c firmware/core/lamp_policy.c firmware/core/echo.c tests/ring.c -o .work/test/ring
 .work/test/ring | tee verification/ring.txt
 gcc "${flags[@]}" firmware/core/haptics.c tests/haptics.c -o .work/test/haptics

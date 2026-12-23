@@ -63,14 +63,21 @@ static bool start(Motor *h,Port *p){
  if(!set(h,p,MODE,RTP_MODE)||!status(h,p)||!expect(h,p,CLAMP,Y_LRA_CLAMP))return false;
  return set(h,p,RTP,FULL)&&status(h,p);
 }
+/* Leave a full transaction window (2.2 ms STOP limit plus timebase and
+ * scheduling margin) before each optional shutdown operation. A delayed
+ * reply to an operation we actually started is still a latched fault. */
+#define IO_MARGIN_MS 4u
+static bool room(const Motor *h,Port *p,unsigned need){
+ return now(p)-h->start<=Y_LRA_CUTOFF_MS-need;
+}
 static enum y_lra_result off(Motor *h,Port *p){
  /* On error or late wakeup skip all remaining I/O. PPI also clears ON if
   * the CPU is stalled. The bus port never drives a logic high. */
- if(h->running&&!h->fault&&now(p)-h->start<Y_LRA_CUTOFF_MS){
-  if(status(h,p)&&write1(h,p,RTP,0)&&write1(h,p,MODE,IDLE)){
-   p->delay(p->bus.ctx,2);
-   if(now(p)-h->start<Y_LRA_CUTOFF_MS)(void)write1(h,p,MODE,STANDBY);
-  }
+ if(h->running&&!h->fault&&room(h,p,IO_MARGIN_MS)&&status(h,p)&&
+    room(h,p,IO_MARGIN_MS)&&write1(h,p,RTP,0)&&
+    room(h,p,IO_MARGIN_MS)&&write1(h,p,MODE,IDLE)&&room(h,p,2u+IO_MARGIN_MS)){
+  p->delay(p->bus.ctx,2);
+  if(room(h,p,IO_MARGIN_MS))(void)write1(h,p,MODE,STANDBY);
  }
  p->cut(p->bus.ctx);
  h->off=now(p);h->cooling=true;h->running=false;
@@ -86,6 +93,7 @@ enum y_lra_result y_haptic(Motor *h,Port *p,bool requested){
  if(h->running){
   if(t-h->start>=Y_LRA_CUTOFF_MS)return off(h,p);
   if(t-h->last_check>=Y_LRA_POLL_MS){
+   if(!room(h,p,3u*IO_MARGIN_MS))return off(h,p);
    if(!status(h,p)||!expect(h,p,MODE,RTP_MODE)||!expect(h,p,CLAMP,Y_LRA_CLAMP))return off(h,p);
    h->last_check=now(p);
   }

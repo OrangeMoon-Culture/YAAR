@@ -42,7 +42,7 @@ void io_keys(uint32_t now){
   motion_trigger();
   ep_press(&pass,(unsigned)event);
  }
- pass.stationary=!(badge.faults&YF_SENSOR)&&!io_moving(now);
+ pass.stationary=!(badge.faults&YF_SENSOR)&&!io_moving();
 }
 static void show(unsigned value){
  if(shown==value)return;
@@ -50,6 +50,8 @@ static void show(unsigned value){
  shown=value;
 }
 void io_render(struct ep_output *o){
+ /* Flash activity may outlast the high-current lease between polls. */
+ if(badge.usb_high&&!guard_charge_live())badge.usb_high=guard_charge(false,0);
  y_test_pattern(&badge,o);
  y_light_budget(o,y_usb_limit(&badge));
  if(badge.faults&(YF_KEY|YF_GUARD|YF_ADC|YF_STORE|YF_RADIO))o->indicator=EP_AMBER;

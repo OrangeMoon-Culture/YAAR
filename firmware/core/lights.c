@@ -123,7 +123,12 @@ void ep_render(const struct ep *s,struct ep_output *o){
  else if(s->cfg.mode==EP_TEAM&&t%2000<200)o->indicator=EP_BLUE;
  else if(s->cfg.mode==EP_SYNC&&t%2000<120)o->indicator=EP_GREEN;
  uint32_t pulse=t-s->tone_at;
- if(s->tone&&y_may_start(s,Y_LOAD_MOTOR)&&pulse<700&&pulse/220u<s->haptic&&pulse%220u<85)o->motor=1;
+ if(s->tone&&s->haptic&&y_may_start(s,Y_LOAD_MOTOR)&&pulse<700){
+  if(pulse/220u<s->haptic&&pulse%220u<85)o->motor=1;
+  /* The gaps are part of one tactile signal, not separate opportunities
+   * for a boost inrush. Reserve another 55 ms after the final pulse. */
+  if(pulse<220u*(s->haptic-1u)+140u)return;
+ }
  bool cue=false;
  pattern(s,o,&cue);
  if(!ep_high_load(s)){memset(o->pixel,0,sizeof o->pixel);o->motor=0;return;}

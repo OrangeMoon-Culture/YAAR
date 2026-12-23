@@ -10,6 +10,7 @@ enum y_lamp_result { Y_LAMP_OK, Y_LAMP_DIM, Y_LAMP_RAIL, Y_LAMP_BUS, Y_LAMP_COOL
 struct y_lamp_io {
  struct y_bus bus;
  /* All callbacks use bus.ctx. Select returns zero on success.
+  * ENABLE may return Y_POWER_DEFER before asserting the rail.
   * MONITOR arms the falling edge latch before enabling current sinks.
   * Good returns exactly 0 or 1, or a negative error. */
  int (*select)(void *,enum y_switch);
@@ -28,5 +29,5 @@ static inline bool y_ring_held(const struct y_ring *r){return r->strikes>=3;}
 enum y_lamp_result y_ring_loss(struct y_ring *,uint32_t now);
 enum y_lamp_result y_ring_probe(struct y_ring *,uint32_t now,const uint8_t *rgb);
 enum y_lamp_result y_ring_off(struct y_ring *);
-enum y_lamp_result y_ring_render(struct y_ring *,uint32_t now,const uint8_t *rgb);
+enum y_lamp_result y_ring_render(struct y_ring *,uint32_t now,const uint8_t *rgb,bool keep);
 #endif

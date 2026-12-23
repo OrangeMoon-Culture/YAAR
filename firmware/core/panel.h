@@ -1,6 +1,7 @@
 #ifndef YAAR_PANEL_H
 #define YAAR_PANEL_H
 #include "nvm.h"
+#include "demand.h"
 #define Y_REFRESH_MIN 180000u
 #define Y_REFRESH_DAILY 86400000u
 #define Y_PANEL_SIGNALS 6
@@ -11,6 +12,7 @@ struct y_panel_isolation {
 };
 int panel_isolate(const struct y_panel_isolation *,bool *);
 struct y_panel_ops {
+ /* A refused cold start may use Y_POWER_DEFER only before asserting EN. */
  int (*power)(bool);
  int (*reset)(unsigned low_ms);
  int (*busy)(void);

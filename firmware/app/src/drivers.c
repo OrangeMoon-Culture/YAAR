@@ -11,7 +11,9 @@
 static const struct device *const bus=DEVICE_DT_GET(DT_NODELABEL(i2c0));
 static const struct gpio_dt_spec light=PIN(light_en),pg=PIN(led_pg);
 static bool motion_good,light_ok;
-static atomic_t last_motion,monitoring,rail_lost;
+static atomic_t monitoring,rail_lost;
+static bool moving;
+static uint32_t last_motion;
 static struct gpio_callback pg_irq;
 static struct y_ring ring;
 BUILD_ASSERT(Y_COLOURS==EP_PIXELS*3);
@@ -45,11 +47,20 @@ bool motion_init(void){
  motion_trigger();
  return motion_good;
 }
-void motion_trigger(void){atomic_set(&last_motion,(atomic_val_t)k_uptime_get_32());}
-bool io_moving(uint32_t now){
+void motion_trigger(void){
+ unsigned irq=irq_lock();
+ last_motion=k_uptime_get_32();moving=true;
+ irq_unlock(irq);
+}
+bool io_moving(void){
  if(!motion_good)return true;
- int32_t elapsed=(int32_t)(now-(uint32_t)atomic_get(&last_motion));
- return elapsed<120000;
+ /* Latch expiration so the 32-bit wrap cannot synthesize movement. Resample
+  * time after locking: an IRQ may have arrived since the key poll. */
+ unsigned irq=irq_lock();
+ if(moving&&k_uptime_get_32()-last_motion>=120000u)moving=false;
+ bool recent=moving;
+ irq_unlock(irq);
+ return recent;
 }
 static void power_lost(const struct device *dev,struct gpio_callback *cb,uint32_t flags){
  ARG_UNUSED(dev);ARG_UNUSED(cb);ARG_UNUSED(flags);
@@ -61,18 +72,24 @@ static void power_lost(const struct device *dev,struct gpio_callback *cb,uint32_
   k_sem_give(&y_wake);
  }
 }
+static int boost_enable(void *ctx){
+ ARG_UNUSED(ctx);
+ atomic_set(&rail_lost,0);
+ return gpio_pin_set_dt(&light,1)?-EIO:0;
+}
 static int select_rail(void *ctx,enum y_switch mode){
  ARG_UNUSED(ctx);
  if(mode==Y_MONITOR){atomic_set(&monitoring,1);return 0;}
  atomic_set(&monitoring,0);
- if(mode==Y_ENABLE)atomic_set(&rail_lost,0);
- return gpio_pin_set_dt(&light,mode==Y_ENABLE);
+ if(mode==Y_ENABLE)return power_start(Y_LOAD_RING,boost_enable,NULL);
+ return gpio_pin_set_dt(&light,0);
 }
 static int rail_state(void *ctx){
  ARG_UNUSED(ctx);
  return atomic_get(&rail_lost)?-EIO:gpio_pin_get_dt(&pg);
 }
-static int sample(void *ctx){ARG_UNUSED(ctx);return power_request_mv(Y_LOAD_RING);}
+/* Preliminary gate only. Y_ENABLE samples again immediately before EN. */
+static int sample(void *ctx){ARG_UNUSED(ctx);return y_may_start(&pass,Y_LOAD_RING)?pass.battery:0;}
 static void pause_ms(void *ctx){ARG_UNUSED(ctx);k_msleep(1);}
 int lights_init(void){
  if(!gpio_is_ready_dt(&light)||gpio_pin_configure_dt(&light,GPIO_OUTPUT_INACTIVE)
@@ -101,6 +118,6 @@ bool lights_off(void){
 }
 void lights_render(const uint8_t *rgb){
  if(!light_ok)return;
- (void)y_lamp_update(&badge,&ring,k_uptime_get_32(),rgb);
+ (void)y_lamp_update(&badge,&ring,&pass,k_uptime_get_32(),rgb);
  if(!ring.active)atomic_set(&rail_lost,0);
 }

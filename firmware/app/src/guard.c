@@ -51,22 +51,26 @@ static int build(struct lease *l,unsigned duration){
  l->ready=true;
  return 0;
 }
-static bool arm(struct lease *l,bool on,uint32_t sampled){
- if(!l->ready)return false;
+/* Invoke with interrupts locked. The TIMER continues clearing a stuck request
+ * until stopped. A pulse is never extended by a second motor render. */
+static int activate(void *ctx){
+ struct lease *l=ctx;
+ nrf_timer_task_trigger(l->timer,NRF_TIMER_TASK_CLEAR);
+ nrf_timer_task_trigger(l->timer,NRF_TIMER_TASK_START);
+ nrfx_gpiote_set_task_trigger(l->gpiote,l->abs_pin);
+ l->running=true;
+ return 0;
+}
+static void deactivate(struct lease *l){
+ if(!l->running)return;
+ nrfx_gpiote_clr_task_trigger(l->gpiote,l->abs_pin);
+ nrf_timer_task_trigger(l->timer,NRF_TIMER_TASK_STOP);
+ l->running=false;
+}
+static void stop_motor(void){
  unsigned irq=irq_lock();
- /* Do not renew a lease on an ADC sample delayed by flash activity. */
- if(on&&k_uptime_get_32()-sampled<=4){
-  nrf_timer_task_trigger(l->timer,NRF_TIMER_TASK_CLEAR);
-  nrf_timer_task_trigger(l->timer,NRF_TIMER_TASK_START);
-  nrfx_gpiote_set_task_trigger(l->gpiote,l->abs_pin);
-  l->running=true;
- }else if(l->running){
-  nrfx_gpiote_clr_task_trigger(l->gpiote,l->abs_pin);
-  nrf_timer_task_trigger(l->timer,NRF_TIMER_TASK_STOP);
-  l->running=false;
- }
+ deactivate(&motor);
  irq_unlock(irq);
- return l->running;
 }
 int guards_init(void){
  int a=build(&charge,Y_CC_LEASE_MS);
@@ -76,18 +80,31 @@ int guards_init(void){
 #endif
  return a?a:b;
 }
-bool guard_charge(bool ok,uint32_t sampled){return arm(&charge,ok,sampled);}
+static uint32_t grant_at;
+bool guard_charge_live(void){
+ return charge.running&&power_charge_valid(grant_at,Y_CC_MAX_GAP_MS);
+}
+bool guard_charge(bool ok,uint32_t sample_cycles){
+ if(!charge.ready)return false;
+ unsigned irq=irq_lock();
+ if(ok&&power_charge_valid(sample_cycles,Y_SAMPLE_LIMIT_MS)){
+  grant_at=sample_cycles;
+  activate(&charge);
+ }else deactivate(&charge);
+ irq_unlock(irq);
+ return charge.running;
+}
 #if YAAR_D2
 static struct y_lra driver;
 static int haptic_enable(void *ctx){
  ARG_UNUSED(ctx);
  if(!motor.ready||motor.running||!hbus_discharged())return -1;
- if(!power_request_mv(Y_LOAD_MOTOR))return 0;
- return arm(&motor,true,k_uptime_get_32())?1:0;
+ int rc=power_start(Y_LOAD_MOTOR,activate,&motor);
+ return rc==Y_POWER_DEFER?0:rc?-1:1;
 }
 static void haptic_cut(void *ctx){
  ARG_UNUSED(ctx);hbus_off();
- (void)arm(&motor,false,0);
+ stop_motor();
 }
 static uint32_t uptime(void *ctx){ARG_UNUSED(ctx);return k_uptime_get_32();}
 static void settle(void *ctx,unsigned ms){ARG_UNUSED(ctx);k_msleep(ms);}
@@ -101,8 +118,9 @@ void guard_haptic(bool active){
 #else
 void guard_haptic(bool active){
  /* A request is a rising edge. Repeated renders cannot extend the hardware pulse. */
- if(active&&(motor.running||!power_request_mv(Y_LOAD_MOTOR)))return;
- (void)arm(&motor,active,k_uptime_get_32());
+ if(!active){stop_motor();return;}
+ if(motor.ready&&!motor.running&&power_start(Y_LOAD_MOTOR,activate,&motor)<0)
+  badge.faults|=YF_HAPTIC;
 }
 #endif
 void guard_shutdown(void){guard_charge(false,0);guard_haptic(false);}

@@ -30,9 +30,14 @@ static int shutdown_bus(void){
  if(isolating){badge.faults|=YF_PANEL;retry_time=k_uptime_get_32();}
  return rc;
 }
+static int panel_enable(void *ctx){
+ ARG_UNUSED(ctx);
+ return gpio_pin_set_dt(&supply,1)?-EIO:0;
+}
 static int power(bool on){
  if(!on)return shutdown_bus();
- if(gpio_pin_set_dt(&supply,1))return -EIO;
+ int rc=power_start(Y_LOAD_PAPER,panel_enable,NULL);
+ if(rc)return rc;
  k_msleep(3);
  if(gpio_pin_configure_dt(&cs,GPIO_OUTPUT_INACTIVE)||
     gpio_pin_configure_dt(&dc,GPIO_OUTPUT_INACTIVE)||
@@ -115,9 +120,14 @@ void paper_poll(void){
  /* Hold both competing loads off, then re-read BAT and PG at the point of use. */
  if(now-quiet_at<15u)return;
  preparing=false;
- if(!power_request_mv(Y_LOAD_PAPER)){
-  badge.screen=Y_NEED_POWER;defer=true;deferred_at=now;return;
- }
+ /* Finish both NOR revision checks before sampling. A rejected start has
+  * touched neither EN nor the SPI pins. Only then restore the old cooldown. */
+ uint32_t previous=badge.refreshed;
  const uint8_t *page=y_screen_begin(&badge);
- if(page&&panel_start(&panel,now,page))y_screen_finish(&badge,Y_PANEL_FAILURE);
+ if(!page)return;
+ int rc=panel_start(&panel,k_uptime_get_32(),page);
+ if(rc==Y_POWER_DEFER){
+  badge.screen=Y_NEED_POWER;badge.refreshed=previous;badge.cooled=true;
+  defer=true;deferred_at=k_uptime_get_32();
+ }else if(rc)y_screen_finish(&badge,Y_PANEL_FAILURE);
 }

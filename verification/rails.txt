@@ -1,0 +1,14 @@
+Board policy YAAR AK50, synthetic GPIO/ADC/TIMER/PM and bus, production adapters
+PASS 26268 supply/delay/contact cases, 2071 accepted; no pre-charge qualification via secondary samples
+PASS CC renewal veto on a stale sample, contact loss, PG bounce or removal; 24 ms stale-render veto, 34 ms simulated cutoff
+PASS non-renewable 110 ms simulated motor timer, stale arm blocked, held level cannot rearm
+PASS PG interrupt, disable failure, 200 ms heartbeat gaps, 72 one/two/three-pulse patterns, one boost start each
+PASS 15 ms blanking, delayed ADC deferral, 1 s retry, SPI isolation, display priority, real start holds 180 s, failed cut stays blocked
+PASS stationary latch past 2^31 ms and tick wrap; real motion edge wakes
+Board policy YAAR AK50D, synthetic GPIO/ADC/TIMER/PM and bus, production adapters
+PASS 26268 supply/delay/contact cases, 2071 accepted; no pre-charge qualification via secondary samples
+PASS CC renewal veto on a stale sample, contact loss, PG bounce or removal; 24 ms stale-render veto, 34 ms simulated cutoff
+PASS non-renewable 110 ms simulated motor timer, stale arm blocked, held level cannot rearm
+PASS PG interrupt, disable failure, 200 ms heartbeat gaps, 72 one/two/three-pulse patterns, one boost start each
+PASS 15 ms blanking, delayed ADC deferral, 1 s retry, SPI isolation, display priority, real start holds 180 s, failed cut stays blocked
+PASS stationary latch past 2^31 ms and tick wrap; real motion edge wakes

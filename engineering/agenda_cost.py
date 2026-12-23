@@ -31,7 +31,7 @@ def run():
     for line in trace():
         values = list(map(int, line.split(",")))
         model, br, lights, pulse, n, starts, frames, rail, lit, bumps, ms, codes, peak = values
-        assert 0 <= lit <= rail and 0 <= peak <= 12 * br + 15
+        assert 0 <= lit == rail and 0 <= peak <= 12 * br + 15
         assert bumps == 15 * pulse and starts == 10 * lights
         current = 5 if model <= 2 else 73.5 / 37.4
         led = (6.57 * rail + current * codes / 255 * 4.90 / (3.70 * .82) + frames * 9) / 3600000

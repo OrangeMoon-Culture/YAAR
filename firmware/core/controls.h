@@ -3,6 +3,7 @@
 #include "echo.h"
 #define Y_CC_LEASE_MS 34u
 #define Y_CC_PERIOD_MS 10u
+#define Y_CC_MAX_GAP_MS (Y_CC_PERIOD_MS*2u+4u)
 #define Y_CC_QUALIFY_MS 60u
 #define Y_MOTOR_LEASE_MS 110u
 #define Y_KEY_HOLD_MS 2000u

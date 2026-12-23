@@ -9,6 +9,10 @@
 #define Y_CHARGE_BIAS_MV 150u
 #define Y_RING_MAX_MV 4280
 #define Y_SETTLE_MS 300u
+#define Y_SAMPLE_LIMIT_MS 4u
+/* Start callbacks return zero on success or a negative driver error. Only
+ * return this code if EN has definitely not been asserted. */
+#define Y_POWER_DEFER 2
 enum y_load {Y_LOAD_RING,Y_LOAD_PAPER,Y_LOAD_MOTOR};
 
 static inline unsigned y_minimum(enum y_load type,bool usb){
@@ -39,6 +43,6 @@ static inline bool y_fresh_start(const struct ep *s,enum y_load type,const struc
                                 int mv,int pg,int thermal,uint32_t delay_ms){
  if(!y_may_start(s,type)||p->waiting||p->usb!=s->usb||pg!=(int)s->usb)return false;
  if(thermal<0||(s->usb&&thermal!=1))return false;
- return delay_ms<=4u&&mv>=0&&mv<=Y_RING_MAX_MV&&(unsigned)mv>=y_minimum(type,s->usb);
+ return delay_ms<=Y_SAMPLE_LIMIT_MS&&mv>=0&&mv<=Y_RING_MAX_MV&&(unsigned)mv>=y_minimum(type,s->usb);
 }
 #endif

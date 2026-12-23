@@ -39,7 +39,8 @@ extern struct ep pass;
 
 /* Hardware bounds each motor pulse and each renewable charge request. */
 int guards_init(void);
-bool guard_charge(bool authorized,uint32_t sampled);
+bool guard_charge(bool authorized,uint32_t sample_cycles);
+bool guard_charge_live(void);
 void guard_haptic(bool active);
 void guard_shutdown(void);
 
@@ -47,11 +48,13 @@ int io_init(void);
 int power_init(void);
 void power_poll(void);
 void power_changed(void);
-int power_request_mv(enum y_load type);
+/* raise() executes in a short interrupt-locked region. GPIO / MMIO only. */
+int power_start(enum y_load type,int (*raise)(void *),void *ctx);
+bool power_charge_valid(uint32_t sample_cycles,uint32_t limit_ms);
 void io_keys(uint32_t now);
 void io_render(struct ep_output *output);
 uint32_t io_next_wait(void);
-bool io_moving(uint32_t now);
+bool io_moving(void);
 void io_off(void);
 struct y_bus instrument_bus(void);
 int lights_init(void);

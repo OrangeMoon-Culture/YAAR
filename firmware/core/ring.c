@@ -38,7 +38,8 @@ static enum y_lamp_result start(struct y_ring *r){
  if(io->good(ctx)!=0)return Y_LAMP_RAIL;
  int mv=io->millivolts(ctx);
  if(mv<Y_RING_MIN_MV||mv>Y_RING_MAX_MV)return Y_LAMP_DIM;
- if(io->select(ctx,Y_ENABLE))return Y_LAMP_RAIL;
+ int result=io->select(ctx,Y_ENABLE);
+ if(result)return result==Y_POWER_DEFER?Y_LAMP_DIM:Y_LAMP_RAIL;
  /* Wait for two consecutive highs. Also covers tEN_H and the blanking
   * interval used in the input-current simulation. */
  unsigned high=0;
@@ -55,19 +56,19 @@ static enum y_lamp_result start(struct y_ring *r){
  e=write(r,1,&config,1); /* linear scale, power save, auto-increment, dithering */
  if(e)return e;
  uint8_t check=0;
- int result=io->bus.read(ctx,Y_LP,1,&check,1);
+ result=io->bus.read(ctx,Y_LP,1,&check,1);
  if(io->good(ctx)!=1)return Y_LAMP_RAIL;
  if(result||check!=config)return Y_LAMP_BUS;
  r->active=true;
  return Y_LAMP_OK;
 }
-static enum y_lamp_result apply(struct y_ring *r,uint32_t now,const uint8_t *rgb,bool probe){
+static enum y_lamp_result apply(struct y_ring *r,uint32_t now,const uint8_t *rgb,bool probe,bool keep){
  if(r->uncertain&&y_ring_off(r))return Y_LAMP_RAIL;
  if(!rgb)return fault(r,now,Y_LAMP_BUS);
  bool lit=false;
  for(unsigned i=0;i<Y_COLOURS;i++)lit=lit||rgb[i];
  if(r->active&&r->io.good(r->io.bus.ctx)!=1)return fault(r,now,Y_LAMP_RAIL);
- if(!lit&&(!r->active||now-r->lit>250u))return r->active?y_ring_off(r):Y_LAMP_OK;
+ if(!lit&&(!keep||!r->active||now-r->lit>250u))return r->active?y_ring_off(r):Y_LAMP_OK;
  if(!r->active){
   if(y_ring_held(r)&&!probe)return Y_LAMP_LOCKED;
   if(r->retry&&now-r->failed<Y_RING_RETRY_MS)return Y_LAMP_COOLDOWN;
@@ -86,10 +87,10 @@ static enum y_lamp_result apply(struct y_ring *r,uint32_t now,const uint8_t *rgb
  memcpy(r->last,rgb,Y_COLOURS);
  return Y_LAMP_OK;
 }
-enum y_lamp_result y_ring_render(struct y_ring *r,uint32_t now,const uint8_t *rgb){
- return apply(r,now,rgb,false);
+enum y_lamp_result y_ring_render(struct y_ring *r,uint32_t now,const uint8_t *rgb,bool keep){
+ return apply(r,now,rgb,false,keep);
 }
 enum y_lamp_result y_ring_probe(struct y_ring *r,uint32_t now,const uint8_t *rgb){
  if(!y_ring_held(r)||r->active)return Y_LAMP_LOCKED;
- return apply(r,now,rgb,true);
+ return apply(r,now,rgb,true,true);
 }

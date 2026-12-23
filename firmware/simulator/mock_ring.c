@@ -52,7 +52,7 @@ void lamp_poll(struct lamp_model *m,struct y_device *d){
   y_ring_off(&m->ring);
   return;
  }
- enum y_lamp_result result=y_lamp_update(d,&m->ring,s->now,&frame.pixel[0][0]);
+ enum y_lamp_result result=y_lamp_update(d,&m->ring,s,s->now,&frame.pixel[0][0]);
  if(y_ring_held(&m->ring))m->reason=Y_LAMP_LOCKED;
  else if(result!=Y_LAMP_COOLDOWN&&(result||m->ring.active))m->reason=(uint8_t)result;
 }

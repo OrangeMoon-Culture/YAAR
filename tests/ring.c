@@ -75,36 +75,39 @@ static struct y_ring mock(struct probe *p){
  *p=(struct probe){.mv=3650,.good_mask=0xfe};
  return (struct y_ring){.io={{p,reg_read,reg_write},select_rail,good,measure,wait_ms}};
 }
+static enum y_lamp_result stream(struct y_ring *r,uint32_t t,const uint8_t *rgb){
+ return y_ring_render(r,t,rgb,true);
+}
 static void boot(void){
  struct probe p;
  struct y_ring r=mock(&p);
- CHECK(!y_ring_render(&r,109,blank)&&!p.attempts&&!p.enabled);
- CHECK(!y_ring_render(&r,110,red)&&p.ms==2&&p.transfers==4&&p.on);
+ CHECK(!stream(&r,109,blank)&&!p.attempts&&!p.enabled);
+ CHECK(!stream(&r,110,red)&&p.ms==2&&p.transfers==4&&p.on);
  CHECK(!memcmp(p.regs+0x14,red,Y_COLOURS));
- CHECK(!y_ring_render(&r,115,red)&&p.transfers==4);
- CHECK(!y_ring_render(&r,125,green)&&p.transfers==5);
+ CHECK(!stream(&r,115,red)&&p.transfers==4);
+ CHECK(!stream(&r,125,green)&&p.transfers==5);
  CHECK(!memcmp(p.regs+0x14,green,Y_COLOURS));
- CHECK(!y_ring_render(&r,126,blank)&&p.transfers==6&&p.on);
+ CHECK(!stream(&r,126,blank)&&p.transfers==6&&p.on);
  CHECK(!memcmp(p.regs+0x14,blank,Y_COLOURS));
- CHECK(!y_ring_render(&r,375,blank)&&p.on);
- CHECK(!y_ring_render(&r,376,blank)&&!p.on&&!r.active);
+ CHECK(!stream(&r,375,blank)&&p.on);
+ CHECK(!stream(&r,376,blank)&&!p.on&&!r.active);
  CHECK(!y_ring_off(&r));
- CHECK(!y_ring_render(&r,377,red)&&p.transfers==10);
+ CHECK(!stream(&r,377,red)&&p.transfers==10);
  /* A falling edge invalidates even a frame matching the entire last buffer. */
  p.missing=true;
- CHECK(y_ring_render(&r,378,red)==Y_LAMP_RAIL&&!p.on&&!r.active);
+ CHECK(stream(&r,378,red)==Y_LAMP_RAIL&&!p.on&&!r.active);
  p.missing=false;
- CHECK(y_ring_render(&r,3377,red)==Y_LAMP_COOLDOWN&&!p.on);
- CHECK(!y_ring_render(&r,3378,red)&&p.on&&p.transfers==14);
+ CHECK(stream(&r,3377,red)==Y_LAMP_COOLDOWN&&!p.on);
+ CHECK(!stream(&r,3378,red)&&p.on&&p.transfers==14);
  CHECK(!y_ring_off(&r));
- CHECK(y_ring_render(&r,3379,NULL)==Y_LAMP_BUS&&!p.on);
+ CHECK(stream(&r,3379,NULL)==Y_LAMP_BUS&&!p.on);
 }
 static void edges(void){
  struct probe p;
  for(unsigned mask=0;mask<64;mask++){
   struct y_ring r=mock(&p);p.good_mask=mask<<1;
   unsigned consecutive=mask&(mask>>1);
-  enum y_lamp_result result=y_ring_render(&r,32,red);
+  enum y_lamp_result result=stream(&r,32,red);
   if(consecutive){
    unsigned i=2;
    while(!(consecutive&1)){i++;consecutive>>=1;}
@@ -113,56 +116,56 @@ static void edges(void){
  }
  for(int mv=-1;mv<=4501;mv++){
   struct y_ring r=mock(&p);p.mv=mv;
-  enum y_lamp_result e=y_ring_render(&r,0,red);
+  enum y_lamp_result e=stream(&r,0,red);
   if(mv<3650||mv>4280)CHECK(e==Y_LAMP_DIM&&!p.enabled&&!p.transfers);
   else CHECK(!e&&p.on&&p.transfers==4);
  }
  struct y_ring r=mock(&p);
  p.mv=3649;
  uint32_t when=UINT32_MAX-125;
- CHECK(y_ring_render(&r,when,red)==Y_LAMP_DIM);
+ CHECK(stream(&r,when,red)==Y_LAMP_DIM);
  p.mv=3651;
- CHECK(y_ring_render(&r,when+2999,green)==Y_LAMP_COOLDOWN&&p.attempts==1);
- CHECK(!y_ring_render(&r,when+3000,green)&&p.attempts==2);
+ CHECK(stream(&r,when+2999,green)==Y_LAMP_COOLDOWN&&p.attempts==1);
+ CHECK(!stream(&r,when+3000,green)&&p.attempts==2);
  p.mv=3550;
- CHECK(!y_ring_render(&r,when+3001,red)&&p.attempts==2);
- CHECK(!y_ring_off(&r)&&y_ring_render(&r,when+3002,red)==Y_LAMP_DIM);
+ CHECK(!stream(&r,when+3001,red)&&p.attempts==2);
+ CHECK(!y_ring_off(&r)&&stream(&r,when+3002,red)==Y_LAMP_DIM);
 }
 static void failures(void){
  struct probe p;
  struct y_ring r=mock(&p);
  p.stuck=true;
- CHECK(y_ring_render(&r,0,red)==Y_LAMP_RAIL&&!p.enabled);
+ CHECK(stream(&r,0,red)==Y_LAMP_RAIL&&!p.enabled);
  p.stuck=false;
- CHECK(y_ring_render(&r,2999,red)==Y_LAMP_COOLDOWN&&!p.enabled);
- CHECK(!y_ring_render(&r,3000,red));
+ CHECK(stream(&r,2999,red)==Y_LAMP_COOLDOWN&&!p.enabled);
+ CHECK(!stream(&r,3000,red));
  p.fail_select=1;
  CHECK(y_ring_off(&r)==Y_LAMP_RAIL&&r.uncertain);
- CHECK(y_ring_render(&r,3001,green)==Y_LAMP_RAIL&&p.transfers==4);
+ CHECK(stream(&r,3001,green)==Y_LAMP_RAIL&&p.transfers==4);
  p.fail_select=0;
- CHECK(!y_ring_render(&r,3002,blank)&&!p.on&&!r.uncertain);
+ CHECK(!stream(&r,3002,blank)&&!p.on&&!r.uncertain);
  for(unsigned stage=2;stage<=3;stage++){
   r=mock(&p);p.fail_select=stage;
-  CHECK(y_ring_render(&r,0,red)==Y_LAMP_RAIL&&!p.on&&!p.transfers);
+  CHECK(stream(&r,0,red)==Y_LAMP_RAIL&&!p.on&&!p.transfers);
  }
  r=mock(&p);p.bad_echo=true;
- CHECK(y_ring_render(&r,0,red)==Y_LAMP_BUS&&!p.on&&p.transfers==3);
+ CHECK(stream(&r,0,red)==Y_LAMP_BUS&&!p.on&&p.transfers==3);
  for(unsigned n=1;n<=4;n++){
   r=mock(&p);p.bad_on=n;
-  CHECK(y_ring_render(&r,0,red)==Y_LAMP_BUS&&!p.on&&!r.active&&p.transfers==n);
+  CHECK(stream(&r,0,red)==Y_LAMP_BUS&&!p.on&&!r.active&&p.transfers==n);
   r=mock(&p);p.drop_on=n;
-  CHECK(y_ring_render(&r,0,red)==Y_LAMP_RAIL&&!p.on&&!r.active&&p.transfers==n);
+  CHECK(stream(&r,0,red)==Y_LAMP_RAIL&&!p.on&&!r.active&&p.transfers==n);
  }
- r=mock(&p);CHECK(!y_ring_render(&r,0,red));
+ r=mock(&p);CHECK(!stream(&r,0,red));
  unsigned calls=p.good_checks;
  for(unsigned i=1;i<=calls;i++){
   r=mock(&p);p.read_fail=i;
-  CHECK(y_ring_render(&r,0,red)==Y_LAMP_RAIL&&!p.on&&!r.active);
+  CHECK(stream(&r,0,red)==Y_LAMP_RAIL&&!p.on&&!r.active);
  }
  r=mock(&p);r.io.bus.write=NULL;
- CHECK(y_ring_render(&r,0,green)==Y_LAMP_BUS&&!p.enabled);
+ CHECK(stream(&r,0,green)==Y_LAMP_BUS&&!p.enabled);
  r=mock(&p);r.io.wait_ms=NULL;
- CHECK(y_ring_render(&r,0,green)==Y_LAMP_RAIL&&!p.enabled);
+ CHECK(stream(&r,0,green)==Y_LAMP_RAIL&&!p.enabled);
 }
 static void repeated_faults(void){
  struct probe p;
@@ -174,49 +177,49 @@ static void repeated_faults(void){
  const uint32_t base=UINT32_MAX-1000;
  p.missing=true;
  for(unsigned j=0;j<3;j++){
-  CHECK(y_lamp_update(&d,&r,base+j*3000u,red)==Y_LAMP_RAIL);
+  CHECK(y_lamp_update(&d,&r,&s,base+j*3000u,red)==Y_LAMP_RAIL);
   CHECK(r.strikes==j+1&&d.lamp_hold==(j==2));
  }
  CHECK(d.faults==YF_LED_RAIL);
  p.missing=false;
  for(unsigned t=9000;t<=86400000u;t+=1000){
-  CHECK(y_lamp_update(&d,&r,base+t,red)==Y_LAMP_LOCKED);
+  CHECK(y_lamp_update(&d,&r,&s,base+t,red)==Y_LAMP_LOCKED);
  }
  CHECK(p.enabled==3&&d.lamp_hold&&!p.on);
  d.test=5;d.probe=true;d.test_at=s.now=base+86401000u;
  y_test_pattern(&d,&o);
  CHECK(!o.motor&&o.pixel[9][1]==24&&o.pixel[9][0]==0);
- CHECK(!y_lamp_update(&d,&r,s.now,&o.pixel[0][0])&&r.probing&&p.enabled==4);
+ CHECK(!y_lamp_update(&d,&r,&s,s.now,&o.pixel[0][0])&&r.probing&&p.enabled==4);
  s.now+=599;
- CHECK(!y_lamp_update(&d,&r,s.now,green)&&r.probing&&d.lamp_hold);
+ CHECK(!y_lamp_update(&d,&r,&s,s.now,green)&&r.probing&&d.lamp_hold);
  /* A disconnect midway through the check must leave the latch set. */
  s.connected=false;
  y_test_pattern(&d,&o);
  CHECK(!d.test);
- CHECK(y_lamp_update(&d,&r,++s.now,red)==Y_LAMP_LOCKED&&!p.on);
+ CHECK(y_lamp_update(&d,&r,&s,++s.now,red)==Y_LAMP_LOCKED&&!p.on);
  s.connected=true;
  d.test=5;d.probe=true;d.test_at=s.now+=4000;
- CHECK(!y_lamp_update(&d,&r,s.now,green)&&p.on);
+ CHECK(!y_lamp_update(&d,&r,&s,s.now,green)&&p.on);
  CHECK(y_ring_loss(&r,s.now+200)==Y_LAMP_RAIL);
- CHECK(y_lamp_update(&d,&r,s.now+700,green)==Y_LAMP_LOCKED&&!p.on);
+ CHECK(y_lamp_update(&d,&r,&s,s.now+700,green)==Y_LAMP_LOCKED&&!p.on);
  CHECK(d.lamp_hold);
  p.mv=3580;
  d.test=5;d.probe=true;d.test_at=s.now+=4000;
- CHECK(y_lamp_update(&d,&r,s.now,green)==Y_LAMP_DIM&&!p.on&&d.lamp_hold);
+ CHECK(y_lamp_update(&d,&r,&s,s.now,green)==Y_LAMP_DIM&&!p.on&&d.lamp_hold);
  p.mv=3750;
  d.test=5;d.probe=true;d.test_at=s.now+=4000;
- CHECK(y_lamp_update(&d,&r,s.now,green)==Y_LAMP_OK&&r.probing);
- CHECK(y_lamp_update(&d,&r,s.now+600,green)==Y_LAMP_OK&&!r.probing);
+ CHECK(y_lamp_update(&d,&r,&s,s.now,green)==Y_LAMP_OK&&r.probing);
+ CHECK(y_lamp_update(&d,&r,&s,s.now+600,green)==Y_LAMP_OK&&!r.probing);
  CHECK(!d.lamp_hold&&!r.strikes&&d.faults==YF_LED_RAIL);
  s.now+=1501;
  y_test_pattern(&d,&o);CHECK(!d.test&&!d.probe);
  CHECK(!y_ring_off(&r));
  p.mv=3580;
- for(unsigned i=1;i<=5;i++)CHECK(y_ring_render(&r,s.now+3000*i,red)==Y_LAMP_DIM&&!r.strikes);
+ for(unsigned i=1;i<=5;i++)CHECK(stream(&r,s.now+3000*i,red)==Y_LAMP_DIM&&!r.strikes);
  p.mv=3750;p.stuck=true;
- CHECK(y_ring_render(&r,s.now+20000,red)==Y_LAMP_RAIL&&r.strikes==1);
- CHECK(y_ring_render(&r,s.now+79999,red)==Y_LAMP_RAIL&&r.strikes==2);
- CHECK(y_ring_render(&r,s.now+139999,red)==Y_LAMP_RAIL&&r.strikes==1);
+ CHECK(stream(&r,s.now+20000,red)==Y_LAMP_RAIL&&r.strikes==1);
+ CHECK(stream(&r,s.now+79999,red)==Y_LAMP_RAIL&&r.strikes==2);
+ CHECK(stream(&r,s.now+139999,red)==Y_LAMP_RAIL&&r.strikes==1);
 }
 static void limit(void){
  static struct ep s;

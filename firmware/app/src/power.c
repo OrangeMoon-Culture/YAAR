@@ -34,17 +34,42 @@ static int read_mv(unsigned slot){
  if(data< -16||data>=4095)return -1;
  return y_adc_mv(data>0?(unsigned)data:0,slot==0);
 }
-/* The regular sample may predate a long idle interval or a USB transition.
- * Never upgrade pack qualification from this supplementary measurement. */
-int power_request_mv(enum y_load type){
- if(!y_may_start(&pass,type)||path.waiting||atomic_get(&edge))return 0;
- uint32_t at=k_uptime_get_32();
+/* These are local nRF GPIOs. Never hold interrupts across an ADC conversion,
+ * SPI/I2C, NOR, PM operation or sleep. Inspect pending PG edges as well as
+ * the levels; a disconnect + reconnect can otherwise impersonate steady USB. */
+static bool contacts(int *good,int *thermal){
+ *good=gpio_pin_get_dt(&pg);
+ *thermal=gpio_pin_get_dt(&pack_ok);
+ if(*good<0||*thermal<0){badge.faults|=YF_GUARD;return false;}
+ return !atomic_get(&edge);
+}
+/* Do not subtract two independently floored millisecond timestamps. One
+ * extra RTC cycle covers unknown phase at the start of the conversion. */
+static uint32_t age_ms(uint32_t cycles){
+ uint32_t delta=k_cycle_get_32()-cycles;
+ if(delta>=CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC)return 1000u;
+ return k_cyc_to_ms_ceil32(delta+1u);
+}
+bool power_charge_valid(uint32_t sample_cycles,uint32_t limit_ms){
+ int good,thermal;
+ return pack.on&&pass.usb&&path.usb&&!path.waiting&&contacts(&good,&thermal)
+        &&good==1&&thermal==1&&age_ms(sample_cycles)<=limit_ms;
+}
+/* A load-specific, single-use decision. Only the short raise callback may
+ * touch the pin. The caller never receives a voltage it can reuse later. */
+int power_start(enum y_load type,int (*raise)(void *),void *ctx){
+ if(!raise)return -EINVAL;
+ if(!y_may_start(&pass,type)||path.waiting||atomic_get(&edge))return Y_POWER_DEFER;
+ uint32_t at=k_cycle_get_32();
  int mv=read_mv(0);
- int cable_now=gpio_pin_get_dt(&pg),contact=gpio_pin_get_dt(&pack_ok);
- if(mv<0||mv>4500){badge.faults|=YF_ADC;return 0;}
- if(cable_now<0||contact<0){badge.faults|=YF_GUARD;return 0;}
- if(!y_fresh_start(&pass,type,&path,mv,cable_now,contact,k_uptime_get_32()-at))return 0;
- return atomic_get(&edge)?0:mv;
+ if(mv<0||mv>4500){badge.faults|=YF_ADC;return Y_POWER_DEFER;}
+ int good,thermal,rc=Y_POWER_DEFER;
+ unsigned irq=irq_lock();
+ if(contacts(&good,&thermal)&&
+    y_fresh_start(&pass,type,&path,mv,good,thermal,age_ms(at)))
+  rc=raise(ctx)?-EIO:0;
+ irq_unlock(irq);
+ return rc;
 }
 int power_init(void){
  if(!gpio_is_ready_dt(&pack_ok)||gpio_pin_configure_dt(&pack_ok,GPIO_INPUT|GPIO_PULL_UP)
@@ -58,6 +83,7 @@ int power_init(void){
  return measured?0:-EIO;
 }
 void power_poll(void){
+ uint32_t cycles=k_cycle_get_32();
  uint32_t now=k_uptime_get_32();
  bool transition=atomic_set(&edge,0)!=0;
  int pg_read=gpio_pin_get_dt(&pg),contact=gpio_pin_get_dt(&pack_ok);
@@ -97,6 +123,6 @@ void power_poll(void){
  cc_at=now;
  int a=read_mv(1),b=read_mv(4);
  if(a<0||b<0)badge.faults|=YF_ADC;
- bool ok=y_cc_step(&cable,now,gpio_pin_get_dt(&pg)>0&&k_uptime_get_32()-now<=4,a,b);
- badge.usb_high=guard_charge(ok,now);
+ bool ok=y_cc_step(&cable,now,power_charge_valid(cycles,Y_SAMPLE_LIMIT_MS),a,b);
+ badge.usb_high=guard_charge(ok,cycles);
 }

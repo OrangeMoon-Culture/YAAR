@@ -8,7 +8,7 @@
 
 独立实现的离线相遇挂件。AK50 对应约 50 × 100 mm 通行认证，EF47 对应约 47 × 120 mm 白名单凭证。配套程序使用自有协议，不能接入原厂设备或服务。
 
-1.6.0 增加[离线行程](docs/10-离线行程.md)，四个固件目标与混合型号试验台都可使用。查看[四份工程包](hardware/prototype/README.md)、[引脚和内存复核](verification/firmware.txt)及[D2 的上电、振动、屏幕与色彩检查](docs/09-D2振动与裸屏.md)。模拟与软件测试不能替代实板或安全认证。
+1.6.1 缩短待机前的灯轨通电时间，修正振动收尾和[负载交接](docs/08-拔线与负载交接.md)，附[整组驱动注错记录](verification/rails.txt)。1.6.0 增加[离线行程](docs/10-离线行程.md)，四个固件目标与混合型号试验台都可使用。查看[四份工程包](hardware/prototype/README.md)、[引脚和内存复核](verification/firmware.txt)及[D2 的上电、振动、屏幕与色彩检查](docs/09-D2振动与裸屏.md)。模拟与软件测试不能替代实板或安全认证。
 
 ![D2 两种尺寸的卡面与电子纸面](docs/preview/fd2-gallery.png)
 
