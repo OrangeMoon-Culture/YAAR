@@ -1,0 +1,2 @@
+PASS AK50E 121 nets 533 live pads, 6 negative controls caught
+PASS EF47E 121 nets 533 live pads, 6 negative controls caught

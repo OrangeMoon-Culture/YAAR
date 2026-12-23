@@ -4,7 +4,7 @@
 
 **C1 已暂停打样。** 断电时仍有电容带电，原稳压器的反向电流上限尚无保证。若 3V3 低至 3.05 V，最差分压与偏置组合还会使 NTC2 低温停充点降到约 −1.7 °C。弱供电和快速掉电属于单独的验证条件。C1 及更早工艺包仅供历史对照，禁止接实物锂电池。
 
-当前主板为 [C2 原尺寸评审版](hardware/README.md)和 [D2 裸屏评审版](hardware/D2/README.md)。两版已更换稳压器并加入独立欠压联锁。未做实物验证，上电只使用限流台源、电子负载和电池模拟器。
+当前主板为 [C2 正面灯](hardware/README.md)、[D2 加长侧灯](hardware/D2/README.md)和 [E1 逐光](hardware/E1/README.md)。三版已更换稳压器并加入独立欠压联锁。未做实物验证，上电只使用限流台源、电子负载和电池模拟器。
 
 独立实现的离线相遇挂件。AK50 对应约 50 × 100 mm 通行认证，EF47 对应约 47 × 120 mm 白名单凭证。配套程序使用自有协议，不能接入原厂设备或服务。
 
@@ -24,7 +24,7 @@
 
 **1.7.0 [独行与下一声](docs/11-独行与下一声.md)** 可以在退出相遇后保留行程和计时。左键问下一声还有多久，手里感受节奏，灯位核对场次。也可以先打开首页的“独行 · 试试下一声”，不用连接实物。
 
-1.6.1 缩短待机前的灯轨通电时间，修正振动收尾和[负载交接](docs/08-拔线与负载交接.md)，附[整组驱动注错记录](verification/rails.txt)。1.6.0 增加[离线行程](docs/10-离线行程.md)，四个固件目标与混合型号试验台都可使用。查看[四份工程包](hardware/prototype/README.md)、[引脚和内存复核](verification/firmware.txt)及[D2 的上电、振动、屏幕与色彩检查](docs/09-D2振动与裸屏.md)。模拟与软件测试不能替代实板或安全认证。
+1.6.1 缩短待机前的灯轨通电时间，修正振动收尾和[负载交接](docs/08-拔线与负载交接.md)，附[整组驱动注错记录](verification/rails.txt)。1.6.0 增加[离线行程](docs/10-离线行程.md)，四个固件目标与混合型号试验台都可使用。查看[六份工程包](hardware/prototype/README.md)、[引脚和内存复核](verification/firmware.txt)及[D2 的上电、振动、屏幕与色彩检查](docs/09-D2振动与裸屏.md)。模拟与软件测试不能替代实板或安全认证。
 
 ![D2 两种尺寸的卡面与电子纸面](docs/preview/fd2-gallery.png)
 
@@ -36,8 +36,10 @@
 | 终末地 | [EF47](hardware/EF47/EF47.kicad_pro) | 47 × 120 | [FA2 正面灯](mechanical/prototype/EF47-FA2.zip) | [透光窗](output/pdf/YAAR-C2-inserts.pdf) |
 | 明日方舟 | [AK50D](hardware/D2/AK50D/AK50D.kicad_pro) | 50 × 114 | [FD2 侧灯](mechanical/prototype/AK50D-FD2.zip) | [侧灯刻度](output/pdf/YAAR-FD2-inserts.pdf) |
 | 终末地 | [EF47D](hardware/D2/EF47D/EF47D.kicad_pro) | 47 × 134 | [FD2 侧灯](mechanical/prototype/EF47D-FD2.zip) | [侧灯刻度](output/pdf/YAAR-FD2-inserts.pdf) |
+| 明日方舟 | [AK50E](hardware/E1/AK50E/AK50E.kicad_pro) | 50 × 100 | [E1 电路评审](hardware/E1/README.md) | [装配图第 3 页](output/pdf/AK50E-E1-assembly.pdf) |
+| 终末地 | [EF47E](hardware/E1/EF47E/EF47E.kicad_pro) | 47 × 120 | [E1 电路评审](hardware/E1/README.md) | [装配图第 3 页](output/pdf/EF47E-E1-assembly.pdf) |
 
-选择 [FA2](mechanical/fa2.md) 可保持 PCB 与卡片同尺寸，模型厚 26.18 mm。选择 [FD2](mechanical/fd2.md) 可让开不透光卡面，模型厚 20.86 mm，主板向下加长 14 mm，保留两种原卡尺寸。
+选择 [FA2](mechanical/fa2.md) 可保持 PCB 与卡片同尺寸，模型厚 26.18 mm。选择 [FD2](mechanical/fd2.md) 可让开不透光卡面，模型厚 20.86 mm，主板向下加长 14 mm，保留两种原卡尺寸。E1 保留侧灯与裸屏，将主板缩回两种原卡尺寸，增加环境光传感器和总线阻尼。E1 的固件和外壳独立验证，禁止套用前两版。
 
 ## 直接体验
 

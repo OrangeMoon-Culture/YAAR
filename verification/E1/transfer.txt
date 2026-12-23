@@ -1,0 +1,11 @@
+YAAR E1 / forced DC draws at the panel and haptic rail. No feedback or lithium qualification.
+Input 40 mA logic plus 15 mA SYS. Glass 260 mA for 40 us / 2 ms. LRA driver 100 mA for 2 ms.
+Totals include pressure controls. Check only panel-related columns for glass cases.
+Assume <=0.59 ohm battery path and <=0.52 ohm from the regulator output to glass.
+Monitor C2 separately. Its ERM regulator and complete module are different.
+glass_packet 108/108 [V,A] syslo=3.40992, logic=3.10089, packpk=0.31417, passpk=0.30000, panel=2.97523, maxdrop=0.13520, reverse=-0.00000, busyh=0.50632, gpioh=0.24944, gpiol=0.19504
+glass_long 108/108 [V,A] syslo=3.35815, logic=2.97815, packpk=0.31500, passpk=0.30000, panel=2.84295, maxdrop=0.13520, reverse=-0.00000, busyh=0.47395, gpioh=0.23350, gpiol=0.16859
+haptic 108/108 [V,A] syslo=3.25095, logic=3.07095, packpk=0.15500, passpk=0.14000, haplo=3.04695, hmin=0.89728, hrev=0.00000
+10 limiting cases at 75 ns vs 300 ns; maximum absolute metric change 0.000053 V or A.
+Overlapping 400 mA requests: 2/8 had no simulated voltage violation but exceed 300 mA and must be blocked upstream.
+324/324 target cases, 20/20 controls rejected.

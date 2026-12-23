@@ -23,19 +23,29 @@ def check(ok, msg):
 
 
 def params(data, extra):
+    """Substitute explicit .param declarations only, leaving SPICE comments intact."""
+    lines = data.splitlines(keepends=True)
     for k, v in extra.items():
-        data, n = re.subn(
-            r"(?<=\s)" + re.escape(k) + r"=\S+", k + "=" + str(v), data, count=1, flags=re.I
-        )
-        check(n == 1, k)
-    return data
+        n = 0
+        pattern = re.compile(r"(?<=\s)" + re.escape(k) + r"=\S+", re.I)
+        for i, line in enumerate(lines):
+            if re.match(r"^[ \t]*\.param\s", line, re.I):
+                fields, sep, comment = line.partition("$")
+                fields, hits = pattern.subn(lambda _: k + "=" + str(v), fields)
+                lines[i] = fields + sep + comment
+                n += hits
+        check(n == 1, f"{k} should have one .param definition, got {n}")
+    return "".join(lines)
 
 
-def measurement(spec):
+def measurement(spec, *, interconnect=None):
     idx, model, config = spec
     folder = TEMP / f"{idx:03}_{model}"
     folder.mkdir(parents=True, exist_ok=True)
     data = params((MODEL / (model + ".cir")).read_text("utf8"), config)
+    if interconnect is not None:
+        check(data.count("* @BOARD@") == 1, "interconnect placeholder")
+        data = data.replace("* @BOARD@", interconnect.strip())
     (folder / "run.cir").write_text(data, encoding="utf8")
     result = subprocess.run(
         [COMMAND, "-b", "run.cir"],

@@ -1,7 +1,7 @@
 """Single-page D2 schematic. Dimensions are multiples of 50 mil."""
 
 
-def groups():
+def groups(rev="D2"):
     pos = {}
     boxes = []
 
@@ -74,11 +74,20 @@ def groups():
     row("C13 C14 C15 R17 J4 R52 R53 C46 C47 TP17", 94, 302, 36, 10)
     area(3, 355, 53, "14   State indicators", "Active low   /   power, link, state, alert")
     row("R35 R36 R37 R38 D17 D18 D19 D20", 21, 374, 36, 14, 4)
+    if rev == "E1":
+        area(2, 414, 39, "15   Ambient light", "VEML7700-TR   /   I2C 0x10   /   side view")
+        at("U15", 38, 437)
+        at("C48", 114, 437)
+        area(1, 414, 39, "16   Bus damping", "Bidirectional data   /   source clock")
+        row("R54 R55 R56 R57 R58 R59 R60 R61 R62 R63", 17, 430, 30, 13, 5)
+    # Lower right of the A1 worksheet is occupied by the KiCad title block.
+    assert all(x + w < 565 or y + h < 430 for x, y, w, h, *_ in boxes)
     return boxes, pos
 
 
 def header(model, t):
-    t(17, 16, "YAAR     /     " + model + "    D2", 4.2, True)
+    day = model.endswith("E")
+    t(17, 16, "YAAR     /     " + model + ("    E1" if day else "    D2"), 4.2, True)
     t(
         122,
         16,
@@ -121,30 +130,42 @@ def header(model, t):
     t(
         17,
         435,
-        "Do not fit C2 firmware, display module, ERM or optical components on D2.   /   See pins.csv and via_fill.csv.",
+        "E1 only    /    J2 mates from the right. U15 faces the left edge.   /   See pins.csv and via_fill.csv."
+        if day
+        else "Do not fit C2 firmware, display module, ERM or optical components on D2.   /   See pins.csv and via_fill.csv.",
         1.8,
     )
 
 
 def silk(model, d, w, h, txt, line):
     m = w / 2
+    day = model.endswith("E")
     yield txt(m, 2.0, "RF   /   NO METAL", 0.9, "B")
     yield txt(m, 7.9, "Y A A R", 2.15, "B")
-    yield txt(m, 11.4, f"{model}    /    D2", 1.1, "B")
+    yield txt(m, 11.4, f"{model}    /    " + ("E1" if day else "D2"), 1.1, "B")
     yield txt(m, h - 4.7, "5 V IN", 0.89, "B")
     yield txt(m, h - 15, "OPTICAL SIDE", 0.92, "B")
     for j, label in enumerate(("V", "D", "G", "C", "R")):
         yield txt(w - 3.55, 7.3 + j * 2, label)
     yield txt(2.7, 12.8, "RTC", 0.82)
-    yield txt(6.6, 32.6, "RIGHT")
+    if day:
+        yield txt(4.3, 15.5, "ALS")
+        yield txt(5.5, 40.3, "RIGHT")
+    else:
+        yield txt(6.6, 32.6, "RIGHT")
     yield txt(w - 4.0, 40.2, "LEFT")
-    yield txt(7.8, h - 39.1, "4   1S   1")
-    yield txt(7.8, h - 37.5, "-   T2 T1   +")
-    yield txt(8.9, 69.97, "+  LRA  -")
-    yield txt(12.2, 61.48, "HAP")
+    if day:
+        yield txt(m + 3.3, h - 27.4, "1+   T  T  -4", 0.8, "F", 90)
+        yield txt(8.9, h - 28.2, "+  LRA  -")
+        yield txt(8.5, h - 27.9, "HAP", 0.82, "B")
+    else:
+        yield txt(7.8, h - 39.1, "4   1S   1")
+        yield txt(7.8, h - 37.5, "-   T2 T1   +")
+        yield txt(8.9, 69.97, "+  LRA  -")
+        yield txt(12.2, 61.48, "HAP")
     yield txt(m + 5, h - 44.5, "PROTECTED   1S", 1.20)
     yield txt(m + 5, h - 41.5, "4.20 V     /     2 NTC", 0.9)
-    yield txt(m + 5, h - 37.8, model + "    D2", 1.3)
+    yield txt(m + 5, h - 37.8, model + ("    E1" if day else "    D2"), 1.3)
     yield txt(m + 18.1, 23.7, "GDEY0154D67", 0.84, "F", 90)
     yield txt(m + 15.9, 28.25, "1", 0.84)
     yield txt(m + 16.0, 17.8, "24", 0.84)
@@ -189,9 +210,18 @@ def silk(model, d, w, h, txt, line):
         *[(q, -1.25, -1.86) for q in ("Q2", "Q3", "Q4")],
     ]:
         c = d[ref]
+        if day:
+            if ref == "U10":
+                dx, dy = 1.22, -1.55
+            if ref in ("U14", "Q4"):
+                dy = -dy
         yield line(
             c.x + dx - 0.13, c.y + dy, c.x + dx + 0.13, c.y + dy, 0.27, "B" if c.side else "F"
         )
+
+    if day:
+        p = d["U15"]
+        yield line(0.93, p.y - 2.75, 1.37, p.y - 2.75, 0.22)
 
 
 def optical(self):
@@ -264,13 +294,27 @@ def gauge(self):
     self.text(15, 203, "J2    /    保护包    4P", 9, WHITE)
     self.text(80, 203, "J3    /    GDEY0154D67 裸屏    24P    下接触", 9, WHITE)
     for i, n in enumerate(["PACK+    保护包正极", "NTC1    充电温度探头", "NTC2    独立温度联锁", "PACK-    保护包负极"]):
+        if b.rev == "E1":
+            pin = b.lands[f"J2.{i+1}"]
+            require(abs(pin.y - (b.h - 27.4 + 1.5 - i)) < 0.001, pin.name())
         y = 210.3 + i * 6.6
         if not i % 2:
             self.rect(12, y - 3.3, 62, 6.6, SMOKE)
         self.text(15, y, i + 1, 9, ACCENT if not i else TEAL, BOLD)
         self.text(22, y, n, 9, INK)
     self.rect(12, 235, 62, 26, PALE)
-    self.para(240, ["J2 开口向上，1 脚在右。", "仅限单节双探头保护包。", "J4 接线性振子，两端都禁止接地。"], 15, 8, 8.6, INK)
+    self.para(
+        240,
+        [
+            "J2 开口向右，1 脚在下。" if b.rev == "E1" else "J2 开口向上，1 脚在右。",
+            "仅限单节双探头保护包。",
+            "J4 接线性振子，两端都禁止接地。",
+        ],
+        15,
+        8,
+        8.6,
+        INK,
+    )
     for i in range(24):
         p = b.lands[f"J3.{i+1}"]
         require(abs(p.y - (28.7 - 0.5 * i)) < 0.001, p.name())

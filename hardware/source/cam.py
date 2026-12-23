@@ -445,7 +445,7 @@ def ipc(b, path):
 COPPER = ("F", "In1", "In2", "In3", "In4", "B") if REV=="C2" else (
     "F","In1","In2","In3","In4","In5","In6","B")
 BOTTOM=len(COPPER)-1
-LIVE,NC=(96,31) if REV=="C2" else (111,34)
+LIVE,NC=(96,31) if REV=="C2" else (121 if REV=="E1" else 111,34)
 FUNCTIONS = {
     **{
         f"{p}_Cu": f"Copper,L{i}," + ("Top" if i == 1 else "Bot" if i == len(COPPER) else "Inr")

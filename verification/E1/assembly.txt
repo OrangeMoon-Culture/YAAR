@@ -1,0 +1,30 @@
+YAAR E1 / saved board assembly checks / mm, F view, origin top left, +Y down
+100 um rectangular apertures. Fabrication registration tolerances are not included.
+PASS AK50E VEML7700-TR front, pin 1 north, 0x10 bus and bypass, rotated gauge and 4-way J2 mating corridor
+
+AK50E SHA256 (LF) 09aea98a07c514c14753c3bab69e10c50c520c66a372169c56396eabe984d1e8
+PASS J1 slots/pegs/CC, J2 battery, J3 display, J4 motor and two side keys
+PASS 6 mm JST disengagement paths against other F lands
+PASS E73 S1C 43 assignments, 26 x 3.6 antenna clearance, max SPI clock/data or SW run below shield 0.000
+PASS 10 APFA orientations, VSSOP LRA, isolated active-high switch, 24 FH12 contacts, pump polarities and passives, PTCs and status
+PASS SGM2210 RCP, TLV803EA30 charge / TLV803EA26 MCU reset, C23 discharge path and 4 NTC divider values
+PASS MEMS pad escape, poured ground exclusion, no via or centre trace, 79.12% paste target
+PASS 160 machine placement candidates, 4 PTH stakes, J4 leads and test pads excluded
+PASS 554 apertures, minimum web: mask 0.100 stencil 0.150
+PASS lowest area ratio 0.7333 at 100 um, min aspect 2.00. Reject 120 um unmodified (0.6111)
+PASS EP nominal paste ratios: U2 59.88%, U4 61.89%, U9 87.50%, U10 58.13%
+PASS 86 controlled assembly mutations rejected
+PASS EF47E VEML7700-TR front, pin 1 north, 0x10 bus and bypass, rotated gauge and 4-way J2 mating corridor
+
+EF47E SHA256 (LF) 40092c804a55b81663b6406e9527c3ef2c35caec97b6c1fa6dbea4dfc0e30e80
+PASS J1 slots/pegs/CC, J2 battery, J3 display, J4 motor and two side keys
+PASS 6 mm JST disengagement paths against other F lands
+PASS E73 S1C 43 assignments, 26 x 3.6 antenna clearance, max SPI clock/data or SW run below shield 0.000
+PASS 10 APFA orientations, VSSOP LRA, isolated active-high switch, 24 FH12 contacts, pump polarities and passives, PTCs and status
+PASS SGM2210 RCP, TLV803EA30 charge / TLV803EA26 MCU reset, C23 discharge path and 4 NTC divider values
+PASS MEMS pad escape, poured ground exclusion, no via or centre trace, 79.12% paste target
+PASS 160 machine placement candidates, 4 PTH stakes, J4 leads and test pads excluded
+PASS 554 apertures, minimum web: mask 0.100 stencil 0.150
+PASS lowest area ratio 0.7333 at 100 um, min aspect 2.00. Reject 120 um unmodified (0.6111)
+PASS EP nominal paste ratios: U2 59.88%, U4 61.89%, U9 87.50%, U10 58.13%
+PASS 86 controlled assembly mutations rejected

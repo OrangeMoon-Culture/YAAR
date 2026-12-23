@@ -1,0 +1,31 @@
+E1 / distributed bus sensitivity / ngspice 36 / engineering screen
+Two PCBs, 1 nominal 100 kbit/s bit, SCL host drive, SDA all possible sources.
+Private bus far node labelled als in the common circuit means U8 in HAP runs.
+Board-derived spans. L 0.65 nH/mm + 1 nH/via times 0.65 or 1.4. C allowances x0.7 or x1.
+0.1 or 20 pF extra at far node. +/−5 mV offset, +/−8 uA leakage, 1% resistors.
+12..133.4 ohm resistive switches, command transitions 3..75 ns. No I/O clamps or coupled fields.
+Not IBIS. Low and high plateaus sampled at all ports. Edge times only at host and U15 or U8.
+The 30/70% windows below assume a 5 us driven half-cycle, not actual TWIM timing.
+Required: 0.34 V settled low, 70% VDD high, −0.25..min(VDD+0.25,3.6) V, 300 ns edges, 3 mA static sink.
+High-window estimate >=4.0 us and low interval >=4.7 us. These are single-bit screens only.
+PASS 720/720 target sweeps, over 20 board / signal / driver combinations.
+PASS 20/20 bridged controls detected (ring).
+PASS 20/20 overload controls detected (edge).
+PASS 20/20 weak controls detected (VOL).
+AK50E SDA     216   VOL 0.3133 V   swing 0.0194..3.3987 V   rise 271.58 ns   fall 38.36 ns   low/high 5.025/4.584 us min
+AK50E SCL      36   VOL 0.2453 V   swing -0.0745..3.3984 V   rise 268.23 ns   fall 30.80 ns   low/high 5.037/4.591 us min
+AK50E HAP_SDA  72   VOL 0.2926 V   swing 0.0140..3.4030 V   rise 117.66 ns   fall 21.47 ns   low/high 5.014/4.783 us min
+AK50E HAP_SCL  36   VOL 0.2226 V   swing 0.0140..3.4024 V   rise 118.69 ns   fall 17.27 ns   low/high 5.016/4.782 us min
+EF47E SDA     216   VOL 0.3136 V   swing 0.0194..3.3987 V   rise 274.09 ns   fall 38.56 ns   low/high 5.025/4.580 us min
+EF47E SCL      36   VOL 0.2453 V   swing -0.0475..3.3984 V   rise 273.31 ns   fall 31.30 ns   low/high 5.038/4.584 us min
+EF47E HAP_SDA  72   VOL 0.2926 V   swing 0.0140..3.4030 V   rise 125.02 ns   fall 22.13 ns   low/high 5.015/4.773 us min
+EF47E HAP_SCL  36   VOL 0.2229 V   swing 0.0140..3.4024 V   rise 126.03 ns   fall 17.86 ns   low/high 5.017/4.773 us min
+14 selected extrema rerun at 0.25 ns instead of 1 ns.
+   low          absolute change <= 0.0000032
+   dip          absolute change <= 0.0000361
+   peak         absolute change <= 0.0000000
+   rise_ns      absolute change <= 0.6181000
+   fall_ns      absolute change <= 0.0269320
+   t_low_us     absolute change <= 0.0004910
+   t_high_us    absolute change <= 0.0001300
+Measure every populated board with low-capacitance probes. Verify pin limits, timing, noise and ACK on real parts.

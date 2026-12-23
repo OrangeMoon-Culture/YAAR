@@ -1,0 +1,24 @@
+E1 switched DRV2605L. Behavioral slopes, no silicon or battery qualification.
+216 parameter cases. Commanded 160/288/500 us 10-90%, 180..900 us dead time; 75..330 ohm QOD.
+Peak includes 40 mA base. C14+15 plus up to all of C13 charged as a lump. REG decay inside the chip unknown.
+slope_10_90_kVs      min 5.082282   case 141
+slope_1_2_kVs        min 5.078462   case 138
+slope_18_2_kVs       min 5.083884   case 141
+rise_us              max 514.270000   case 138
+on_ms                max 1.479590   case 129
+min_core_V           min 2.999790   case 78
+min_driver_V         min 3.041996   case 75
+pk_request_A         max 0.188149   case 150
+pk_ramp_A            max 0.148149   case 150
+ramp_uC              max 29.735900   case 210
+off_mV               max 3.444411   case 152
+scl_delta_mV         max 6.557031   case 144
+9 extrema recomputed with 150 vs 600 ns steps. Max normalized difference 1.5123% (floor .05 in listed units).
+PASS 216 within model assumptions, 18 negative controls detected.
+slow: slope
+abrupt: draw logic
+late: slope ready motor
+open_qod: discharge
+pull_to_core: discharge backfeed
+excess_run: draw logic motor
+Scope TP17 at U8, REG, ON and driver outputs. Check every re-enable after dips and fast restarts. No guarantee on POR.

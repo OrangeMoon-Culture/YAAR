@@ -1,0 +1,34 @@
+YAAR E1 distributed open-drain bus. One 100 kbit/s bit, design envelopes only.
+* The calling script supplies the passive PCB section from day_bus.py.
+* A single sink and all applicable monitor ports are instantiated in @BOARD data.
+.param rail=3.38 pull=1690 extra=20p cscale=1 lscale=1
+.param damp=1 rd=80 slew=10n offset=5m leak=8u step=1n
+.param von='rail*.70' voff='rail*.30'
+Vdd vdd 0 {rail}
+Rup vdd bias {pull}
+Vg ret 0 {offset}
+Vcmd ctl 0 DC 0 PULSE(0 1 .5u {slew} {slew} {5u-slew} 10u)
+Ileak als ret {leak}
+Bals local 0 V=V(als,ret)
+* @BOARD@
+.options method=gear maxord=2 reltol=0.0001 abstol=1p
+.tran {step} 10.45u 0 {step}
+.meas tran low_als MAX v(local) FROM=1u TO=5u
+.meas tran low_host MAX v(host) FROM=1u TO=5u
+.meas tran high_als MIN v(local) FROM=7.5u TO=10u
+.meas tran high_host MIN v(host) FROM=7.5u TO=10u
+.meas tran dip_als MIN v(local)
+.meas tran dip_host MIN v(host)
+.meas tran top_als MAX v(local)
+.meas tran top_host MAX v(host)
+.meas tran tr_als TRIG v(local) VAL='voff' RISE=1 TD=5u TARG v(local) VAL='von' RISE=1 TD=5u
+.meas tran tr_host TRIG v(host) VAL='voff' RISE=1 TD=5u TARG v(host) VAL='von' RISE=1 TD=5u
+.meas tran tf_als TRIG v(local) VAL='von' FALL=1 TARG v(local) VAL='voff' FALL=1
+.meas tran tf_host TRIG v(host) VAL='von' FALL=1 TARG v(host) VAL='voff' FALL=1
+.meas tran lowtime TRIG v(local) VAL='voff' FALL=1 TARG v(local) VAL='voff' RISE=1 TD=5u
+.meas tran setup WHEN v(local)='von' RISE=1 TD=5u
+.meas tran setup_host WHEN v(host)='von' RISE=1 TD=5u
+.meas tran source_v FIND v(active) AT=3u
+.meas tran driver_i FIND v(drain) AT=3u
+.meas tran supply FIND i(Vdd) AT=3u
+.end

@@ -17,7 +17,7 @@ REPORT = report_path("cam.txt")
 TABLES = {"assembly.csv", "placement.csv", "BOM.csv", "pins.csv", "via_fill.csv"}
 DOC = "READ-FIRST.txt"
 MANIFEST = "sha256.json"
-SLIM = REV == "D2"
+SLIM = REV in ("D2", "E1")
 
 
 def normalized(path):
@@ -81,7 +81,18 @@ def notes(m):
             "- Verify D1-D10 optical direction outwards. D21-D23 cathodes follow assembly drawing.\n"
             "  Confirm L2 height, J3 toe solder volume and EP coverage on the first articles."
         )
-    else:
+    if REV == "E1":
+        notice = (
+            "E1   /   Side view light sensor, transverse pack, raw glass and differential LRA.\n"
+            "E1 专用。禁止跨版换用开孔图、线束或固件。感光器朝左，电池座朝右，双排侧灯朝板外。"
+        )
+        places = 160
+        wiring += (
+            "\n- U15 VEML7700-TR faces left on F, pin 1 toward antenna. Keep the window clean. No top-view part."
+            "\n- J2 mates from the right on F. Pin 1 PACK+ is nearest USB. Check both NTC returns to pin 4."
+            "\n- TP17 is on B. Use only the E1 jig definition. Confirm wire clearance before fitting a dummy pouch."
+        )
+    elif not SLIM:
         notice = "C2   /   SGM2210 LDOs, dual supervisors and revised thermal guard.\n需按 C2 全包备料、生产。禁用旧版稳压器、温控电阻或钢网。"
         layers, label, places = 6, "六", 125
         order = "In3 信号与 3V3 / In4 GND / B。"
@@ -273,9 +284,19 @@ def examine(m, data, tables, d, mutations):
         [(297, 420), (297, 420), (210, 297)],
         [["元件面装配图", "TP16", "J4", "U11"], ["发光面装配图", "D20", "D10"], ["外形与线束核对", "50 mm", "NTC2"]],
     )
-    need = ["BQ24074", "E73-2G4M08S1C", "TPS61252", "RV-3032", "TLV803EA30", "TLV803EA26", "SGM2210-3.3"]
+    need = [
+        "BQ24074",
+        "E73-2G4M08S1C",
+        "TPS61252",
+        "RV-3032",
+        "TLV803EA30",
+        "TLV803EA26",
+        "SGM2210-3.3",
+    ]
     if SLIM:
         need.extend(["DRV2605L", "GDEY0154D67", "RESE"])
+    if REV == "E1":
+        need.append("VEML7700")
     pdf_check(payload[sch], m, [(841, 594) if SLIM else (594, 420)], [need])
     for n, content in artwork.items():
         (d / n).write_bytes(content)

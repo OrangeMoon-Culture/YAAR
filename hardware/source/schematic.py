@@ -2,9 +2,9 @@
 from cad import *
 
 def layout():
-    if REV=='D2':
+    if REV in ('D2','E1'):
         from slim_drawing import groups
-        return groups()
+        return groups(REV)
     pos={}
     boxes=[]
     def area(x,y,h,title,notes):
@@ -177,7 +177,7 @@ def schematic(model):
     write(BASE/'library/YAAR.kicad_sym','\n'.join([
         '(kicad_symbol_lib (version 20241209) (generator "kicad_symbol_editor")',
         *[make_symbol(s,'') for s in symbols.values()],')']))
-    paper='A1' if REV=='D2' else 'A2'
+    paper='A1' if REV in ('D2','E1') else 'A2'
     lines=['(kicad_sch (version 20250114) (generator "eeschema") (generator_version "9.0")',
            f'(uuid "{uid(model,"sch")}") (paper "{paper}")',
            f'(title_block (title "YAAR / {model}     •     Personal encounter badge") (rev "{REV}") (company "OrangeMoon Culture")',
@@ -185,7 +185,7 @@ def schematic(model):
            '(lib_symbols',*[make_symbol(s,'YAAR:') for s in symbols.values()],')']
     def caption(x,y,t,h=1.4,bold=False):
         lines.append(f'(text {q(t)} (exclude_from_sim no)(at {g(x,y)} 0) {fx(h,False,"left",bold)} (uuid "{uid(model,"text",x,y)}"))')
-    if REV=='D2':
+    if REV in ('D2','E1'):
         from slim_drawing import header
         header(model,caption)
     else:

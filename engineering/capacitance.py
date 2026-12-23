@@ -112,6 +112,8 @@ def read(board, basename):
     folder = ROOT / "hardware"
     if board.endswith("D"):
         folder /= "D2"
+    elif board.endswith("E"):
+        folder /= "E1"
     with (folder / board / (basename + ".csv")).open(
         encoding="utf-8-sig", newline=""
     ) as f:
@@ -119,7 +121,8 @@ def read(board, basename):
 
 
 def scan(board):
-    raw = board.endswith("D")
+    daylight = board.endswith("E")
+    raw = board.endswith(("D", "E"))
     excluded = (EXCLUDED - {"C15"}) | {"C47"} if raw else EXCLUDED
     biases = D_BIASES if raw else BIASES
     nets = defaultdict(dict)
@@ -176,7 +179,7 @@ def scan(board):
                     source(code),
                 ]
             )
-    require(set(values) == set(nets) - excluded and len(values) == (41 if raw else 27), board)
+    require(set(values) == set(nets) - excluded and len(values) == (42 if daylight else 41 if raw else 27), board)
     lines.append(f"{board}   uF                nominal     screen low    screen high")
     for rail in sorted(biases):
         group = [v[1:] for v in values.values() if v[0] == rail]
@@ -198,6 +201,8 @@ def scan(board):
         (27, "SYS", 4.7),
         (23, "T_OK", 0.4),
     ]
+    if daylight:
+        checks.append((48, "+3V3", .06))
     if raw:
         checks += [
             (13, "VREG_H", .55), (14, "HAP_V", .55), (15, "HAP_V", 2.0), (46, "+3V3", 4),
@@ -230,7 +235,7 @@ def main():
     args = parser.parse_args()
     if args.recheck:
         recheck(args.recheck)
-    for group, subdir in [(("AK50","EF47"),""),(("AK50D","EF47D"),"D2")]:
+    for group, subdir in [(("AK50","EF47"),""),(("AK50D","EF47D"),"D2"),(("AK50E","EF47E"),"E1")]:
         publish(group, subdir)
 
 

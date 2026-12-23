@@ -1,0 +1,97 @@
+Typical DC-bias data, initial and temperature tolerance stack, two extra 10% downside margins.
+Direct rail sums exclude switched loads, IC internals and parasitics. No guaranteed minima.
+AK50E   uF                nominal     screen low    screen high
+  +3V3         11 pcs       32.600        14.381         41.291
+  BAT           2 pcs       22.100        10.259         28.459
+  EPD_CORE      1 pcs        1.000         0.591          1.268
+  SW-to-PUMP    1 pcs        4.700         1.380          6.047
+  EPD_V         3 pcs       10.400         5.505         13.266
+  HAP_V         2 pcs        5.700         3.062          7.267
+  SYS           6 pcs       25.900        13.818         33.430
+  T_OK          1 pcs        1.000         0.563          1.268
+  VBAT_SENSE    1 pcs        0.100         0.062          0.128
+  VBUS          2 pcs        4.800         2.022          6.127
+  VCAP          1 pcs        1.000         0.604          1.268
+  VCOM          1 pcs        1.000         0.376          1.278
+  VGH           2 pcs        1.100         0.421          1.406
+  VGL           2 pcs        1.100         0.421          1.406
+  VLED          2 pcs       22.100         9.059         28.459
+  VREG_H        1 pcs        1.000         0.591          1.268
+  VSH1          1 pcs        1.000         0.376          1.278
+  VSH2          1 pcs        1.000         0.376          1.278
+  VSL           1 pcs        1.000         0.376          1.278
+  hap_supply.py C[14, 15]   3.0621..7.2665 in [3, 7.5] uF
+  paper.py C[9, 32, 40]   5.5053..13.2655 in [5.2, 13.3] uF
+  paper.py C[33]   1.3805..6.0466 in [1.2, 6.1] uF
+  paper.py C[35]   0.3755..1.2776 in [0.35, 1.3] uF
+  paper.py C[37]   0.3755..1.2776 in [0.35, 1.3] uF
+  paper.py C[42]   0.0451..0.1280 in [0.045, 0.13] uF
+  paper.py C[43]   0.0451..0.1280 in [0.045, 0.13] uF
+  C16 VBUS       1.960 ..  5.999   >= 1 uF
+  C17 BAT       10.197 .. 28.331   >= 4.7 uF
+  C18 SYS        5.478 .. 12.954   >= 4.7 uF
+  C20 SYS        2.210 ..  5.999   >= 2 uF
+  C21 +3V3       4.294 .. 12.663   >= 1.5 uF
+  C44 +3V3       0.062 ..  0.128   >= 0.06 uF
+  C45 +3V3       0.062 ..  0.128   >= 0.06 uF
+  C26 VLED       8.997 .. 28.331   >= 8 uF
+  C27 SYS        5.478 .. 12.954   >= 4.7 uF
+  C23 T_OK       0.563 ..  1.268   >= 0.4 uF
+  C48 +3V3       0.062 ..  0.128   >= 0.06 uF
+  C13 VREG_H     0.591 ..  1.268   >= 0.55 uF
+  C14 HAP_V      0.563 ..  1.268   >= 0.55 uF
+  C15 HAP_V      2.499 ..  5.999   >= 2 uF
+  C46 +3V3       4.294 .. 12.663   >= 4 uF
+  C33 EPD_SW     1.380 ..  6.047   >= 1.2 uF
+  C35 VGL        0.376 ..  1.278   >= 0.35 uF
+  C37 VGH        0.376 ..  1.278   >= 0.35 uF
+  C42 VGL        0.045 ..  0.128   >= 0.045 uF
+  C43 VGH        0.045 ..  0.128   >= 0.045 uF
+EF47E   uF                nominal     screen low    screen high
+  +3V3         11 pcs       32.600        14.381         41.291
+  BAT           2 pcs       22.100        10.259         28.459
+  EPD_CORE      1 pcs        1.000         0.591          1.268
+  SW-to-PUMP    1 pcs        4.700         1.380          6.047
+  EPD_V         3 pcs       10.400         5.505         13.266
+  HAP_V         2 pcs        5.700         3.062          7.267
+  SYS           6 pcs       25.900        13.818         33.430
+  T_OK          1 pcs        1.000         0.563          1.268
+  VBAT_SENSE    1 pcs        0.100         0.062          0.128
+  VBUS          2 pcs        4.800         2.022          6.127
+  VCAP          1 pcs        1.000         0.604          1.268
+  VCOM          1 pcs        1.000         0.376          1.278
+  VGH           2 pcs        1.100         0.421          1.406
+  VGL           2 pcs        1.100         0.421          1.406
+  VLED          2 pcs       22.100         9.059         28.459
+  VREG_H        1 pcs        1.000         0.591          1.268
+  VSH1          1 pcs        1.000         0.376          1.278
+  VSH2          1 pcs        1.000         0.376          1.278
+  VSL           1 pcs        1.000         0.376          1.278
+  hap_supply.py C[14, 15]   3.0621..7.2665 in [3, 7.5] uF
+  paper.py C[9, 32, 40]   5.5053..13.2655 in [5.2, 13.3] uF
+  paper.py C[33]   1.3805..6.0466 in [1.2, 6.1] uF
+  paper.py C[35]   0.3755..1.2776 in [0.35, 1.3] uF
+  paper.py C[37]   0.3755..1.2776 in [0.35, 1.3] uF
+  paper.py C[42]   0.0451..0.1280 in [0.045, 0.13] uF
+  paper.py C[43]   0.0451..0.1280 in [0.045, 0.13] uF
+  C16 VBUS       1.960 ..  5.999   >= 1 uF
+  C17 BAT       10.197 .. 28.331   >= 4.7 uF
+  C18 SYS        5.478 .. 12.954   >= 4.7 uF
+  C20 SYS        2.210 ..  5.999   >= 2 uF
+  C21 +3V3       4.294 .. 12.663   >= 1.5 uF
+  C44 +3V3       0.062 ..  0.128   >= 0.06 uF
+  C45 +3V3       0.062 ..  0.128   >= 0.06 uF
+  C26 VLED       8.997 .. 28.331   >= 8 uF
+  C27 SYS        5.478 .. 12.954   >= 4.7 uF
+  C23 T_OK       0.563 ..  1.268   >= 0.4 uF
+  C48 +3V3       0.062 ..  0.128   >= 0.06 uF
+  C13 VREG_H     0.591 ..  1.268   >= 0.55 uF
+  C14 HAP_V      0.563 ..  1.268   >= 0.55 uF
+  C15 HAP_V      2.499 ..  5.999   >= 2 uF
+  C46 +3V3       4.294 .. 12.663   >= 4 uF
+  C33 EPD_SW     1.380 ..  6.047   >= 1.2 uF
+  C35 VGL        0.376 ..  1.278   >= 0.35 uF
+  C37 VGH        0.376 ..  1.278   >= 0.35 uF
+  C42 VGL        0.045 ..  0.128   >= 0.045 uF
+  C43 VGH        0.045 ..  0.128   >= 0.045 uF
+PASS 84 placements, local and rail checks, matched budgets.

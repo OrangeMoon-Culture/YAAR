@@ -49,7 +49,7 @@ PASS JST 251 insertion poses, 1004 arc length checks; variation <1 nm.
   Return lead to pack: 1.8650 mm.
 PASS staged assembly incl. rear-fed prisms, board nest, unplugged pack, rear lid. 8450 narrow checks <=0.25 pitch.
 PASS 16 drivers from display side, diameter 3.00. Oversize 4.50 rejected at upper board screws.
-PASS 50 members, PCB, CAD source and data hashes. Archive SHA256 dd9413662d61970a0126264a30cd85ab351383d72d879243b6718f743aeff8c9.
+PASS 50 members, PCB, CAD source and data hashes. Archive SHA256 f581ab58ae1e7ed28014b40e32d704ecbd64cf761e25c067ffde1c05c0889419.
 PASS 229 named assembly bodies, 8 untapped STEP blanks, 2 tools; max extent delta 0.000000 mm, relative volume error 0.0000000.
 PASS 28 DXFs incl. XZ prism. Metric extents, closed profiles and volume after independent DXF import.
 PASS print/Frame.stl watertight, minimum near-parallel wall 0.900 mm with 140944 accepted rays.
@@ -111,7 +111,7 @@ PASS JST 251 insertion poses, 1004 arc length checks; variation <1 nm.
   Return lead to pack: 0.3650 mm.
 PASS staged assembly incl. rear-fed prisms, board nest, unplugged pack, rear lid. 8662 narrow checks <=0.25 pitch.
 PASS 18 drivers from display side, diameter 3.00. Oversize 4.50 rejected at upper board screws.
-PASS 50 members, PCB, CAD source and data hashes. Archive SHA256 7101c95aa7df811925339b0a145bd5db9d9a085bc9b57037e5162249853810d3.
+PASS 50 members, PCB, CAD source and data hashes. Archive SHA256 7f731e0bf306991d10b9ebce127cd3e10de0463e6c96466511c46b0ed8932499.
 PASS 231 named assembly bodies, 8 untapped STEP blanks, 2 tools; max extent delta 0.000000 mm, relative volume error 0.0000000.
 PASS 28 DXFs incl. XZ prism. Metric extents, closed profiles and volume after independent DXF import.
 PASS print/Frame.stl watertight, minimum near-parallel wall 0.900 mm with 159758 accepted rays.

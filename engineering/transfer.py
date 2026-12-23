@@ -5,9 +5,8 @@ import csv
 import re
 import spice
 from spice import check
-from slim import BOARDS, component_map
+from raw_panel import BOARDS, REV, OUT, component_map
 
-OUT = spice.ROOT / "verification/D2"
 SOURCES = {
     "battery": dict(maxin=0, after=0, fallat="1.01m"),
     "default": dict(maxin=0.09, after=0.09, fallat="1.01m"),
@@ -154,7 +153,7 @@ def run():
         neg = [i for i, r in enumerate(rows) if r["type"] != "normal"]
         check(len(normal) == 324 and len(neg) == 20, "incomplete scenarios")
         report = [
-            "YAAR D2 / forced DC draws at the panel and haptic rail. No feedback or lithium qualification.",
+            f"YAAR {REV} / forced DC draws at the panel and haptic rail. No feedback or lithium qualification.",
             "Input 40 mA logic plus 15 mA SYS. Glass 260 mA for 40 us / 2 ms. LRA driver 100 mA for 2 ms.",
             "Totals include pressure controls. Check only panel-related columns for glass cases.",
             "Assume <=0.59 ohm battery path and <=0.52 ohm from the regulator output to glass.",

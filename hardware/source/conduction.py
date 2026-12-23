@@ -79,8 +79,8 @@ class Network:
                     else:
                         add((x, y, z), SHEET, BARREL)
             else:
-                add((x, y, 0), (x, y, 1), BARREL * (0.75 if REV == "D2" else 0.65))
-                add((x, y, 1), (x, y, 2), BARREL * (0.25 if REV == "D2" else 0.35))
+                add((x, y, 0), (x, y, 1), BARREL * (0.75 if REV in ("D2", "E1") else 0.65))
+                add((x, y, 1), (x, y, 2), BARREL * (0.25 if REV in ("D2", "E1") else 0.35))
         pts = list(self.parent)
         for p in component_map(model).values():
             for pad in p.absolute():
@@ -217,7 +217,7 @@ def report(board, table, log):
     log.append(
         f"  USB 366 mA worst single-pad round trip {1000*usb:.2f} mV, U2 IN {usb_pin:.3f} V incl. 0.290 Ohm F1 and 4 mV planes"
     )
-    compact = REV == "D2"
+    compact = REV in ("D2", "E1")
     actuator = "LRA" if compact else "ERM"
     sys = sweep(
         "SYS",

@@ -1,9 +1,9 @@
 YAAR D2 / EPD external network / ngspice 36 / 27 C equivalent parameters
 Stimulus-driven stress screen only. No proprietary GDR current control, OTP or panel model.
 AK50D BOM.csv (LF) 6af098c507c2dd032f1fffb9338fe3a61b90cc1a0e17ef615fddfb13370aca9d
-AK50D pins.csv (LF) 098ed0db60fb11d756bbeafac11499d7dda247c0e079018594f39e4d0a5cf1bc
+AK50D pins.csv (LF) ecc7c6828db4a1754a5a8bcb608b1e158d291f7ced0d9b358cc9ced503bb9de4
 EF47D BOM.csv (LF) 6af098c507c2dd032f1fffb9338fe3a61b90cc1a0e17ef615fddfb13370aca9d
-EF47D pins.csv (LF) dcc581ad917690f889dbf584ef611467d15b53374045ee5f56fd603cf2269146
+EF47D pins.csv (LF) fd02ea05e279a9d06e520f19ffb918c8570c31d53bf26508d85b9ac0798df1f8
 PASS 288 prescribed soft ramps, 576 four-pulse packets, 15 reduced-timestep repeats.
 Input 5.2..13.3 uF, fly 2.35..6.1 uF cold / 1.2..6.1 uF hot, HV bank 0.395..1.43 uF at full bias.
 PASS abrupt supply step and excess GDR duty controls tripped the predicates.

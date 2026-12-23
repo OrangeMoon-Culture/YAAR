@@ -25,7 +25,10 @@ def flex(b):
     # After a 90 degree turn viewed from the display, pin 1 is at +Y.
     # Pin 24 is at -Y. The drawing's 9.6 measured to its edge is now
     # relative to the TOP of the glass, not the edge by pin 1.
-    from slim import display
+    if b.rev == "E1":
+        from daylight import display
+    else:
+        from slim import display
 
     gx, gy, gw, gh, _ = display(b.model)
     require(isclose(y, gy - gh / 2 + 9.6 + 12.50 / 2, abs_tol=1e-5), "tail centre mismatch")
@@ -41,16 +44,22 @@ def active(b):
     # DRV2605L DGS0010A. B mounted, pin row order reverses in the F view.
     b.place("U8", 0, "B")
     require(b.mpn["U8"] == "TI DRV2605LDGSR", "U8 variant")
-    b.require_nets("U8", "VREG_H HAP_SCL HAP_SDA GND HAP_V NC HPLUS GND HMINUS HAP_V")
+    b.require_nets(
+        "U8",
+        "VREG_H HAP_SCL "
+        + ("HDATA_D" if b.rev == "E1" else "HAP_SDA")
+        + " GND HAP_V NC HPLUS GND HMINUS HAP_V",
+    )
     b.require_nets("C13", "VREG_H GND")
     b.require_nets("C14", "HAP_V GND")
     b.require_nets("C15", "HAP_V GND")
-    b.place("U14", 270)
+    back = b.rev == "E1"
+    b.place("U14", 90 if back else 270, "B" if back else "F")
     require(b.mpn["U14"] == "TI TPS22917DBVR", "active high switch")
     b.require_nets("U14", "+3V3 GND HAPTIC HAP_CT HAP_V HAP_V")
     for k in range(3):
-        b.geometry("U14", 1 + k, (1 - k) * 0.95, -1.3, 0.60, 1.10)
-        b.geometry("U14", 6 - k, (1 - k) * 0.95, 1.3, 0.60, 1.10)
+        b.geometry("U14", 1 + k, (1 - k) * 0.95, 1.3 if back else -1.3, 0.60, 1.10)
+        b.geometry("U14", 6 - k, (1 - k) * 0.95, -1.3 if back else 1.3, 0.60, 1.10)
     for r, n in (("R52", "HAP_SCL"), ("R53", "HAP_SDA")):
         b.require_nets(r, n + " HAP_V")
         require(b.mpn[r] == "Yageo RC0603FR-072K2L", "switched I2C bias")

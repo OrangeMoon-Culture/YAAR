@@ -15,7 +15,10 @@ def create(model):
     sig=[]
     fixed=[]
     flip=False
-    def pt(a,b):return origin[0]+a, origin[1]+(-b if flip else b)
+    turn=False
+    def pt(a,b):
+        if turn:a,b=-b,a
+        return origin[0]+a, origin[1]+(-b if flip else b)
     def run(net,width,points,layer=0):
         for u,v in zip(points,points[1:]):
             a,b=pt(*u)
@@ -31,6 +34,7 @@ def create(model):
             routed.add(ref)
     # TDFN. Join EP from the south without in-pad vias. Route the battery
     # sense pin to its own local bypass, not through the LED boost supply.
+    turn=REV=='E1'
     origin=d['U10'].x,d['U10'].y
     run('GND',.25,[(0,0),(0,1.4)])
     via('GND',(0,1.4))
@@ -39,13 +43,18 @@ def create(model):
     run('BAT',.20,[(-1,-.3),(-1,.3),(-2.4,.3)])
     done('U10.9 U10.4 U10.6 U10.2 U10.3 C29.1')
     # Wide unswitched path. Sense branches at the fuse rather than the charger.
+    turn=False
     origin=0,h
-    if REV=='D2':
+    if REV=='E1':
+        from day_routes import battery
+        battery(run,via,done,m)
+    elif REV=='D2':
         run('BAT',.22,[(8.5,-29.4),(9.4,-29.4),(10.4,-28.4),(10.6,-28.4)])
     else:
         run('BAT',.22,[(9.4,-29.4),(10.4,-29.4),(11.4,-28.4),(12.4,-28.4)])
-    fuse=[(8.5,-29.4),(8.5,-27.2),(10.5,-25.2)] if REV=='D2' else [(9.4,-29.4),(9.4,-27.7),(11.9,-25.2)]
-    run('BAT',.5,fuse+[(m-9.6,-25.2),
+    if REV!='E1':
+        fuse=[(8.5,-29.4),(8.5,-27.2),(10.5,-25.2)] if REV=='D2' else [(9.4,-29.4),(9.4,-27.7),(11.9,-25.2)]
+        run('BAT',.5,fuse+[(m-9.6,-25.2),
                   (m-9.6,-16.5),(m-8.3,-15.2),(m-5.5,-15.2)])
     done('F2.2')
     origin=d['U11'].x,d['U11'].y
@@ -124,7 +133,12 @@ def create(model):
     run('SYS',.24,[(1.4,-4.2),(1.4,-5.0),(1.3,-5.1)])
     done('U4.37 U4.38 U4.39 U4.40 U4.44 U4.45 U4.46 U4.47 C10.1 C11.1 C12.1 R14.1')
     for n,x,vx in [('LIGHT_EN',-.6,-1.3),('SCL',-.2,-.2),('SDA',.2,.9)]:
-        run(n,.15,[(x,-2.9),(x,-6.8),(vx,-7.5)])
+        if REV=='E1' and n=='SDA':
+            run('DATA_RGB',.15,[(x,-2.9),(x,-4.3),(.4,-4.5),(.4,-5.6)])
+            run(n,.15,[(.4,-6.5),(.4,-7.),(vx,-7.5)])
+            done('R61.1 R61.2')
+        else:
+            run(n,.15,[(x,-2.9),(x,-6.8),(vx,-7.5)])
         via(n,(vx,-7.5))
     done('U4.41 U4.42 U4.43')
     # Guard each outer LED fanout from the adjacent escape vias.
@@ -155,9 +169,10 @@ def create(model):
         done('U4.'+pad.number)
     flip=False
     origin=d['U6'].x,d['U6'].y
-    run('SDA',.15,[(-.8,.8),(-1.5,.8)])
+    data='DATA_ACC' if REV=='E1' else 'SDA'
+    run(data,.15,[(-.8,.8),(-1.5,.8)])
     run('SCL',.15,[(-.8,-.8),(-1.2,-.8),(-1.9,-1.5)])
-    via('SDA',(-1.5,.8))
+    via(data,(-1.5,.8))
     via('SCL',(-1.9,-1.5))
     done('U6.4 U6.1')
     # U6: short outward escapes only. Join like nets outside the package.
@@ -177,15 +192,25 @@ def create(model):
     done('C6.1 C7.1 U6.2 U6.3 U6.9 U6.10 U6.6 U6.7 U6.8')
     # I2C trunk is on B, with a continuous In4 reference. The two drops to U1 attach to this tree.
     origin=0,0
-    if REV=='D2':
+    if REV in ('D2','E1'):
         from slim_routes import analog,flex
         origin=m,0
         analog(run,via,done,m)
         flex(run,via,done)
         origin=0,0
-        from slim_routes import controls,motor
-        motor(run,via,done)
-        controls(run,via,done,m,d['U4'].y+7.5)
+        from slim_routes import motor
+        if REV=='E1':
+            from day_routes import ambient,controls,haptics,master
+            master(run,via,done,m)
+            ambient(run,via,done)
+            controls(run,via,done,m,d['U4'].y+7.5)
+            origin=0,h-94
+            motor(run,via,done)
+            haptics(run,via,done)
+        else:
+            from slim_routes import controls
+            motor(run,via,done)
+            controls(run,via,done,m,d['U4'].y+7.5)
     else:
         yt=d['U4'].y-7.5
         run('LIGHT_EN',.16,[(11.8,yt+10.1),(14.6,yt+7.3),(14.6,yt+2.7),(17.3,yt),(m-1.3,yt)],1)

@@ -10,9 +10,8 @@ import csv, hashlib, math, os
 from pathlib import Path
 import spice
 from spice import check, measurement, ROOT
-from slim import BOARDS, BASE
+from raw_panel import BOARDS, REV, OUT, BASE
 
-OUT = ROOT / "verification/D2"
 if os.path.sep in spice.COMMAND:
     spice.COMMAND = str(Path(spice.COMMAND).resolve())
 
@@ -264,7 +263,7 @@ def audit(a, b):
         return f"{min(mm):.4f}..{max(mm):.4f}"
 
     out = [
-        "YAAR D2 / EPD external network / ngspice 36 / 27 C equivalent parameters",
+        f"YAAR {REV} / EPD external network / ngspice 36 / 27 C equivalent parameters",
         "Stimulus-driven stress screen only. No proprietary GDR current control, OTP or panel model.",
         *evidence,
         f"PASS {len(a)} prescribed soft ramps, {len(b)} four-pulse packets, {len(jobs)} reduced-timestep repeats.",

@@ -29,11 +29,11 @@ from copper import copper, grid as raster
 Z = [0.0]
 for i, gap in enumerate(GAPS):
     Z.append(round(Z[-1] + gap + (FOILS[i] + FOILS[i + 1]) / 2, 7))
-PLANES = {"GND": (1, 4, 6) if REV == "D2" else (1, 4), "SYS": (2,), "+3V3": (3,)}
+PLANES = {"GND": (1, 4, 6) if REV in ("D2", "E1") else (1, 4), "SYS": (2,), "+3V3": (3,)}
 ROUTE = {LAYERS.index(z): k for k, z in enumerate(ROUTING)}
-PANEL_RETURN = "J3.17" if REV == "D2" else "J3.2"
-MOTOR_RETURN = "U8.8" if REV == "D2" else "Q1.2"
-MOTOR_SUPPLY = "U14.1" if REV == "D2" else "U8.1"
+PANEL_RETURN = "J3.17" if REV in ("D2", "E1") else "J3.2"
+MOTOR_RETURN = "U8.8" if REV in ("D2", "E1") else "Q1.2"
+MOTOR_SUPPLY = "U14.1" if REV in ("D2", "E1") else "U8.1"
 SCENARIOS = {
     "GND": [
         ("pack", "J2.4", {"U2.17": 0.7}),
@@ -88,7 +88,7 @@ SCENARIOS = {
             "stack",
             "U2.10",
             {"L1.1": 0.610, "U3.1": 0.230}
-            if REV == "D2"
+            if REV in ("D2", "E1")
             else {"L1.1": 0.610, MOTOR_SUPPLY: 0.150, "U3.1": 0.080},
         ),
     ],
@@ -99,7 +99,7 @@ SCENARIOS = {
 }
 
 
-if REV == "D2":
+if REV in ("D2", "E1"):
     SCENARIOS["GND"] += [
         ("epd-pulse", "J2.4", {"R48.2": 0.24, "J3.17": 0.02, "U1.21": 0.03, "U5.2": 0.01}),
         ("pump-return", "R48.2", {"C35.2": 1.2, "J3.17": 0}),
@@ -113,6 +113,24 @@ if REV == "D2":
     SCENARIOS["+3V3"].append(("lra", "U3.5", {"U14.1": 0.10, "U1.19": 0.04}))
     SCENARIOS["+3V3"].append(("stack", "U3.5", {"U14.1": 0.15, "U1.19": 0.08}))
     SCENARIOS["+3V3"].append(("epd-pulse", "U3.5", {"U1.19": 0.03, "U7.1": 0.26, "Q3.2": 0.01}))
+
+
+if REV == "E1":
+    # ACK while the host is holding SCL low. Stress each pull-up at 3 mA
+    # (higher than the static 1k5 current), ALS at 1 mA and core at 40 mA.
+    SCENARIOS["+3V3"].append(
+        ("als", "U3.5", {"U1.19": 0.040, "U15.2": 0.001, "R2.2": 0.003, "R3.2": 0.003})
+    )
+    SCENARIOS["GND"].append(
+        ("als", "J2.4", {"U1.21": 0.043, "U15.3": 0.004, "U3.2": 0})
+    )
+    # Observe the sensor during other operations without crediting the
+    # optional ground pour on In5 as a parallel return.
+    for label, _, loads in SCENARIOS["GND"]:
+        if label in ("cold", "white", "epd-pulse", "lra", "stack"):
+            loads.update({"U15.3": 0, "U3.2": 0})
+    for label, _, loads in SCENARIOS["+3V3"]:
+        loads.setdefault("U15.2", 0)
 
 
 def bar_resistance(low, high, diameter):
@@ -337,6 +355,18 @@ def summary(fine):
             lines.append(
                 f"    Detector vs divider ground {line:.3f} mV. Rail+ground screen {rail:.3f} mV."
             )
+        if REV == "E1":
+            cases = ["als", "cold", "white", "epd-pulse", "lra", "stack"]
+            delta = max(abs(ground(k, "U15.3") - ground(k, "U1.21")) for k in cases)
+            ground_to_ldo = max(abs(ground(k, "U15.3") - ground(k, "U3.2")) for k in cases)
+            vdd = max(fine[board, "+3V3", k, "U15.2"] for k, _, _ in SCENARIOS["+3V3"])
+            require(delta < 5 and vdd + ground_to_ldo < 10, ("ALS copper budget", delta, vdd, ground_to_ldo))
+            lines.append(
+                f"  ALS vs MCU ground <= {delta:.3f} mV. U15 supply incl U3 reference <= {vdd + ground_to_ldo:.3f} mV loss."
+            )
+            lines.append(
+                "    Sum of separate rail and ground maxima. 1 mA ALS / 3 mA per bus pull-up stress and passive probes under load."
+            )
         detector = sys("detect", "U5.5")
         require(detector < 10, ("SYS to U5", detector))
         lines.append(f"  SYS to U5 with 116 mA distributed load {detector:.3f} mV.")
@@ -365,7 +395,7 @@ def summary(fine):
         lines.append(
             f"  U3.5 to U7.1 and {PANEL_RETURN} return: {fine[board,'+3V3','paper','U7.1']+ground('paper',PANEL_RETURN):.3f} mV before FET, EPD_V and cable."
         )
-        if REV == "D2":
+        if REV in ("D2", "E1"):
             panel = fine[board, "+3V3", "epd-pulse", "U7.1"] + max(
                 ground("epd-pulse", i) for i in ["R48.2", "J3.17"]
             )

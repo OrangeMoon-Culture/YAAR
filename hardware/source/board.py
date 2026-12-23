@@ -5,10 +5,10 @@ from dataclasses import replace
 import math, argparse
 from check import outline
 
-N=8 if REV=='D2' else 6
+N=8 if REV in ('D2','E1') else 6
 LAYERS=('F.Cu',*(f'In{i}.Cu' for i in range(1,N-1)),'B.Cu')
-ROUTING=('F.Cu','In5.Cu' if REV=='D2' else 'In3.Cu','B.Cu')
-GAPS=(.077,.20,.077,.294,.077,.20,.077) if REV=='D2' else (.10,.22,.398,.22,.10)
+ROUTING=('F.Cu','In5.Cu' if REV in ('D2','E1') else 'In3.Cu','B.Cu')
+GAPS=(.077,.20,.077,.294,.077,.20,.077) if REV in ('D2','E1') else (.10,.22,.398,.22,.10)
 FOILS=(.035,*(.018 for _ in range(N-2)),.035)
 assert abs(sum(GAPS)+sum(FOILS)+.02-1.20)<1e-6
 ORIGIN=100.,40.
@@ -178,11 +178,13 @@ def zones(model,nets):
     x,y=r.x+.24,r.y+.69
     key=[(x-.27,y-.24),(x+.27,y-.24),(x+.27,y+.24),(x-.27,y+.24)]
     yield keep('R27_ETCH',key,'"F.Cu"','allowed').replace('(pads not_allowed)','(pads allowed)')
-    if REV=='D2':
+    if REV in ('D2','E1'):
         # Equal-potential GND cusps are exempt from electrical clearance checks,
         # but a 50..120 um etch slot is still a fabrication risk. Remove fill
         # only at the cusps identified from the plotted X2 geometry.
         slots={
+            "AK50E": [("PACK","B",21.41,74.23)],
+            "EF47E": [("FACE","F",18.15,54.35),("INNER","In5",20.25,54.35)],
             "EF47D": [("RGB","F",30.40,66.50),("GATE","F",34.30,112.39),
                       ("ILIM","F",6.83,51.75),("FLY","B",18.50,38.20),("HAP","B",15.31,60.91)],
             "AK50D": [("RGB","F",21.75,51.35),("PACK","In5",27.40,34.30),
@@ -211,7 +213,7 @@ def graphics(model,parts):
     def line(x1,y1,x2,y2,width=.15,side='F'):
         return (f'(gr_line (start {a(x1,y1)}) (end {a(x2,y2)}) (stroke (width {width})(type solid)) '
                 f'(layer "{side}.SilkS") (uuid "{uid(model,"mark",x1,y1,x2,y2,side)}"))')
-    if REV=='D2':
+    if REV in ('D2','E1'):
         from slim_drawing import silk
         yield from silk(model,parts,w,h,txt,line)
         return
@@ -258,8 +260,9 @@ def graphics(model,parts):
 
 def needs_fill(model,x,y):
     w,h=BOARDS[model]
-    if REV=='D2':
-        return ((abs(x-7.1)<.45 and abs(y-49.3)<.8) or
+    if REV in ('D2','E1'):
+        bx,by=(10.9,25.2) if REV=='E1' else (7.1,49.3)
+        return ((abs(x-bx)<.45 and abs(y-by)<.8) or
                 (abs(x-w/2)<1.4 and abs(y-h/2-1.2)<1.9) or
                 (abs(x-w/2+1.5)<.84 and abs(y-(h-16.7))<.84))
     return ((abs(x-8)<.45 and abs(y-.43*h)<.8) or

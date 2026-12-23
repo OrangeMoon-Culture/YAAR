@@ -7,10 +7,9 @@ import csv
 import re
 import spice
 from spice import check
-from slim import BOARDS, component_map
+from raw_panel import BOARDS, REV, OUT, component_map
 from capacitance import scan
 
-OUT = spice.ROOT / "verification/D2"
 # Piecewise design envelopes, not device guarantees or predictions.
 DRIVE = ((3.19, 0.07), (3.36, 2.10), (3.38, 0.07))
 RAMP = (("160u", "180u"), ("288u", "360u"), ("500u", "900u"))
@@ -51,8 +50,20 @@ def verify():
         check(p("TP17") == ["HAP_V"], "missing ramp test point")
         for ref, pin, net in [("R52", 22, "HAP_SCL"), ("R53", 17, "HAP_SDA")]:
             check(d[ref].value == "2k2 1%" and p(ref) == [net, "HAP_V"], ref)
-            check(p("U1")[pin - 1] == net, "private I2C pin")
-            check({c for c in d if net in p(c)} == {"U1", "U8", ref}, "private I2C sharing")
+            members = {c for c in d if net in p(c)}
+            if REV == "E1":
+                rs = "R57" if pin == 22 else "R56"
+                driven = "U8" if pin == 22 else "R63"
+                check(members == {rs, driven, ref}, "private I2C trunk")
+                for name, ic, terminal in [(rs, "U1", pin)] + (
+                    [] if pin == 22 else [("R63", "U8", 3)]
+                ):
+                    branch = p(ic)[terminal - 1]
+                    check(d[name].value == "68 1%" and p(name) == [branch, net], "damping " + name)
+                    check({c for c in d if branch in p(c)} == {ic, name}, "private stub")
+            else:
+                check(p("U1")[pin - 1] == net, "private I2C pin")
+                check(members == {"U1", "U8", ref}, "private I2C sharing")
         values = scan(board)[0]
         for name, lower, upper in [("+3V3", 14, 42), ("HAP_V", 3, 7.5), ("VREG_H", 0.55, 1.3)]:
             cap = [v for v in values.values() if v[0] == name]
@@ -151,7 +162,7 @@ def run():
         errors = [x for x in data if (x["control"] == "normal") == bool(x["rejects"])]
         check(not errors, (len(errors), errors[:2]))
         lines = [
-            "D2 switched DRV2605L. Behavioral slopes, no silicon or battery qualification.",
+            f"{REV} switched DRV2605L. Behavioral slopes, no silicon or battery qualification.",
             f"{len(nominal)} parameter cases. Commanded 160/288/500 us 10-90%, 180..900 us dead time; 75..330 ohm QOD.",
             "Peak includes 40 mA base. C14+15 plus up to all of C13 charged as a lump. REG decay inside the chip unknown.",
         ]
