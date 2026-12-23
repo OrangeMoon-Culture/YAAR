@@ -1,5 +1,5 @@
-Node v24.11.1 / WASM df6adcc02d262e76a2c053dd8862098db3c2335a9f72fb94b60ba9ab76ffae4b
-Firmware 1.9.0
+Node v24.11.1 / WASM 73093f69a18794c8aaa76da6b86cc56b71cbbb52c0aa64b0cfe050b6a2e1877b
+Firmware 1.10.0
 ok 1 - charged BAT reading must cover unplugging bias before every high-load start
 ok 2 - wire primitives and ownership QR match the factory encoding
 ok 3 - AK50 · handshake, applied on close, durable configuration, 20-byte transport
@@ -54,7 +54,12 @@ ok 51 - group-light reply never silently changes timing
 ok 52 - rehearsal lights are four simulated LP5030 registers, no persistent bench data
 ok 53 - phone budget, conservative disconnect, three in-window exposures
 ok 54 - whole-frame ranking penalizes clipping, flat areas and resizes without cropping
-# tests 54
-# pass 54
+ok 55 - shortest circular span includes all members, including at the 2 s seam
+ok 56 - AK50 · four lights converge, split, relay, abandon an absent leader, rejoin and keep the book empty
+ok 57 - AK50D · four lights converge, split, relay, abandon an absent leader, rejoin and keep the book empty
+ok 58 - EF47 · four lights converge, split, relay, abandon an absent leader, rejoin and keep the book empty
+ok 59 - EF47D · four lights converge, split, relay, abandon an absent leader, rejoin and keep the book empty
+# tests 59
+# pass 59
 # fail 0
 # skipped 0

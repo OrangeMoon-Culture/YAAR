@@ -7,6 +7,8 @@ gcc "${flags[@]}" firmware/core/echo.c firmware/core/lights.c tests/core.c -o .w
 .work/test/core | tee verification/core.txt
 gcc "${flags[@]}" firmware/core/echo.c firmware/core/lights.c tests/optics.c -o .work/test/optics
 .work/test/optics | tee verification/D2/colour-frames.txt
+gcc "${flags[@]}" -iquote firmware/simulator firmware/core/{echo,lights,lamp_policy,ring}.c firmware/simulator/mock_ring.c tests/beat.c -o .work/test/beat
+.work/test/beat | tee verification/rhythm.txt
 gcc "${flags[@]}" firmware/core/echo.c firmware/core/nvm.c tests/nvm.c -o .work/test/nvm
 .work/test/nvm | tee verification/flash.txt
 gcc "${flags[@]}" firmware/core/controls.c tests/controls.c -o .work/test/controls

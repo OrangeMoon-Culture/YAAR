@@ -591,6 +591,64 @@ def device(v):
     )
 
 
+def rhythm(v):
+    v.tab("lab")
+    v.act("disconnect")
+    v.page.emulate_media(reduced_motion="reduce")
+    v.act("sim-scene", '[data-key="rhythm"]')
+    assert "运行" in v.texts("[data-action=sim-pause]")
+    assert v.l("#tempo-ms").text_content() == "1500"
+    assert v.l("[data-orbit]").count() == 4
+    assert v.l("[data-action=sim-scene][data-key=rhythm]:focus").count() == 1
+
+    def step():
+        v.act("sim-advance", '[data-ms="7000"]')
+        assert v.l("[data-action=sim-advance][data-ms='7000']:focus").count() == 1
+
+    def arrange(key):
+        v.act("sim-arrange", f'[data-layout="{key}"]')
+        assert v.l(f'[data-layout="{key}"][aria-pressed=true]').count()
+
+    step()
+    assert int(v.l("#tempo-ms").text_content()) <= 65 and "领拍" in v.texts("#tempo-summary")
+    assert all(
+        len(v.l(f'[data-level="{i}"]').get_attribute("d")) > 900 for i in range(4)
+    )
+    v.l("#toast.on").wait_for(state="hidden")
+    v.page.evaluate("window.scrollTo(0,0)")
+    v.snapshot("rhythm110")
+    arrange("row")
+    assert "→" in v.texts("#tempo-info")
+    step()
+    assert int(v.l("#tempo-ms").text_content()) < 100
+    arrange("split")
+    step()
+    assert int(v.l("#tempo-ms").text_content()) >= 840
+    assert "独立" in v.texts("#tempo-summary")
+    for width in (320, 375, 768):
+        v.check_width(width)
+        v.l("#tempo").scroll_into_view_if_needed()
+        if width == 375:
+            v.snapshot("rhythm110-phone")
+    v.check_width(1360)
+    arrange("circle")
+    step()
+    assert int(v.l("#tempo-ms").text_content()) <= 65
+    previous = v.texts("#tempo-summary")
+    arrange("leave")
+    assert "已离开" in v.texts("#tempo")
+    step()
+    assert "领拍" in v.texts("#tempo-summary") and previous != v.texts("#tempo-summary")
+    v.act("sim-act")
+    assert v.l("#tempo-ms").text_content() == "1500"
+    v.act("sim-advance", '[data-ms="500"]')
+    assert int(v.l("#tempo-ms").text_content()) < 1500
+    v.page.emulate_media(reduced_motion="no-preference")
+    v.act("sim-scene", '[data-key="team"]')
+    assert v.l("#tempo").count() == 0
+    passed("Rhythm: reduced motion, focus, clocks, split, line, reunion, loss and election on desktop/phone")
+
+
 def simulate_and_sync(v, db_path):
     v.tab("lab")
     v.act("disconnect")
@@ -1123,6 +1181,12 @@ def main():
                 v = Visit(browser, url, axe=args.axe)
                 v.act("demo", "[data-as=owner]")
                 agenda(v)
+                audits.extend(v.audits)
+                v.finish()
+            with serve() as (url, db):
+                v = Visit(browser, url, axe=args.axe)
+                v.act("demo", "[data-as=owner]")
+                rhythm(v)
                 audits.extend(v.audits)
                 v.finish()
             from tests.portrait_browser import portrait

@@ -9,7 +9,8 @@ static bool edge_lights;
 static const char *const names[] = {
     [EP_OFF]="paused", [EP_PASSIVE]="beacon", [EP_ECO]="economy",
     [EP_NORMAL]="radar", [EP_BURST]="focus", [EP_SQUAD_RX]="team",
-    [EP_SYNC_RX]="sync", [EP_CONTROL]="connection", [EP_REST]="rest"
+    [EP_SYNC_RX]="sync", [EP_CONTROL]="connection", [EP_REST]="rest",
+    [EP_SYNC_WAKE]="joining"
 };
 static void scene(const char *name,unsigned mode,unsigned effect,unsigned level,
                   unsigned color,unsigned step){

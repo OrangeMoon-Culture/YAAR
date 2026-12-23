@@ -8,6 +8,7 @@ void y_light_budget(struct ep_output *o,bool limit){
  if(!limit)return;
  unsigned sum=0;
  for(unsigned i=0;i<EP_PIXELS;i++)for(unsigned j=0;j<3;j++)sum+=o->pixel[i][j];
+ if(o->crest>sum)sum=o->crest;
  if(sum<=Y_USB_PWM)return;
  for(unsigned i=0;i<EP_PIXELS;i++)for(unsigned j=0;j<3;j++)
   o->pixel[i][j]=(uint8_t)((unsigned)o->pixel[i][j]*Y_USB_PWM/sum);
@@ -19,7 +20,7 @@ void y_test_pattern(struct y_device *d,struct ep_output *o){
  if(!s->connected||!ep_high_load(s)||age>(d->test==5?1500u:3000u)){
   d->test=0;d->probe=false;return;
  }
- memset(o->pixel,0,sizeof o->pixel);
+ memset(o->pixel,0,sizeof o->pixel);o->crest=0;
  o->motor=d->test==4&&age<85;
  if(d->test==5){
   for(unsigned i=0;i<EP_PIXELS;i++)o->pixel[i][1]=24;

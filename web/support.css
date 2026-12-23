@@ -2410,3 +2410,49 @@ form[data-form='goal'] details p {
     width: 100%;
   }
 }
+
+/* Rhythm bench. The dials and traces share the four letter labels. */
+.tempo{
+  background:#0d242c;
+  border:1px solid #466269;
+  border-radius:12px;
+  padding:clamp(13px,2vw,22px);
+}
+.tempo h3{font-size:17px;display:flex;gap:12px;align-items:center;margin:0;white-space:nowrap;}
+.tempo h3 span{font-size:12px;color:#abcbcd;font-weight:500}
+.bench .tempo .btn[aria-pressed=true]{background:#8aecd5;color:#0e2e32;border-color:#92d8cc}
+.tempo-grid{display:grid;grid-template-columns:minmax(168px,26%) minmax(0,1fr);align-items:center;gap:28px;padding:11px 0}
+.tempo-left{text-align:center}
+.tempo-left b{display:block;font-weight:500;font-size:14px;color:#d4e6e3}
+.tempo-dial{display:block;width:100%;max-width:246px;margin:auto;overflow:visible;fill:#eef8f6}
+.tempo-label {font-size:12px;fill:#abcacb}
+#tempo-ms {font: bold 29px var(--mono);letter-spacing:-.02em}
+.tempo-screen {min-width:0;--key:156px}
+.tempo-scale {margin-left:var(--key);display:flex;justify-content:space-between;font-size:11px;color:#b1c9c8;padding:3px 0}
+.tempo-track {display:grid;grid-template-columns: var(--key) minmax(0,1fr);align-items:center;border-top:1px solid #29474e;min-height:53px}
+.tempo-track:last-child {border-bottom:1px solid #29474e}
+.tempo-key{display:grid;align-items:center;grid-template-columns:32px 1fr;font-size:12px;line-height:1.55;color:#bfd6d7}
+.tempo-key b{font: bold 20px var(--mono);grid-row:span 2;color:var(--tint)}
+.tempo-key [data-phase]{font: 15px var(--mono);color:#f6faff;font-feature-settings:'tnum'}
+.tempo-track svg {width:100%;height:100%;background:repeating-linear-gradient(90deg,#345259 0 1px,transparent 1px 25%);border-right:1px solid #4b686b}
+.tempo-track path{fill:none;stroke:var(--tint);stroke-width:2.2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.bench .tempo-footer p{font-size:14px;color:#def4ee}
+.tempo-footer small{display:block;line-height:1.5;font-size:12px;margin-top:3px}
+@media(max-width:870px) {
+ .tempo-grid{gap:12px}
+ .tempo-screen{--key:131px}
+ .tempo-key{grid-template-columns:24px 1fr}
+}
+@media(max-width:670px) {
+ .tempo-grid{display:block}
+ .tempo-dial{max-width:205px}
+ .tempo-screen{--key:108px}
+ .tempo-track {min-height:49px}
+ .tempo-key{grid-template-columns:20px 1fr}
+ .tempo-key b{font-size:16px}
+ .tempo-key [data-phase]{font-size:13px}
+ .tempo-key [data-route]{font-size:11px;line-height:1.2}
+ .tempo .actions {width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tempo .actions button{width:100%;padding-inline:3px;white-space:normal}
+ .bench .tempo > .row{display:flex;flex-wrap:wrap;gap:10px}
+}

@@ -144,6 +144,8 @@ def board(model, path):
             check("CONFIG_BT_BONDABLE=y" not in conf, "unexpected system bond")
             check("CONFIG_ROM_START_OFFSET=0x200" in conf, "ROM offset")
             check("CONFIG_BT_ATT_PREPARE_COUNT=14" in conf, "long writes")
+            for source in ("RC", "RC_CALIBRATION", "500PPM"):
+                check(f"CONFIG_CLOCK_CONTROL_NRF_K32SRC_{source}=y" in conf, "LFRC " + source)
     with (built / "app/zephyr/zephyr.elf").open("rb") as f:
         elf = ELFFile(f)
         check(elf["e_machine"] == "EM_ARM", "ELF architecture")

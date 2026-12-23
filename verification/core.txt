@@ -8,4 +8,4 @@ PASS limited relay, chain partition, TTL, no phantom encounters, guard and relay
 PASS 1536 unique tokens, duplicate rejection, full, write fault, failed erase, ACK and retry
 PASS distributed phase, leader expiry, invalid clock and millisecond wrap
 PASS 60000 random frames, timer transitions and light current limit
-TOTAL 8244662 assertions, state 39392 bytes
+TOTAL 8244662 assertions, state 39408 bytes

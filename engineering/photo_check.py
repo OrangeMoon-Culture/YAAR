@@ -11,6 +11,7 @@ import tarfile
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "firmware/core"
 OLD = "41bd0181345415266723263acc5617588832c19b"
+PUBLISHED = "099f59432f9722fc8c031346a09f3381090a145a"
 REPORT = ROOT / "verification/radio/group_light.csv"
 FLAGS = ["-Wall", "-Wextra", "-Werror", "-O3"]
 
@@ -24,18 +25,24 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def generate(work: Path):
-    old = work / "old"
+def load_core(old: Path, rev: str):
     with tarfile.open(
-        fileobj=io.BytesIO(run("git", "archive", "--format=tar", OLD, "firmware/core"))
+        fileobj=io.BytesIO(run("git", "archive", "--format=tar", rev, "firmware/core"))
     ) as archive:
         archive.extractall(old, filter="data")
-    previous = old / "firmware/core"
+    return old / "firmware/core"
+
+
+def generate(work: Path):
+    previous = load_core(work / "old", OLD)
+    source = SOURCE
+    if (ROOT / "firmware/release.txt").read_text().strip() != "1.9.0":
+        source = load_core(work / "released", PUBLISHED)
 
     def structure(p):
         return (p / "echo.h").read_text().split("enum ep_mode", 1)[1].split("extern const", 1)[0]
 
-    require(structure(previous) == structure(SOURCE), "incompatible core layouts")
+    require(structure(previous) == structure(source), "incompatible core layouts")
     shared = work / "original.so"
     run(
         "gcc",
@@ -51,14 +58,14 @@ def generate(work: Path):
     objects = []
     for unit in ("echo", "lights"):
         objects.append(work / (unit + ".o"))
-        run("gcc", "-std=c11", *FLAGS, "-c", SOURCE / (unit + ".c"), "-o", objects[-1])
+        run("gcc", "-std=c11", *FLAGS, "-c", source / (unit + ".c"), "-o", objects[-1])
     program = work / "group"
     run(
         "g++",
         "-std=c++17",
         *FLAGS,
         "-I",
-        SOURCE,
+        source,
         "engineering/shutter.cpp",
         *objects,
         "-ldl",

@@ -11,7 +11,7 @@
 #define YAAR_AGE 1800u
 #ifndef YAAR_MAJOR
 #define YAAR_MAJOR 1
-#define YAAR_MINOR 9
+#define YAAR_MINOR 10
 #define YAAR_PATCH 0
 #endif
 #define YAAR_FORMAT 1

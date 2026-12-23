@@ -1,0 +1,8 @@
+PASS refresh history, alternating and stalled hosts, 30208 transmitter timing samples including wrap
+PASS 62102 receives without display jumps, both slews, queue, timeout, rotation and uptime wrap
+PASS 4 bounded relays, no recirculation after departure, old and malformed samples, privacy
+PASS first encounter can borrow timing once while joining, without changing leader or lifetime
+PASS tie breaking with identical low 16 bits and full-key draw
+PASS 4000 ms acquisition, cooldown through button changes, pause, link, supply and reserve policy
+PASS 1632000 PWM frames, 32640 scenarios, C2/D2, all brightness/colour codes, both supplies, symmetric and bounded
+PASS 1920 rail trials, 765312 polls, 1920 cold starts, 5..50 ms cadence, bounded bright onsets and immediate pause

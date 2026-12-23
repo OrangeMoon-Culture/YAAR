@@ -34,6 +34,7 @@ static struct {
 static bool ready,controlling,advertising,scanning,attempted,stopping,closing;
 static unsigned current,active_ms;
 static uint32_t control_at,activity,last_ad,last_try,reboot_at;
+static struct ep_cadence cadence;
 
 static void connected(struct bt_conn *conn,uint8_t err){
  if(err){atomic_set(&security_error,1);k_sem_give(&y_wake);return;}
@@ -193,6 +194,31 @@ static bool stop_adv(void){
  closing=false;current=EP_OFF;
  return true;
 }
+static int start_scan(unsigned next){
+ const struct ep_profile *p=&ep_profiles[next];
+ const struct bt_le_scan_param param={.type=BT_LE_SCAN_TYPE_PASSIVE,.options=BT_LE_SCAN_OPT_NONE,
+                                      .interval=p->interval,.window=p->window};
+ int rc=bt_le_scan_start(&param,received);
+ if(!rc){scanning=true;atomic_set(&accepting,1);}
+ return rc;
+}
+/* At the end of the sync acquisition window only the scan parameters change.
+ * Preserve TX, PDU refresh and valid samples already queued. A failed stop
+ * never authorizes a second start. Re-enter the full stop path on mode change. */
+static void settle_sync(unsigned next,uint32_t now){
+ atomic_set(&accepting,0);
+ if(scanning){
+  if(bt_le_scan_stop()){
+   badge.faults|=YF_RADIO;return;
+  }
+  scanning=false;
+ }
+ if(attempted&&now-last_try<500)return;
+ int rc=start_scan(next);
+ attempted=rc!=0;last_try=now;
+ if(rc)badge.faults|=YF_RADIO;
+ else current=next;
+}
 static int start_adv(unsigned next){
  const struct ep_profile *p=&ep_profiles[next];
  unsigned period=ep_advert_ms(&pass,next);
@@ -211,12 +237,10 @@ static int start_adv(unsigned next){
  if(rc)return rc;
  advertising=true;
  if(p->window){
-  const struct bt_le_scan_param param={.type=BT_LE_SCAN_TYPE_PASSIVE,.options=BT_LE_SCAN_OPT_NONE,
-                                       .interval=p->interval,.window=p->window};
-  rc=bt_le_scan_start(&param,received);
+  rc=start_scan(next);
   if(rc){stop_adv();return rc;}
-  scanning=true;atomic_set(&accepting,1);
  }
+ memset(&cadence,0,sizeof cadence);
  current=next;active_ms=period;last_ad=k_uptime_get_32();return 0;
 }
 int radio_init(void){
@@ -240,7 +264,11 @@ void radio_poll(void){
  if(pass.asleep||now-control_at>=90000u)controlling=false;
  if(service(now))return;
  unsigned next=controlling?EP_CONTROL:ep_profile_id(&pass);
- if(next!=current||closing||(next!=EP_OFF&&active_ms!=ep_advert_ms(&pass,next))){
+ if(!closing&&advertising&&current==EP_SYNC_WAKE&&next==EP_SYNC_RX&&
+    active_ms==ep_advert_ms(&pass,next)){
+  settle_sync(next,now);
+ }else if(next!=current||closing||(next!=EP_OFF&&active_ms!=ep_advert_ms(&pass,next))||
+          (next!=EP_OFF&&ep_profiles[next].window&&!scanning)){
   if(!stop_adv())return;
   if(next==EP_OFF)return;
   if(attempted&&now-last_try<500)return;
@@ -259,10 +287,16 @@ void radio_poll(void){
  if(k_msgq_num_used_get(&sightings))k_sem_give(&y_wake);
  unsigned lost=(unsigned)atomic_set(&discarded,0);
  if(lost){badge.drops+=lost;badge.faults|=YF_OVERRUN;}
- if(k_uptime_get_32()-last_ad<45)return;
- ep_tick(&pass,k_uptime_get_32());
+ /* Dynamic lights already render at 40 ms intervals. The 45 ms gate
+  * otherwise skips every other refresh on an idle battery-powered board.
+  * This does not change the over-the-air advertising interval. */
+ bool rhythm=current==EP_SYNC_RX||current==EP_SYNC_WAKE;
+ uint32_t stamp=k_uptime_get_32(),elapsed=stamp-last_ad;
+ if(elapsed<(rhythm?EP_SYNC_REFRESH_MS:45u))return;
+ ep_tick(&pass,stamp);
  uint8_t frame[EP_LEN];
- if(ep_make(&pass,frame)&&memcmp(frame,data+16,EP_LEN)){
+ unsigned estimate=rhythm?ep_period(&cadence,elapsed):0;
+ if(ep_make_after(&pass,frame,estimate)&&memcmp(frame,data+16,EP_LEN)){
   memcpy(data+16,frame,EP_LEN);
   if(bt_le_adv_update_data(beacon_ad,ARRAY_SIZE(beacon_ad),NULL,0)){
    badge.faults|=YF_RADIO;stop_adv();

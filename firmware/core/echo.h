@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include "cadence.h"
 #define EP_CAP 1536u
 #define EP_MAP 4096u
 #define EP_LEN 13u
@@ -18,6 +19,10 @@
 #define EP_PICTURE_MS 3000u
 #define EP_DISCONNECT_MS 1250u
 #define EP_QUEUE_MS 500u
+#define EP_BEAT_MS 2000u
+#define EP_SYNC_LIFE_MS 5000u
+#define EP_SYNC_WAKE_MS 4000u
+#define EP_SYNC_COOL_MS 60000u
 enum ep_mode { EP_PAUSED, EP_BEACON, EP_RADAR, EP_SYNC, EP_TEAM, EP_ANCHOR, EP_SOLO };
 enum ep_effect { EP_HEART, EP_BREATHE, EP_SOLID };
 enum ep_option {
@@ -27,7 +32,7 @@ enum ep_option {
 enum ep_kind { EP_NEAR=1, EP_TOUCH, EP_SQUAD, EP_LIGHTHOUSE, EP_MARK, EP_TIMER };
 enum ep_signal { EP_CALL=1, EP_READY, EP_PHOTO, EP_WAIT };
 enum ep_button { EP_LEFT, EP_RIGHT, EP_LEFT_LONG, EP_RIGHT_LONG, EP_BOTH, EP_BOTH_LONG, EP_DOUBLE, EP_RIGHT_DOUBLE };
-enum ep_id { EP_OFF, EP_PASSIVE, EP_ECO, EP_NORMAL, EP_BURST, EP_SQUAD_RX, EP_SYNC_RX, EP_CONTROL, EP_REST };
+enum ep_id { EP_OFF, EP_PASSIVE, EP_ECO, EP_NORMAL, EP_BURST, EP_SQUAD_RX, EP_SYNC_RX, EP_CONTROL, EP_REST, EP_SYNC_WAKE };
 enum ep_ind { EP_DARK, EP_BLUE, EP_GREEN, EP_AMBER };
 enum ep_action { EP_W_PAGE=1, EP_W_LINK=2, EP_W_SAVE=4, EP_W_FORGET=8, EP_W_PEEK=16, EP_W_CANCEL=32 };
 struct ep_config {
@@ -50,6 +55,7 @@ struct ep_record {
 struct ep_output {
  uint8_t pixel[EP_PIXELS][3];
  uint8_t indicator, motor, trend, page, timer_pc, topic, signal, fault;
+ uint16_t crest; /* maximum PWM sum of the selected sync effect, zero for other outputs */
 };
 struct ep_slot { uint8_t id[6]; int8_t db; uint8_t hits; uint32_t last; };
 struct ep_msg { uint32_t due, until; uint16_t id; uint8_t cmd,ttl; };
@@ -87,6 +93,11 @@ struct ep {
  uint8_t cue_row,peek_band,peek_row;
  bool peek_lead,peek_dark;
  uint16_t counter;
+ int16_t phase_debt;
+ uint16_t slew_frac;
+ uint8_t sync_hops, sync_tag;
+ uint32_t sync_at;
+ bool sync_wake, sync_used, sync_met;
 };
 extern const struct ep_profile ep_profiles[];
 void ep_init(struct ep *,const uint8_t[6],uint32_t now,uint32_t generation,bool bound);
@@ -104,6 +115,7 @@ void ep_battery(struct ep *,unsigned mv,bool usb);
 unsigned ep_profile_id(const struct ep *);
 unsigned ep_advert_ms(const struct ep *,unsigned role);
 bool ep_make(const struct ep *,uint8_t frame[EP_LEN]);
+bool ep_make_after(const struct ep *,uint8_t frame[EP_LEN],uint32_t refresh_ms);
 bool ep_receive(struct ep *,const uint8_t *,size_t,int db);
 bool ep_receive_at(struct ep *,const uint8_t *,size_t,int db,uint32_t captured_ms);
 bool ep_send(struct ep *,unsigned cmd);

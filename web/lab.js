@@ -1,5 +1,6 @@
 import { e, button, tiny, title, hint, icon, signals, TOPICS, tabs, $, all } from './ui.js'
 import { Bench } from './device.js'
+import { Rhythm, paintRhythm, rhythmPanel } from './rhythm.js'
 import { energyNote } from './energy.js'
 import { upcoming, samples } from './agenda.js'
 import { MODES, unhex, b64, unb64, energyStages } from './wire.js'
@@ -36,7 +37,7 @@ const scenes = {
   rhythm: [
     '同频灯光',
     '错开起点',
-    '四台使用同一节奏，A 先重置节拍。观察相位重新靠拢。',
+    '四台同用呼吸灯。先错开起点，再试试分成两组、重新围拢。',
     [-65, -68, -72, -65, -64, -61],
   ],
   energy: [
@@ -124,6 +125,8 @@ export class Lab {
   }
   setup(scene) {
     if (this.b.state().connected) throw new Error('请先断开虚拟挂件')
+    if (scene === 'rhythm' && this.b.state().window) throw Error('A 还在等待配置，请先长按双键退出配置窗口。')
+    this.rhythm = null
     if (this.scene === 'energy' && scene !== 'energy') {
       this.b.plan()
       this.b.inject(74, -15)
@@ -158,6 +161,7 @@ export class Lab {
                 : { mode: 2, color, topics: !i ? 16 : i === 1 ? 1 : 0 }
       )
     }
+    if (scene === 'rhythm') this.rhythm = new Rhythm(this)
     if (scene === 'cable') this.changeSource(0, 75)
     if (scene === 'energy') {
       this.b.inject(80, -60)
@@ -228,12 +232,16 @@ export class Lab {
       for (let i = 0; i < (this.scene === 'touch' ? 2 : 3); i++) this.b.press(i, 0)
     if (this.scene === 'manual') this.b.press(0, 4)
     if (this.scene === 'rhythm') {
-      this.b.press(0, 0)
-      this.b.press(0, 0)
-      this.b.press(0, 0)
+      this.setup('rhythm')
+      this.log('四台重新起拍')
+      return
     }
     this.log(scenes[this.scene][1])
     this.advance(50)
+  }
+  arrange(key) {
+    if (!this.rhythm || this.scene !== 'rhythm') throw Error('请先打开同频灯光')
+    this.rhythm.arrange(this, key, edges)
   }
   fault(code) {
     this.b.rail(code)
@@ -251,8 +259,9 @@ export class Lab {
   advance(ms) {
     // Keep the event log usable even when advancing through a reminder or a short signal.
     do {
-      const amount = Math.max(0, Math.min(250, ms))
+      const amount = Math.max(0, Math.min(this.rhythm ? 50 : 250, ms))
       this.b.advance(amount)
+      this.rhythm?.sample(this)
       ms -= amount
       for (let i = 0; i < 4; i++) {
         const was = this.prev[i],
@@ -281,7 +290,7 @@ export class Lab {
 }
 
 const keys = ['左键', '右键', '长左', '长右', '双键', '长双键', '双左', '双右']
-const powerLabels = ['断开', '广播', '省电', '标准', '增强', '组队', '同频', '配置', '静止']
+const powerLabels = ['断开', '广播', '省电', '标准', '增强', '组队', '同频', '配置', '静止', '快速入拍']
 function railLabel(v) {
   return [
     '灯环恢复',
@@ -328,6 +337,9 @@ export function lab(d) {
   const connected = l.b.state().connected
   const scenario = Object.fromEntries(Object.entries(scenes).map(([k, v]) => [k, v[0]]))
   const scene = scenes[l.scene]
+  const tuning = l.rhythm && !connected
+  const choices = `<div class="scenario">${tabs(scenario, l.scene, 'sim-scene')}
+        <div class="row"><p>${e(scene[2])}</p>${button('sim-act', scene[1], 'play', 'orange')}</div></div>`
   return `<div class="stack">
     <section class="panel bench">
       <div class="row">
@@ -335,16 +347,19 @@ export function lab(d) {
         <div class="actions">
           <span id="timer-read" class="mono">0.0 s</span>
           ${button('sim-pause', l.paused ? '运行' : '暂停', l.paused ? 'play' : 'stop', 'small')}
+          ${tuning ? button('sim-advance', '+ 0.5 秒', null, 'small', 'data-ms="500"') : ''}
           ${button('sim-advance', '+ 7 秒', null, 'small', 'data-ms="7000"')}
           ${button('sim-advance', '+ 46 秒', null, 'small', 'data-ms="46000"')}
         </div>
       </div>
+      ${tuning ? choices + rhythmPanel(l) : ''}
       <div class="sim-nodes">${codes.map((_, i) => nodeCard(l, i)).join('')}</div>
       ${
         connected
           ? `<div class="row"><p>主挂件正在配置，断开后恢复收发。</p>${button('disconnect', '断开虚拟连接', 'bluetooth', 'orange')}</div>`
-          : `<div class="scenario">${tabs(scenario, l.scene, 'sim-scene')}
-        <div class="row"><p>${e(scene[2])}</p>${button('sim-act', scene[1], 'play', 'orange')}</div></div>`
+          : tuning
+            ? ''
+            : choices
       }
     </section>
     ${
@@ -454,6 +469,7 @@ export function paintLab(l) {
   const el = $('#timer-read')
   if (!el) return
   setText(el, (l.b.now / 1000).toFixed(1) + ' s')
+  paintRhythm(l)
   if ($('#agenda-lab')) {
     const v = l.b.state(),
       a = l.b.agenda(),

@@ -167,11 +167,23 @@ export class Bench {
     if (!this.x.identity(i, MODELS.indexOf(model))) throw new Error('无效的同伴型号')
     this.models[i] = model
   }
+  stagger(i, offset) {
+    if (
+      !Number.isInteger(i) ||
+      i < 0 ||
+      i > 3 ||
+      !Number.isInteger(offset) ||
+      offset < 0 ||
+      offset >= 2000 ||
+      !this.x.stagger(i, offset)
+    )
+      throw Error('请先让挂件退出配置，并打开动态同频灯光')
+  }
   press(i, code) {
     this.x.press(i, code)
   }
   state(i = 0) {
-    const v = this.view(this.x.state(i), 83)
+    const v = this.view(this.x.state(i), 97)
     return {
       pixels: v.slice(0, 30),
       indicator: v[30],
@@ -221,6 +233,13 @@ export class Bench {
       peekDark: !!v[80],
       soloLock: !!v[81],
       echoed: !!v[82],
+      debt: get16(v, 83) - 1000,
+      hops: v[85],
+      referenceAge: get16(v, 86),
+      reference: get16(v, 88) * 8 + v[90],
+      rank: get16(v, 91) * 8 + v[93],
+      crest: get16(v, 94),
+      met: !!v[96],
     }
   }
   transport(small = false) {

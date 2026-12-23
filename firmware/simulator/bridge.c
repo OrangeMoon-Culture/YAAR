@@ -43,6 +43,11 @@ static struct lamp_model lamps[N];
 static uint32_t battery_at[N];
 static uint8_t nor[EP_STORAGE_SIZE],io[512],reply[YAAR_TX];
 static uint32_t flash_rev,window_at,last_tx[N];
+/* One previous virtual foreground refresh. The browser bench has perfect
+ * links; it models the age of a broadcast, not collisions or radio windows. */
+static struct buffered_beat {
+ uint8_t p[EP_LEN];uint32_t at;bool valid;
+} beat[N];
 static bool window;
 static int rssi[N][N];
 static const uint8_t test_key[16]={1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16};
@@ -145,7 +150,7 @@ EXPORT(boot) int sim_boot(unsigned model,unsigned resume,uint32_t epoch,uint32_t
   lamp_init(&lamps[i],&nodes[i]);
   ep_clock(&nodes[i],epoch);
   y_keys_init(&keys[i],0,0);
-  last_tx[i]=0;thermal[i]=true;battery_at[i]=0;packs[i]=(struct y_pack){0};
+  beat[i].valid=false;last_tx[i]=0;thermal[i]=true;battery_at[i]=0;packs[i]=(struct y_pack){0};
   for(unsigned j=0;j<N;j++)rssi[i][j]=-127;
  }
  struct ep *s=&nodes[0];
@@ -193,10 +198,27 @@ EXPORT(configure) int sim_config(unsigned i){
  struct ep_config c={io[0]&15,io[0]>>4,io[1],io[2],ep_get16(io+3),
                      io[5],io[6],ep_get16(io+7),ep_get16(io+9)};
  if(!ep_configure(&nodes[i],&c))return 0;
+ beat[i].valid=false;
  actions(i);return 1;
 }
+/* Simulated knob, unavailable to GATT and all boards. Keep the exact
+ * transmitter, receiver and rendering code. Only choose the phase at entry. */
+EXPORT(stagger) int sim_stagger(unsigned i,unsigned offset){
+ if(i>=N||offset>=EP_BEAT_MS)return 0;
+ struct ep *s=&nodes[i];
+ if(s->cfg.mode!=EP_SYNC||s->cfg.effect>EP_BREATHE||s->connected||s->asleep||
+    !s->bound||(!i&&window))return 0;
+ struct ep_config cfg=s->cfg;
+ uint8_t actions_before=s->actions;
+ if(!ep_configure(s,&cfg))return 0;
+ s->actions=actions_before;
+ beat[i].valid=false;s->phase=(uint16_t)offset;last_tx[i]=s->now;
+ /* The simulated shift changes neither NOR configuration nor the wall clock. */
+ lamp_poll(&lamps[i],i?NULL:&control);
+ return 1;
+}
 EXPORT(press) void sim_press(unsigned i,unsigned code){
- if(i<N&&code<=EP_RIGHT_DOUBLE){ep_press(&nodes[i],code);actions(i);}
+ if(i<N&&code<=EP_RIGHT_DOUBLE){beat[i].valid=false;ep_press(&nodes[i],code);actions(i);}
 }
 EXPORT(keys) int sim_keys(unsigned i,unsigned mask,uint32_t t){
  if(i>=N)return -1;
@@ -241,15 +263,26 @@ EXPORT(tick) void sim_tick(uint32_t now){
  (void)y_rotate(&control);
  for(unsigned i=0;i<N;i++){
   unsigned p=ep_profile_id(&nodes[i]);
-  if(!p||(!i&&window)||now-last_tx[i]<ep_advert_ms(&nodes[i],p))continue;
-  send[i]=ep_make(&nodes[i],frames[i]);last_tx[i]=now;
+  struct buffered_beat *ad=beat+i;
+  if(!p||(!i&&window)){ad->valid=false;continue;}
+  if(p!=EP_SYNC_RX&&p!=EP_SYNC_WAKE)ad->valid=false;
+  if(now-last_tx[i]<ep_advert_ms(&nodes[i],p))continue;
+  if(ad->valid&&now-ad->at<=80&&!memcmp(nodes[i].id,ad->p+1,6)){
+   memcpy(frames[i],ad->p,EP_LEN);send[i]=true;
+  }else send[i]=ep_make(&nodes[i],frames[i]);
+  last_tx[i]=now;
  }
  for(unsigned i=0;i<N;i++)if(send[i]){
   for(unsigned j=0;j<N;j++)if(rssi[i][j]>=-100&&(j||!window)){
    ep_receive(&nodes[j],frames[i],EP_LEN,rssi[i][j]);
   }
  }
- for(unsigned i=0;i<N;i++)actions(i);
+ for(unsigned i=0;i<N;i++){
+  actions(i);
+  unsigned p=ep_profile_id(nodes+i);
+  beat[i].valid=(i||!window)&&(p==EP_SYNC_RX||p==EP_SYNC_WAKE)&&ep_make(nodes+i,beat[i].p);
+  beat[i].at=now;
+ }
 }
 EXPORT(state) uint8_t *sim_state(unsigned i){
  if(i>=N)return NULL;
@@ -259,7 +292,15 @@ EXPORT(state) uint8_t *sim_state(unsigned i){
  if(!i&&window)out.indicator=s->now%500<250?EP_BLUE:EP_DARK;
  struct lamp_model *m=&lamps[i];
  if(!i)y_test_pattern(&control,&out);
- memset(io,0,83);
+ memset(io,0,97);
+ ep_put16(io+83,(uint16_t)(1000+s->phase_debt));
+ io[85]=s->sync_hops;
+ ep_put16(io+86,s->sync_hops?(uint16_t)(s->now-s->last_sync):0);
+ ep_put16(io+88,s->leader);io[90]=s->sync_tag;
+ uint32_t own=ep_crc(0,s->id,6);
+ ep_put16(io+91,(uint16_t)own);io[93]=(uint8_t)((own>>16)&7u);
+ ep_put16(io+94,out.crest);
+ io[96]=s->sync_met;
  io[82]=s->echoed;
  io[77]=s->peek_band;io[78]=s->peek_row;io[79]=s->peek_lead;
  io[80]=s->peek_dark;io[81]=ep_solo_lock(s);

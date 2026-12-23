@@ -597,9 +597,13 @@ async function simulate(action, ds) {
     if (l.scene === 'agenda') await l.nextReminder()
     else l.act()
   }
+  if (action === 'sim-arrange') l.arrange(ds.layout)
   if (action === 'sim-source') l.changeSource(+ds.source)
   if (action === 'sim-rail') l.fault(+ds.fault)
-  if (action === 'sim-scene') l.setup(ds.key)
+  if (action === 'sim-scene') {
+    l.setup(ds.key)
+    if (l.rhythm && window.matchMedia('(prefers-reduced-motion: reduce)').matches) l.paused = true
+  }
   if (action === 'sim-power') {
     if (b.state().connected) throw new Error('请先断开虚拟连接')
     l.usb = !l.usb
@@ -631,6 +635,13 @@ async function simulate(action, ds) {
     return restart(true)
   }
   render()
+  if (l.rhythm && $('#tempo')) {
+    const target = all('[data-action]').find(
+      (el) => el.dataset.action === action && ['key', 'ms', 'layout'].every((k) => el.dataset[k] === ds[k])
+    )
+    target?.focus({ preventScroll: true })
+    if (action === 'sim-scene') $('#tempo').scrollIntoView({ block: 'nearest' })
+  }
 }
 function openAgenda(edit = false, verified = false) {
   const a = session().state.agenda
@@ -1308,6 +1319,7 @@ document.addEventListener('input', (ev) => {
   if (el.matches('[data-edge]')) {
     const i = +el.dataset.edge
     d.lab.setLink(i, +el.value)
+    d.lab.rhythm?.manual()
     el.nextElementSibling.textContent = +el.value < -100 ? '断开' : el.value
   }
   if (el.id === 'sim-volts') {

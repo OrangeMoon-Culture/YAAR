@@ -145,7 +145,7 @@ export function shell(d) {
         ${
           h
             ? `<div class="notify">${tiny('notices', '未读消息', 'bell')}${h.notifications.length ? `<b>${Math.min(h.notifications.length, 99)}</b>` : ''}</div>
-           <button class="profile-btn" data-action="go" data-tab="profile">${avatar(h.me, 32)}<b>${e(h.me.nickname)}</b></button>`
+           <button class="profile-btn" data-action="go" data-tab="profile" aria-label="${attr(h.me.nickname)} · 个人档案">${avatar(h.me, 32)}<b>${e(h.me.nickname)}</b></button>`
             : button('retry', '登录', 'person', 'text')
         }
       </div>

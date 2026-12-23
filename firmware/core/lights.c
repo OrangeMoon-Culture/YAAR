@@ -30,7 +30,7 @@ static void set(struct ep_output *o,unsigned i,unsigned color,unsigned level){
 static void fill(struct ep_output *o,unsigned color,unsigned level){
  for(unsigned i=0;i<EP_PIXELS;i++)set(o,i,color,level);
 }
-static void pattern(const struct ep *s,struct ep_output *o,bool *cue){
+static void pattern(const struct ep *s,struct ep_output *o,bool *cue,unsigned *envelope){
  uint32_t now=s->now;
  unsigned p=s->phase;
  bool reduced=s->cfg.options&EP_REDUCE_FLASH;
@@ -109,7 +109,7 @@ static void pattern(const struct ep *s,struct ep_output *o,bool *cue){
  if(s->cfg.mode==EP_SYNC){
   unsigned br=s->cfg.effect==EP_HEART?heart(p,reduced):
               s->cfg.effect==EP_BREATHE?102+ease(p)*3/5:255;
-  fill(o,s->cfg.color,br);return;
+  *envelope=br;return;
  }
  if(s->alert){
   unsigned value=heart((now-s->alert_at)%2000,reduced);
@@ -126,6 +126,35 @@ static void pattern(const struct ep *s,struct ep_output *o,bool *cue){
  }else if(s->cfg.mode==EP_ANCHOR){
   set(o,(p/200)%10,2,120);
  }
+}
+/* Apply current limits at the crest, before modulation. Limiting each
+ * interpolated frame independently would flatten white breathing at the top.
+ * The sum of five PWM codes on each side is rounded just once. Send the
+ * residual from the middle out in mirror pairs. No temporal dithering. */
+static void rhythm_pixels(const struct ep *s,struct ep_output *o,unsigned bright,unsigned level){
+ if(!bright||!level)return;
+ uint8_t v[3];
+ memcpy(v,colors[s->cfg.color&7],3);
+ if(s->edge_lights)y_apfa_mix(v);
+ unsigned div=EP_PIXELS*(v[0]+v[1]+v[2]);
+ if(div<12u*255)div=12u*255;
+ unsigned strongest=v[0]>=v[1]?0:1;
+ if(v[2]>v[strongest])strongest=2;
+ unsigned visible=0,maximum=0,area=div/2u;
+ static const uint8_t order[]={3,1,0,2,4};
+ for(unsigned k=0;k<3;k++){
+  /* Round cumulative peaks, so even at minimum brightness the side
+   * cannot exceed six full channels. Scale only after fixing this mix. */
+  area+=v[k]*bright*12u*5u;
+  unsigned crest=area/div-maximum;
+  unsigned count=(crest*level+127u)/255u;
+  maximum+=crest;
+  visible+=count;
+  for(unsigned i=0;i<5;i++)
+   o->pixel[i][k]=o->pixel[9-i][k]=(uint8_t)(count/5+(order[i]<count%5));
+ }
+ if(!visible)o->pixel[2][strongest]=o->pixel[7][strongest]=1;
+ o->crest=(uint16_t)(2u*maximum);
 }
 void ep_render(const struct ep *s,struct ep_output *o){
  memset(o,0,sizeof(*o));o->page=s->page;
@@ -157,15 +186,16 @@ void ep_render(const struct ep *s,struct ep_output *o){
    * for a boost inrush. Reserve another 55 ms after the final pulse. */
   if(pulse<220u*(s->haptic-1u)+140u)return;
  }
- bool cue=false;
- pattern(s,o,&cue);
+ bool cue=false;unsigned envelope=256;
+ pattern(s,o,&cue,&envelope);
  if(!ep_high_load(s)){memset(o->pixel,0,sizeof o->pixel);o->motor=0;return;}
- if(s->edge_lights)for(unsigned i=0;i<EP_PIXELS;i++)y_apfa_mix(o->pixel[i]);
  unsigned brightness=s->cfg.brightness;
  if(s->conserve){
   unsigned limit=s->conserve==1?56:24;
   if(brightness>limit)brightness=limit;
  }
+ if(envelope<=255){rhythm_pixels(s,o,brightness,envelope);return;}
+ if(s->edge_lights)for(unsigned i=0;i<EP_PIXELS;i++)y_apfa_mix(o->pixel[i]);
  /* Keep the whole ring below 12 fully driven channels in steady state.
     Current-limited in hardware even if software stops refreshing. */
  unsigned total=0;

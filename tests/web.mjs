@@ -1324,3 +1324,77 @@ test('whole-frame ranking penalizes clipping, flat areas and resizes without cro
   assert.deepEqual(sizeFor(2160, 3840), [1080, 1920])
   for (const n of [0, -3, NaN, 1.2]) assert.throws(() => sizeFor(100, n))
 })
+
+import { spread } from '../web/rhythm.js'
+test('shortest circular span includes all members, including at the 2 s seam', () => {
+  assert.equal(spread([1997, 4]), 7)
+  assert.equal(spread([1968, 1999, 14, 48]), 80)
+  assert.equal(spread([1, 1, 1]), 0)
+  assert.equal(spread([1500, 0, 1000, 500]), 1500)
+  assert.equal(spread([]), null)
+})
+for (const model of ['AK50', 'AK50D', 'EF47', 'EF47D']) {
+  test(
+    model + ' · four lights converge, split, relay, abandon an absent leader, rejoin and keep the book empty',
+    async () => {
+      const l = await Lab.create(model, null, null, binary)
+      l.b.boot(false, 1774357100)
+      assert.throws(() => l.arrange('circle'))
+      assert.throws(() => l.b.stagger(0, 10))
+      l.setup('rhythm')
+      const read = () => l.rhythm.snapshot(l)
+      assert.equal(read().ms, 1500)
+      assert.throws(() => l.b.stagger(0, 2000))
+      assert.throws(() => l.b.stagger(1, -1))
+      assert.throws(() => l.b.stagger(4, 0))
+      assert.throws(() => l.arrange('rows'))
+      assert.ok(read().states.every((s) => s.profile === 9))
+      l.advance(7000)
+      assert.ok(read().ms <= 60 && read().agreed)
+      assert.ok(read().states.every((s) => s.profile === 6))
+      l.arrange('row')
+      l.advance(7000)
+      assert.equal(l.rssi.filter((v) => v > -101).length, 3)
+      assert.deepEqual(
+        read()
+          .states.map((s) => s.hops)
+          .sort(),
+        [0, 1, 2, 3]
+      )
+      assert.ok(read().agreed && read().ms <= 90)
+      l.arrange('split')
+      l.advance(7000)
+      assert.equal(l.rssi.filter((v) => v > -101).length, 2)
+      assert.equal(read().agreed, false)
+      assert.ok(read().ms > 850)
+      l.arrange('circle')
+      l.advance(7000)
+      assert.ok(read().ms <= 60 && read().agreed)
+      const lead = read().lead
+      l.arrange('leave')
+      assert.equal(l.rhythm.away, lead)
+      assert.equal(read().members.length, 3)
+      l.advance(7000)
+      assert.ok(read().agreed && read().lead !== lead && read().ms <= 60)
+      assert.ok(read().states.every((s) => s.count === 0 && s.referenceAge < 5000))
+      assert.ok(l.rhythm.history.length <= 224 && l.rhythm.history.length >= 140)
+      assert.ok(l.rhythm.history.at(-1).duty[lead] === null)
+      l.arrange('circle')
+      l.advance(7000)
+      assert.equal(read().lead, lead)
+      assert.ok(read().agreed && read().ms <= 60)
+      l.b.press(1, 0)
+      assert.throws(() => l.arrange('row'))
+      l.act()
+      assert.equal(read().ms, 1500)
+      l.b.press(1, 5)
+      assert.equal(read().members.length, 3)
+      l.setup('team')
+      assert.equal(l.rhythm, null)
+      assert.ok(readTeam(l.b))
+    }
+  )
+}
+function readTeam(b) {
+  return [0, 1, 2, 3].every((i) => b.state(i).mode === 4 && b.state(i).crest === 0)
+}

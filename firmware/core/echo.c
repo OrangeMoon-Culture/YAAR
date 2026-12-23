@@ -1,4 +1,5 @@
 #include "echo.h"
+#include "demand.h"
 #include <string.h>
 _Static_assert(sizeof(struct ep_record)==20,"one record fits minimum ATT payload");
 _Static_assert((EP_MAP&(EP_MAP-1))==0 && EP_MAP>EP_CAP,"open addressing");
@@ -6,7 +7,7 @@ const struct ep_profile ep_profiles[]={
  [EP_OFF]={0,0,0},[EP_PASSIVE]={640,0,0},[EP_ECO]={320,640,40},
  [EP_NORMAL]={180,428,107},[EP_BURST]={100,160,116},
  [EP_SQUAD_RX]={120,340,158},[EP_SYNC_RX]={160,643,107},[EP_CONTROL]={120,0,0},
- [EP_REST]={480,1600,32}
+ [EP_REST]={480,1600,32},[EP_SYNC_WAKE]={160,160,116}
 };
 static const uint8_t zero[6]={0};
 void ep_put16(uint8_t *b,uint16_t v){b[0]=(uint8_t)v;b[1]=(uint8_t)(v>>8);}
@@ -29,6 +30,55 @@ static unsigned bucket(const struct ep *s,const uint8_t *peer){
  while(s->map[i]&&!eq(s->records[s->map[i]-1].peer,peer))i=(i+1)&(EP_MAP-1);
  return i;
 }
+/* Do not jump or rewind an active lamp phase on reception. The announced
+ * phase is the target. Only the display slews, independent of packet rate. */
+#define SYNC_RATE 500u    /* maximum extra phase ms per second */
+#define SYNC_AIR_MS 25u   /* nominal wire convention, also used by older listeners */
+#define SYNC_SLOT_MS 125u
+#define SYNC_COMPAT_MS 171u
+#define SYNC_ROUND_MS 683u
+
+static int arc(int ms){
+ return (ms+5000)%2000-1000;
+}
+static uint16_t phase_of(int ms){
+ return (uint16_t)((ms+4000)%2000);
+}
+static uint32_t identifier(const uint8_t *id){
+ return ep_crc(0,id,6)&0x7ffffu;
+}
+static uint32_t ref_key(const struct ep *s){
+ return s->leader|((uint32_t)s->sync_tag<<16);
+}
+static bool lower(uint32_t a,uint32_t b){
+ uint16_t x=(uint16_t)a,y=(uint16_t)b;
+ return x<y||(x==y&&a<b);
+}
+static void free_run(struct ep *s){
+ uint32_t key=identifier(s->id);
+ s->leader=(uint16_t)key;s->sync_tag=(uint8_t)(key>>16);
+ s->last_sync=s->now;s->sync_hops=0;s->phase_debt=0;s->slew_frac=0;
+}
+static void advance_phase(struct ep *s,uint32_t dt){
+ int take=0;
+ if(s->sync_hops||s->phase_debt){
+  uint32_t since=s->sync_hops?s->last-s->last_sync:0;
+  uint32_t room=since<EP_SYNC_LIFE_MS?EP_SYNC_LIFE_MS-since:0;
+  unsigned credit=(dt<room?dt:room)*SYNC_RATE+s->slew_frac;
+  int limit=(int)(credit/1000u);
+  take=s->phase_debt;
+  if(take>limit)take=limit;
+  if(take< -limit)take= -limit;
+  /* Preserve the 200 ms dark gap in the non-reduced heart. Slowing in it
+   * would exceed the 250 ms boost hold and create a second cold start. */
+  if(take<0&&s->cfg.effect==EP_HEART&&!(s->cfg.options&EP_REDUCE_FLASH)&&
+      s->phase>=160&&s->phase<450)take=0;
+  s->phase_debt=(int16_t)(s->phase_debt-take);
+  s->slew_frac=s->phase_debt?(uint16_t)(credit%1000u):0;
+  if(dt>=room)free_run(s);
+ }
+ s->phase=phase_of((int)s->phase+(int)(dt%EP_BEAT_MS)+take);
+}
 static void reset_touch(struct ep *s){
  s->targeting=s->armed=s->confirmed=s->echoed=s->fast_reply=s->boosting=false;s->touch_count=s->peer_ack=0;
  memset(s->close,0,sizeof s->close);memset(s->candidate,0,6);memset(s->partner,0,6);
@@ -36,7 +86,7 @@ static void reset_touch(struct ep *s){
 static void reset_transient(struct ep *s){
  reset_touch(s);s->trend=0;s->guard_state=0;s->guard_armed=s->team_rx=false;
  s->forwarding=s->message_visible=false;s->alert=s->tone=s->locating=false;s->cue_row=s->peek_band=0;
- s->leader=rank_of(s->id);s->last_sync=s->now;s->filtered=-127;s->strong_streak=0;
+ free_run(s);s->sync_wake=s->sync_met=false;s->filtered=-127;s->strong_streak=0;
  s->event_seen=0;s->alert_repeats=0;s->boost_used=false;
 }
 void ep_init(struct ep *s,const uint8_t id[6],uint32_t now,uint32_t gen,bool bound){
@@ -49,7 +99,7 @@ void ep_init(struct ep *s,const uint8_t id[6],uint32_t now,uint32_t gen,bool bou
 }
 void ep_identity(struct ep *s,const uint8_t id[6]){
  if(eq(id,s->id)||eq(id,zero))return;
- memcpy(s->id,id,6);s->leader=rank_of(id);s->last_sync=s->now;
+ memcpy(s->id,id,6);free_run(s);
  reset_touch(s);
 }
 void ep_clock(struct ep *s,uint32_t unix_s){
@@ -62,7 +112,18 @@ bool ep_valid_config(const struct ep_config *c){
      c->timer_min>=1&&c->timer_min<=180&&c->color<8&&c->brightness>=1&&
      (c->mode!=EP_TEAM||c->team!=0)&&(c->mode!=EP_ANCHOR||c->anchor!=0);
 }
+static bool quick_allowed(const struct ep *s){
+ return s->cfg.mode==EP_SYNC&&s->cfg.effect!=EP_SOLID&&can_rx(s)&&
+        !(s->cfg.options&(EP_ECONOMY|EP_QUIET))&&!s->conserve&&y_may_start(s,Y_LOAD_RING);
+}
+static void acquire(struct ep *s){
+ if(!s->sync_used&&quick_allowed(s)){
+  s->sync_at=s->now;s->sync_wake=s->sync_used=true;
+ }
+}
 static void apply(struct ep *s,const struct ep_config *c){
+ bool carry=s->sync_wake;
+ bool join=c->mode==EP_SYNC&&(s->cfg.mode!=EP_SYNC||s->cfg.effect!=c->effect);
  if(c->mode==EP_TEAM&&s->cfg.mode!=EP_TEAM)s->return_mode=s->cfg.mode==EP_SYNC?EP_SYNC:EP_BEACON;
  if(c->mode==EP_PAUSED&&s->cfg.mode!=EP_PAUSED)s->resume_mode=s->cfg.mode;
  if(c->mode==EP_PAUSED||c->mode==EP_SOLO){
@@ -70,6 +131,8 @@ static void apply(struct ep *s,const struct ep_config *c){
   s->reminding=false;
  }
  s->cfg=*c;s->pending=*c;reset_transient(s);s->actions|=EP_W_SAVE;
+ if(carry&&quick_allowed(s))s->sync_wake=true;
+ else if(join)acquire(s);
 }
 bool ep_configure(struct ep *s,const struct ep_config *c){
  if(!ep_valid_config(c))return false;
@@ -136,7 +199,9 @@ unsigned ep_profile_id(const struct ep *s){
   if(!s->conserve&&!(s->cfg.options&EP_ECONOMY))return EP_NORMAL;
   return s->stationary?EP_REST:EP_ECO;
  case EP_TEAM:return EP_SQUAD_RX;
- case EP_SYNC:return s->cfg.effect==EP_SOLID?EP_PASSIVE:EP_SYNC_RX;
+ case EP_SYNC:
+  if(s->cfg.effect==EP_SOLID)return EP_PASSIVE;
+  return s->sync_wake&&quick_allowed(s)&&alive(s->now,s->sync_at,EP_SYNC_WAKE_MS)?EP_SYNC_WAKE:EP_SYNC_RX;
  default:return EP_PASSIVE;
  }
 }
@@ -146,7 +211,7 @@ unsigned ep_advert_ms(const struct ep *s,unsigned role){
  if((role==EP_NORMAL||role==EP_ECO||role==EP_REST)&&s->confirmed&&s->fast_reply&&
     s->cfg.mode==EP_RADAR&&ep_high_load(s)&&s->conserve<2&&
     alive(s->now,s->touched_at,EP_RECEIPT_MS))return ep_profiles[EP_BURST].adv;
- return role<=EP_REST?ep_profiles[role].adv:0;
+ return role<=EP_SYNC_WAKE?ep_profiles[role].adv:0;
 }
 uint8_t ep_match(uint8_t a,uint8_t b){
  uint8_t common=(uint8_t)((a&(b>>4))|(b&(a>>4)));
@@ -212,7 +277,10 @@ void ep_press(struct ep *s,unsigned b){
   else if(b==EP_LEFT_LONG)change_mode(s,m==EP_SYNC?EP_BEACON:EP_SYNC);
   else change_mode(s,m==EP_RADAR?EP_BEACON:EP_RADAR);
  }else if(b==EP_LEFT){
-  if(m==EP_SYNC){s->cfg.effect=(s->cfg.effect+1)%3;s->phase=0;reset_transient(s);ack(s);s->actions|=EP_W_SAVE;}
+  if(m==EP_SYNC){
+   struct ep_config next=s->cfg;next.effect=(next.effect+1)%3;
+   s->phase=0;apply(s,&next);ack(s);
+  }
   else if(m==EP_RADAR)ep_arm(s);
   else if(m==EP_TEAM)ep_send(s,EP_CALL);
   else{s->page^=1;s->actions|=EP_W_PAGE;ack(s);}
@@ -239,6 +307,7 @@ void ep_supply(struct ep *s,unsigned mv,bool usb,bool pack_qualified){
  s->battery=(uint16_t)mv;
  s->restricted=(usb&&!pack_qualified)||mv>4280||mv<2400;
  if(mv<=3520||s->restricted)s->low=true;else if(mv>=3650)s->low=false;
+ if(s->sync_wake&&!quick_allowed(s))s->sync_wake=false;
  if(s->low){s->tone=false;s->forwarding=s->fast_reply=false;s->cue_row=s->peek_band=0;}
  if(usb){s->asleep=false;s->low_count=0;return;}
  if(mv<=3380){if(s->low_count<3)++s->low_count;}else s->low_count=0;
@@ -287,7 +356,30 @@ bool ep_countdown(struct ep *s,uint32_t request_ms){
  if(elapsed>EP_DISCONNECT_MS||!ep_high_load(s))return false;
  return send_for(s,EP_PHOTO,EP_COUNTDOWN_MS-elapsed);
 }
+static void emit_beat(const struct ep *s,uint8_t p[EP_LEN],uint32_t elapsed){
+ /* At a regular foreground cadence, a random on-air instant sees a payload
+  * about half a refresh old. Use the estimated period plus a small host
+  * allowance. Never extrapolate through a pause, stall or first packet. */
+ int trim=0;
+ if(elapsed>=EP_SYNC_REFRESH_MS&&elapsed<=96u)
+  trim=(int)((elapsed+2u)/2u)-(int)SYNC_AIR_MS;
+ uint16_t plan=s->cfg.effect==EP_SOLID?0:phase_of(s->phase+s->phase_debt+trim);
+ p[8]=s->cfg.effect;ep_put16(p+9,plan);ep_put16(p+11,s->leader);
+ if(!s->sync_hops||s->cfg.effect>EP_BREATHE)return;
+ /* Keep origin packets readable by 1.9. A relay advertises the age of its
+  * last origin sample, rounded UP with one controller hold allowance.
+  * Occasionally send a legacy relay for older listeners. New receivers
+  * never renew a reference from a legacy relay. */
+ uint32_t ticks=(s->now-s->last_sync+80u+SYNC_SLOT_MS-1u)/SYNC_SLOT_MS;
+ if(s->sync_hops>4||ticks*SYNC_SLOT_MS>=EP_SYNC_LIFE_MS||
+    s->now%SYNC_ROUND_MS<SYNC_COMPAT_MS)return;
+ p[8]=(uint8_t)(0x80u|(ticks<<1)|s->cfg.effect);
+ ep_put16(p+9,(uint16_t)(plan|((s->sync_hops-1u)<<11)|(s->sync_tag<<13)));
+}
 bool ep_make(const struct ep *s,uint8_t p[EP_LEN]){
+ return ep_make_after(s,p,0);
+}
+bool ep_make_after(const struct ep *s,uint8_t p[EP_LEN],uint32_t elapsed){
  if(ep_profile_id(s)==EP_OFF||eq(s->id,zero))return false;
  uint8_t m=s->cfg.mode;
  if(m==EP_RADAR&&ep_profile_id(s)==EP_PASSIVE)m=EP_BEACON;
@@ -299,7 +391,7 @@ bool ep_make(const struct ep *s,uint8_t p[EP_LEN]){
   if(s->targeting)ep_put32(p+9,ep_crc(0,s->candidate,6));
   break;
  case EP_SYNC:
-  p[8]=s->cfg.effect;ep_put16(p+9,s->phase);ep_put16(p+11,s->leader);break;
+  emit_beat(s,p,elapsed);break;
  case EP_TEAM:
   ep_put16(p+7,s->cfg.team);
   if(s->forwarding&&!due(s->now,s->msg.until)&&s->msg.ttl){
@@ -314,17 +406,54 @@ bool ep_make(const struct ep *s,uint8_t p[EP_LEN]){
  }
  return true;
 }
-static void align(struct ep *s,const uint8_t *p){
- if(p[8]!=s->cfg.effect||p[8]==EP_SOLID||ep_get16(p+9)>=2000)return;
- uint16_t leader=ep_get16(p+11);
- if(leader>s->leader||leader==rank_of(s->id))return;
- s->leader=leader;s->last_sync=s->now;
- /* Smooth on the shortest arc. Updates every 50 ms on the board. */
- int error=((int)ep_get16(p+9)+25-(int)s->phase+3000)%2000-1000;
- int step=error/2;
- if(step>120)step=120;
- if(step< -120)step=-120;
- s->phase=(uint16_t)(((int)s->phase+step+2000)%2000);
+static void align(struct ep *s,const uint8_t *p,uint32_t queue){
+ if(s->cfg.effect>EP_BREATHE)return;
+ uint32_t sender=identifier(p+1),root=ep_get16(p+11),age=queue;
+ uint16_t phase=ep_get16(p+9);
+ unsigned distance=1;
+ if(p[8]&0x80u){
+  unsigned slots=(p[8]>>1)&63u,from=1u+((phase>>11)&3u);
+  if((p[8]&1u)!=s->cfg.effect||slots<from)return;
+  age+=slots*SYNC_SLOT_MS;
+  root|=(uint32_t)(phase>>13)<<16;
+  if(age>=EP_SYNC_LIFE_MS||!lower(root,sender))return;
+  phase&=0x7ffu;distance=1u+from;
+ }else{
+  if(p[8]!=s->cfg.effect||phase>=EP_BEAT_MS||root>(uint16_t)sender)return;
+  if(root!=(uint16_t)sender){
+   /* Older relay without age: phase-only steering, no adoption or extension. */
+   if(root<s->leader&&!s->sync_hops)
+    s->phase_debt=(int16_t)arc((int)phase+(int)queue+(int)SYNC_AIR_MS-s->phase);
+   return;
+  }
+  root=sender;
+ }
+ uint32_t current=ref_key(s);
+ bool same=root==current;
+ if(phase>=EP_BEAT_MS)return;
+ if(!same&&!lower(root,current)){
+  /* On first contact while joining, borrow the existing phase even if we
+   * will lead. Do this at most once. Borrow no rank or lifetime. This also
+   * helps when the first usable link is in the opposite direction. */
+  if(s->sync_wake&&!s->sync_met&&!s->sync_hops){
+   s->phase_debt=(int16_t)arc((int)phase+(int)queue+(int)SYNC_AIR_MS-s->phase);
+   s->sync_met=true;
+  }
+  return;
+ }
+ s->sync_met=true;
+ if(same){
+  uint32_t previous=s->now-s->last_sync;
+  if(!s->sync_hops||previous<=age||(distance>s->sync_hops&&previous<1500u))return;
+ }
+ /* A phase is stamped when the sender prepares *this* PDU, even on a relay.
+  * Only the freshness proof accumulates age. Never add it to the phase. */
+ int diff=arc((int)phase+(int)queue+(int)SYNC_AIR_MS-s->phase);
+ int innovation=arc(diff-s->phase_debt);
+ if(same&&innovation>=-180&&innovation<=180)diff=arc(s->phase_debt+innovation/4);
+ s->phase_debt=(int16_t)diff;
+ s->leader=(uint16_t)root;s->sync_tag=(uint8_t)(root>>16);
+ s->sync_hops=(uint8_t)distance;s->last_sync=s->now-age;
 }
 static void team_rx(struct ep *s,const uint8_t *p,int db,uint32_t age){
  if(ep_get16(p+7)!=s->cfg.team)return;
@@ -402,7 +531,7 @@ bool ep_receive_at(struct ep *s,const uint8_t *p,size_t n,int db,uint32_t captur
   if(m!=EP_TEAM||s->cfg.mode!=EP_TEAM||ep_get16(p+7)!=s->cfg.team)return false;
   team_rx(s,p,db,age);return true;
  }
- if(s->cfg.mode==EP_SYNC&&m==EP_SYNC){align(s,p);return true;}
+ if(s->cfg.mode==EP_SYNC&&m==EP_SYNC){align(s,p,age);return true;}
  if(s->cfg.mode!=EP_RADAR||s->count==EP_CAP||s->io_fault)return false;
  if(m==EP_ANCHOR){
   if(!ep_get16(p+8))return false;
@@ -430,12 +559,13 @@ bool ep_receive_at(struct ep *s,const uint8_t *p,size_t n,int db,uint32_t captur
 }
 void ep_tick(struct ep *s,uint32_t now){
  uint32_t dt=now-s->now;s->last=s->now;s->now=now;
- s->phase=(uint16_t)((s->phase+dt%2000u)%2000u);
+ advance_phase(s,dt);
+ if(s->sync_wake&&(!quick_allowed(s)||!alive(now,s->sync_at,EP_SYNC_WAKE_MS)))s->sync_wake=false;
+ if(s->sync_used&&!alive(now,s->sync_at,EP_SYNC_COOL_MS))s->sync_used=false;
  if(now-s->wall_ms>=3600000u){
   if(s->valid_time)s->wall+=(now-s->wall_ms)/1000;
   s->wall_ms=now-(now-s->wall_ms)%1000;
  }
- if(!alive(now,s->last_sync,5000))s->leader=rank_of(s->id);
  if(s->confirmed&&!alive(now,s->touched_at,EP_RECEIPT_MS))reset_touch(s);
  if(s->fast_reply&&(!ep_high_load(s)||s->conserve>=2))s->fast_reply=false;
  if(!s->confirmed&&s->targeting&&!alive(now,s->target_at,1800))s->targeting=false;
