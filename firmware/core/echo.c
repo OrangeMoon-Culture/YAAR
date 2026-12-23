@@ -126,6 +126,7 @@ static void apply(struct ep *s,const struct ep_config *c){
  bool join=c->mode==EP_SYNC&&(s->cfg.mode!=EP_SYNC||s->cfg.effect!=c->effect);
  if(c->mode==EP_TEAM&&s->cfg.mode!=EP_TEAM)s->return_mode=s->cfg.mode==EP_SYNC?EP_SYNC:EP_BEACON;
  if(c->mode==EP_PAUSED&&s->cfg.mode!=EP_PAUSED)s->resume_mode=s->cfg.mode;
+ if(c->mode==EP_PAUSED&&s->policy==EP_HAND&&s->resume_mode!=EP_SOLO)s->resume_mode=EP_RADAR;
  if(c->mode==EP_PAUSED||c->mode==EP_SOLO){
   s->actions=(s->actions&~(EP_W_LINK|EP_W_PEEK))|EP_W_CANCEL;
   s->reminding=false;
@@ -164,8 +165,41 @@ bool ep_restore(struct ep *s,unsigned i,const struct ep_record *r){
  s->records[i]=*r;if(i==s->count)s->count++;
  return true;
 }
+/* Never replace a different encounter. Earlier tiers may use part of the
+ * general space, but later tiers remain writable when that space is gone. */
+unsigned ep_slots(unsigned policy,unsigned section,unsigned count){
+ if(policy>EP_HAND||section>EP_PERSONAL)return 0;
+ unsigned limit=EP_CAP;
+ if(section!=EP_PERSONAL){
+  if(policy==EP_HAND||(policy==EP_TOPICS&&section==EP_WALK))return 0;
+  if(policy!=EP_ORDERED)limit-=section==EP_WALK?EP_KEEP_WALK:
+                              section==EP_MATCHED?EP_KEEP_TOPIC:EP_KEEP_SHARED;
+ }
+ return count<limit?limit-count:0;
+}
+bool ep_automatic(const struct ep *s){
+ return (s->cfg.options&EP_AUTO)&&ep_slots(s->policy,EP_SHARED,s->count)>0;
+}
+static unsigned section_of(const struct ep *s,uint8_t kind,uint8_t topic){
+ if(kind==EP_NEAR)return topic?EP_MATCHED:EP_WALK;
+ if(kind==EP_MARK||kind==EP_TIMER||(kind==EP_TOUCH&&s->armed))return EP_PERSONAL;
+ return EP_SHARED;
+}
+static bool admit(struct ep *s,uint8_t kind,uint8_t topic){
+ unsigned section=section_of(s,kind,topic);
+ /* While inviting a touch the free row must survive the initial EP_NEAR.
+  * A manual invitation holds it for 15 s, including across a timer expiry.
+  * Automatic mode still lets the owner make a local mark or timer entry. */
+ unsigned count=s->count;
+ bool busy=kind!=EP_TOUCH&&count==EP_CAP-1&&
+           (s->armed||(section!=EP_PERSONAL&&s->cfg.mode==EP_RADAR&&ep_automatic(s)));
+ if(!busy&&ep_slots(s->policy,section,count))return true;
+ s->held|=(uint8_t)(1u<<section);
+ return false;
+}
 static bool record(struct ep *s,const uint8_t *peer,int db,uint8_t kind,uint8_t topic,uint8_t aux){
  if(s->io_fault||s->count>=EP_CAP)return false;
+ if(kind!=EP_TOUCH&&!admit(s,kind,topic))return false;
  unsigned i=s->count;
  if(kind<=EP_LIGHTHOUSE) {
   unsigned h=bucket(s,peer);
@@ -174,27 +208,41 @@ static bool record(struct ep *s,const uint8_t *peer,int db,uint8_t kind,uint8_t 
    if(kind!=EP_TOUCH||s->records[i].kind==EP_TOUCH)return false;
   }
  }
+ if(kind==EP_TOUCH&&!admit(s,kind,topic))return false;
  struct ep_record r={.rssi=(int8_t)db,.kind=kind,.topic=topic,.aux=aux};
  memcpy(r.mine,s->id,6);memcpy(r.peer,peer,6);ep_put32(r.stamp,ep_time(s));
  if(s->store.put&&s->store.put(s->store.ctx,(uint16_t)i,&r)){
   s->io_fault=true;return false;
  }
- return ep_restore(s,i,&r);
+ if(!ep_restore(s,i,&r))return false;
+ /* An anchor, mark or timer can consume the final automatic slot while
+  * targeting is in progress. Retract the offer and the target together. */
+ if(kind!=EP_TOUCH&&!s->armed&&!s->confirmed&&(s->targeting||s->boosting)&&!ep_automatic(s))
+  reset_touch(s);
+ return true;
 }
 bool ep_commit(struct ep *s,uint32_t gen,unsigned count,uint32_t digest){
  if(!s->connected||gen!=s->generation||count!=s->count||digest!=ep_digest(s))return false;
  if(s->store.clear&&s->store.clear(s->store.ctx,gen+1))return false;
- s->generation++;s->count=0;memset(s->records,0,sizeof s->records);
+ s->generation++;s->count=0;s->held=0;memset(s->records,0,sizeof s->records);
  memset(s->map,0,sizeof s->map);s->io_fault=false;reset_touch(s);return true;
 }
 bool ep_solo_lock(const struct ep *s){
  return s->cfg.mode==EP_SOLO||(s->cfg.mode==EP_PAUSED&&s->resume_mode==EP_SOLO);
 }
+bool ep_hand_lock(const struct ep *s){
+ return s->bound&&s->policy==EP_HAND&&(s->cfg.mode==EP_RADAR||
+        (s->cfg.mode==EP_PAUSED&&s->resume_mode!=EP_SOLO));
+}
+static bool finishing(const struct ep *s){
+ return s->confirmed&&alive(s->now,s->touched_at,EP_RECEIPT_MS);
+}
 unsigned ep_profile_id(const struct ep *s){
  if(s->asleep||s->connected||!s->bound||s->cfg.mode==EP_PAUSED||s->cfg.mode==EP_SOLO)return EP_OFF;
  switch(s->cfg.mode){
  case EP_RADAR:
-  if(s->count==EP_CAP||s->io_fault)return EP_PASSIVE;
+  if(s->policy==EP_HAND&&(s->io_fault||(!s->armed&&!finishing(s))))return EP_OFF;
+  if((s->count==EP_CAP&&!finishing(s))||s->io_fault)return EP_PASSIVE;
   if(s->boosting||s->armed)return EP_BURST;
   if(!s->conserve&&!(s->cfg.options&EP_ECONOMY))return EP_NORMAL;
   return s->stationary?EP_REST:EP_ECO;
@@ -254,13 +302,18 @@ void ep_press(struct ep *s,unsigned b){
  if(s->asleep||s->connected)return;
  /* In solo and its paused state, only a deliberate long right press may
   * open a maintenance window. Long left can never turn the radio back on. */
- if(b==(ep_solo_lock(s)?EP_RIGHT_LONG:EP_RIGHT)){
+ bool hand=ep_hand_lock(s);
+ if(b==((ep_solo_lock(s)||hand)?EP_RIGHT_LONG:EP_RIGHT)){
+  if(hand)reset_touch(s);
   s->actions=(s->actions&~EP_W_CANCEL)|EP_W_LINK;return;
  }
  if(!s->bound)return;
  uint8_t m=s->cfg.mode;
  if(b==EP_BOTH_LONG){
   change_mode(s,m==EP_PAUSED?s->resume_mode:EP_PAUSED);return;
+ }
+ if(hand&&b==EP_RIGHT){
+  reset_touch(s);s->actions=(s->actions&~EP_W_LINK)|EP_W_CANCEL;ack(s);return;
  }
  if(m==EP_PAUSED){
   if(b==EP_LEFT_LONG)change_mode(s,EP_SOLO);
@@ -271,6 +324,17 @@ void ep_press(struct ep *s,unsigned b){
   else if(b==EP_DOUBLE){s->page^=1;s->actions|=EP_W_PAGE;}
   else if(b==EP_RIGHT_DOUBLE)ep_timer(s,s->timer_on?0:s->cfg.timer_min);
   return;
+ }
+ if(hand){
+  /* One explicit invitation. Another tap cancels instead of extending it.
+   * A long hold cannot silently return to a continuously visible mode. */
+  if(b==EP_LEFT){
+   s->actions=(s->actions&~EP_W_LINK)|EP_W_CANCEL;
+   if(s->armed||s->confirmed){reset_touch(s);ack(s);}
+   else ep_arm(s);
+   return;
+  }
+  if(b==EP_LEFT_LONG)return;
  }
  if(b==EP_LEFT_LONG||b==EP_RIGHT_LONG){
   if(m==EP_TEAM)change_mode(s,s->return_mode);
@@ -315,7 +379,7 @@ void ep_supply(struct ep *s,unsigned mv,bool usb,bool pack_qualified){
 }
 
 static bool intent(const struct ep *s){
- return (s->cfg.options&EP_AUTO)||s->armed||s->confirmed;
+ return ep_automatic(s)||s->armed||s->confirmed;
 }
 static bool repeated(struct ep *s,unsigned cmd,unsigned id){
  for(size_t i=0;i<sizeof s->recent/sizeof s->recent[0];++i) {
@@ -387,7 +451,8 @@ bool ep_make_after(const struct ep *s,uint8_t p[EP_LEN],uint32_t elapsed){
  if(!(s->cfg.options&EP_PRIVATE)&&m!=EP_TEAM)p[7]=s->cfg.topics;
  switch(m){
  case EP_RADAR:
-  p[8]=(uint8_t)(intent(s)|(s->targeting<<1)|(s->confirmed<<2));
+  if(!intent(s))break;
+  p[8]=(uint8_t)(1u|(s->targeting<<1)|(s->confirmed<<2));
   if(s->targeting)ep_put32(p+9,ep_crc(0,s->candidate,6));
   break;
  case EP_SYNC:
@@ -532,7 +597,13 @@ bool ep_receive_at(struct ep *s,const uint8_t *p,size_t n,int db,uint32_t captur
   team_rx(s,p,db,age);return true;
  }
  if(s->cfg.mode==EP_SYNC&&m==EP_SYNC){align(s,p,age);return true;}
- if(s->cfg.mode!=EP_RADAR||s->count==EP_CAP||s->io_fault)return false;
+ if(s->cfg.mode!=EP_RADAR||s->io_fault)return false;
+ if(s->policy==EP_HAND){
+  if(m!=EP_RADAR||(!s->armed&&!finishing(s))||s->now-s->armed_at<age)return false;
+  if(s->confirmed&&!eq(p+1,s->partner))return false;
+ }
+ /* A full ledger cannot accept a new visitor. Let the last partner finish. */
+ if(s->count==EP_CAP&&(!finishing(s)||m!=EP_RADAR||!eq(p+1,s->partner)))return false;
  if(m==EP_ANCHOR){
   if(!ep_get16(p+8))return false;
   if(record(s,p+1,db,EP_LIGHTHOUSE,p[8],p[9])){ack(s);buzz(s,2);}

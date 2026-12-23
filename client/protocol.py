@@ -65,6 +65,7 @@ class Op(IntEnum):
     AGENDA_INFO = 69
     NEXT = 70
     GROUP_LIGHT = 71
+    JOURNAL = 72
 
 
 class ProtocolError(Exception):
@@ -201,6 +202,58 @@ class Info:
             lamp_driver_fault=bool(self.faults & 2),
         )
         return obj
+
+
+RULES = ("ordered", "fair", "topics", "hand")
+RULE_LABELS = ("顺序收录", "展会留位", "话题优先", "只记主动")
+TIERS = ("普通路过", "话题匹配", "自动贴贴、队友和灯塔", "手动贴贴、书签和计时")
+
+
+@dataclass(frozen=True)
+class Journal:
+    rule: int
+    held: int
+    remaining: tuple[int, int, int, int]
+    automatic: bool
+    invitation: bool
+    full: bool
+    io_error: bool
+
+    @classmethod
+    def unpack(cls, b):
+        if len(b) != 11:
+            raise ProtocolError("收录状态长度异常")
+        rule, held, *values, flags = struct.unpack("<BB4HB", b)
+        available = values[3]
+        if rule > 3 or held > 15 or flags > 15 or available > 1536:
+            raise ProtocolError("收录状态异常")
+        expected = [available] * 4
+        if rule:
+            expected = [max(0, available - n) for n in (256, 96, 32, 0)]
+        if rule >= 2:
+            expected[0] = 0
+        if rule == 3:
+            expected[:3] = [0, 0, 0]
+        if (
+            values != expected
+            or bool(flags & 4) != (available == 0)
+            or (flags & 1 and (not values[2] or flags & 8))
+            or (flags & 2 and rule != 3)
+        ):
+            raise ProtocolError("收录余量或状态标志矛盾")
+        return cls(rule, held, tuple(values), *(bool(flags & (1 << k)) for k in range(4)))
+
+    def public(self):
+        return {
+            "rule": RULES[self.rule],
+            "label": RULE_LABELS[self.rule],
+            "filtered": [label for i, label in enumerate(TIERS) if self.held & (1 << i)],
+            "shared_capacity_do_not_add": dict(zip(TIERS, self.remaining)),
+            "automatic": self.automatic,
+            "hand_lock": self.invitation,
+            "full": self.full,
+            "io_error": self.io_error,
+        }
 
 
 TREND_REASONS = (
@@ -485,6 +538,18 @@ class Session:
 
     async def screen_info(self):
         return screen_report(await self.call(Op.SCREEN_INFO))
+
+    async def journal(self, rule=None, *, radar=False):
+        """Read or atomically choose a collection rule and optionally select radar."""
+        if type(radar) is not bool or (rule is None and radar):
+            raise ValueError("切换到雷达需同时指定收录规则")
+        if rule is not None and (type(rule) is not int or not 0 <= rule < len(RULES)):
+            raise ValueError("未知收录规则")
+        body = b"" if rule is None else bytes([rule]) + (bytes([2]) if radar else b"")
+        report = Journal.unpack(await self.call(Op.JOURNAL, body))
+        if rule is not None and report.rule != rule:
+            raise ProtocolError("保存后的收录规则不符，请重新连接核对")
+        return report
 
     async def group_light(self, team: int):
         """Schedule the 8 s light cue only. End this session immediately on success."""

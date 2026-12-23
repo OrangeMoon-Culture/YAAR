@@ -444,9 +444,16 @@ function status(v) {
   if (v.asleep) return '低压休眠'
   if (v.connected) return '配置中'
   if (v.window) return '等待连接'
-  if (v.fault) return '检查存储'
+  if (v.fault === 2) return '存储故障'
+  if (v.fault && !v.confirmed) return '记录已满'
   if (v.low) return '低电模式'
   if (v.lampReason) return railLabel(v)
+  if (v.handLock && v.mode === 2) {
+    const seconds = (v.encounterLeft / 1000).toFixed(1) + ' 秒'
+    if (v.confirmed) return (v.echoed ? '双点回执 · ' : '已记录 · ') + seconds
+    if (v.armed) return (v.target ? '靠近中 · ' : '邀请中 · ') + seconds
+    if (!v.cue && !v.timer) return '按需见面 · 左键邀请'
+  }
   if (v.confirmed) return v.echoed ? '贴贴 · 收到对方回执' : '贴贴 · 本机已记录'
   if (v.target) return '双方靠近中'
   if (v.armed) return '等待对方'

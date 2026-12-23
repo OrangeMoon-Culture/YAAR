@@ -253,6 +253,7 @@ void radio_control(void){
  }
 }
 bool radio_control_active(void){return controlling;}
+bool radio_stopping(void){return closing;}
 void radio_poll(void){
  if(!ready)return;
  uint32_t now=k_uptime_get_32();

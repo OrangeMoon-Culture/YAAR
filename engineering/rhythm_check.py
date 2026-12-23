@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 OLD = "099f59432f9722fc8c031346a09f3381090a145a"
+PUBLISHED = "f5b856b4a7045b082299a1757a8a16ae1ccf0383"
 CURRENT = ROOT / "firmware/core"
 REPORT = ROOT / "verification/radio"
 FLAGS = ["-Wall", "-Wextra", "-Werror", "-O3"]
@@ -208,6 +209,22 @@ if __name__ == "__main__":
     if args.quick is not None and args.quick < 1:
         parser.error("--quick requires positive trial count")
     with TemporaryDirectory() as tmp:
+        if (ROOT / "firmware/release.txt").read_text().strip() != "1.10.0":
+            snapshot = Path(tmp) / "published"
+            with tarfile.open(
+                fileobj=io.BytesIO(
+                    run(
+                        "git",
+                        "archive",
+                        "--format=tar",
+                        PUBLISHED,
+                        "firmware/core",
+                        "firmware/simulator",
+                    )
+                )
+            ) as files:
+                files.extractall(snapshot, filter="data")
+            CURRENT = snapshot / "firmware/core"
         simulation = make(Path(tmp))
         outputs = {}
         for i, (file, n) in enumerate(

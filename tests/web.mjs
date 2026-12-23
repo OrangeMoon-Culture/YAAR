@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { advanceTicket, initial, paperDraft, permutation, stopTrading } from '../web/tickets.js'
+import { Crowd, review as ruleReview } from '../web/collection.js'
 import { lessons, nextLabel } from '../web/solo.js'
 import { Bench, chooseBadge, DEFAULT_CFG } from '../web/device.js'
 import {
@@ -14,6 +15,8 @@ import {
   agendaBytes,
   parseAgenda,
   parseNext,
+  roomFor,
+  parseJournal,
   ownerCode,
   hex,
   unhex,
@@ -300,7 +303,7 @@ test('Web Bluetooth API adapter handles busy responses, DataView offsets and dis
   globalThis.isSecureContext = true
   const s = await chooseBadge({ key }, false, () => drops++, bt)
   assert.equal(s.state.model, 'AK50')
-  assert.deepEqual(writes, [OP.AUTH, OP.CLOCK, OP.INFO, OP.HEALTH, OP.AGENDA_INFO, OP.NEXT])
+  assert.deepEqual(writes, [OP.AUTH, OP.CLOCK, OP.INFO, OP.HEALTH, OP.AGENDA_INFO, OP.NEXT, OP.JOURNAL])
   device.dispatchEvent(new Event('gattserverdisconnected'))
   assert.equal(drops, 1)
   await assert.rejects(s.info(), WireError)
@@ -1398,3 +1401,161 @@ for (const model of ['AK50', 'AK50D', 'EF47', 'EF47D']) {
 function readTeam(b) {
   return [0, 1, 2, 3].every((i) => b.state(i).mode === 4 && b.state(i).crest === 0)
 }
+
+test('1.11 client never sends collection commands to 1.10 badges', async () => {
+  const b = await bench(),
+    s = await b.connect(),
+    send = s.call.bind(s),
+    calls = []
+  s.call = async (op, body) => {
+    calls.push(op)
+    const reply = await send(op, body)
+    if (op === OP.INFO) {
+      reply[3] = 10
+      reply[4] = 0
+    }
+    return reply
+  }
+  const status = await s.info()
+  assert.equal(status.version, '1.10.0')
+  assert.equal(status.journal, undefined)
+  await assert.rejects(s.collection(1))
+  assert.deepEqual(calls, [OP.INFO, OP.HEALTH, OP.AGENDA_INFO, OP.NEXT])
+  s.close()
+})
+
+test('journal validation rejects cross-field errors and checks 24,592 capacity bounds', () => {
+  for (let p = 0; p < 4; p++)
+    for (let n = 0; n <= 1536; n++) {
+      const rem = roomFor(p, n)
+      const b = bytes(p, 0, ...rem.flatMap((r) => [r, r >> 8]), (p === 3 ? 2 : 0) | (n === 1536 ? 4 : 0))
+      const status = {
+        cfg: { mode: 2, options: 18 },
+        count: n,
+        next: { soloLock: p === 3 },
+        storageFault: false,
+      }
+      assert.deepEqual(parseJournal(b, status).remaining, rem)
+      b[6] ^= 1
+      assert.throws(() => parseJournal(b), WireError)
+    }
+  for (const b of [
+    bytes(),
+    bytes(3, 15, 0, 0, 0, 0, 0, 0, 0, 0, 7),
+    bytes(1, 16, 0, 0, 0, 0, 0, 0, 0, 0, 4),
+    bytes(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6),
+  ])
+    assert.throws(() => parseJournal(b), WireError)
+  for (const pair of [
+    [4, 3],
+    [true, 0],
+    [0, -1],
+    [1, 1537],
+    [0, 0.5],
+  ])
+    assert.throws(() => roomFor(...pair), WireError)
+})
+
+test('journal selection is persistent, standby is silent, and each key invitation is reversible', async () => {
+  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D']) {
+    const b = await bench(model)
+    let s = await b.connect(true)
+    const c = { ...s.state.cfg, mode: 4, team: 932, topics: 16, options: 19 }
+    assert.equal(s.state.journal.rule, 0)
+    for (const r of [4, '1', null, true, 1.5, -1]) await assert.rejects(s.collection(r))
+    await s.configure(c)
+    assert.match(ruleReview(s.state, 3, false), /仍会广播/)
+    assert.equal((await s.collection(3)).journal.hand, false)
+    const state = await s.collection(3, true)
+    assert.ok(state.next.soloLock && state.journal.hand && !state.journal.automatic)
+    assert.deepEqual(state.cfg, { ...c, mode: 2 })
+    s.close()
+    b.boot(true)
+    assert.ok(!b.state().profile && b.state().handLock)
+    b.press(0, 1)
+    b.press(0, 2)
+    b.link(0, 1, -36)
+    b.advance(2500)
+    assert.equal(b.state().window, 0)
+    assert.equal(b.state().count, 0)
+    assert.equal(b.state(1).count, 0)
+    b.press(0, 0)
+    b.advance(14000)
+    assert.equal(b.state().encounterLeft, 1000)
+    assert.ok(b.state().armed && !b.state().count && b.state(1).count === 1)
+    b.press(0, 1)
+    assert.equal(b.state().profile, 0)
+    b.press(0, 0)
+    b.press(1, 0)
+    b.advance(6000)
+    assert.ok(b.state().confirmed && b.state().echoed && b.state(1).echoed)
+    assert.equal(b.state().count, 1)
+    b.advance(6000)
+    assert.equal(b.state().profile, 0)
+    s = await b.connect()
+    assert.equal(s.state.journal.remaining[3], 1535)
+    assert.ok(s.state.journal.held & 2 || s.state.journal.held & 1)
+    const changed = await s.collection(1)
+    assert.ok(!changed.next.soloLock && changed.journal.automatic)
+    assert.deepEqual(changed.journal.remaining, [1279, 1439, 1503, 1535])
+    assert.equal(changed.journal.held, 0)
+    s.close()
+    b.boot(true)
+    assert.ok(!b.state().handLock && b.state().profile)
+    assert.equal(b.state().rule, 1)
+  }
+})
+
+test('last row replay isolates the real journal and refuses to populate any main NOR', async () => {
+  const b = await bench(),
+    s = await b.connect(true)
+  await s.collection(2, true)
+  const status = s.state,
+    flash = b.nv.slice()
+  for (const i of [-1, 0, 4]) assert.throws(() => b.visitors(i, 1, 1800, 12))
+  assert.equal(b.x.visitors(0, 1, 1800, 12), 0)
+  assert.equal(b.x.tally(0), 0)
+  const c = await Crowd.create('EF47D', binary)
+  const own = c.benches.map((k) => k.nv.slice())
+  for (const [i, k] of c.benches.entries()) {
+    assert.equal(k.x.visitors(0, 1, 240, 3), 0)
+    assert.deepEqual(k.nv, own[i])
+  }
+  for (const scene of ['pair', 'alone', 'third'])
+    for (const n of [240, 1535, 1800, 4800])
+      for (const every of [0, 3, 12]) {
+        const r = c.reset(n, every, scene)
+        assert.equal(r[0].count, Math.min(1536, n))
+        assert.equal(r[1].count <= 1440, true)
+        assert.equal(r[2].count, Math.min(every ? Math.floor(n / every) : 0, 1440))
+        assert.equal(r[3].profile, 0)
+        const q = c.step(6000)
+        assert.equal(q[3].left > 0, true)
+        const end = c.step(22000)
+        for (let i = 0; i < 4; i++) {
+          const ok = (i > 0 || n < 1536) && scene === 'pair'
+          assert.equal(end[i].echoed, ok)
+          assert.equal(end[i].touch, +ok)
+          assert.equal(end[i].count, end[i].walk + end[i].topics + end[i].touch)
+          assert.equal(end[i].left, 0)
+          assert.ok(!end[i].armed && !end[i].confirmed)
+          assert.deepEqual(c.benches[i].nv, own[i])
+        }
+        assert.equal(end[3].profile, 0)
+      }
+  c.reset()
+  assert.throws(() => c.cancel())
+  c.step(1000)
+  assert.equal(c.cancel()[3].profile, 0)
+  assert.equal(c.step(6000)[3].touch, 0)
+  c.reset()
+  c.step(6000)
+  const t = c.cancel()[3]
+  assert.ok(!t.profile && t.touch === 1 && t.echoed)
+  assert.deepEqual(b.nv, flash)
+  const after = await s.info()
+  assert.equal(after.generation, status.generation)
+  assert.equal(after.crc, status.crc)
+  assert.deepEqual(after.journal, status.journal)
+  s.close()
+})

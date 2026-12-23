@@ -9,6 +9,9 @@ test_group_light_veto (tests.test_link.TestLink) ... ok
 test_handshake (tests.test_link.TestLink) ... ok
 test_health_no_hardware (tests.test_link.TestLink) ... ok
 test_interrupted_reply (tests.test_link.TestLink) ... ok
+test_journal (tests.test_link.TestLink) ... ok
+test_journal_codec (tests.test_link.TestLink) ... ok
+test_journal_veto (tests.test_link.TestLink) ... ok
 test_next (tests.test_link.TestLink) ... ok
 test_offline_copy_and_safe_retry (tests.test_link.TestLink) ... ok
 test_owner_page (tests.test_link.TestLink) ... ok
@@ -17,6 +20,6 @@ test_two_cards_and_minimum_mtu (tests.test_link.TestLink) ... ok
 test_upgrade_transport (tests.test_link.TestLink) ... ok
 
 ----------------------------------------------------------------------
-Ran 17 tests
+Ran 20 tests
 
 OK

@@ -77,5 +77,6 @@ void radio_control(void);
 void radio_poll(void);
 void radio_off(void);
 bool radio_control_active(void);
+bool radio_stopping(void);
 bool radio_reboot(void);
 #endif

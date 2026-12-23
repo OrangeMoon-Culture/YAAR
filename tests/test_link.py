@@ -4,7 +4,7 @@ import base64
 import json
 import hmac
 from client.archive import save_offline
-from client.protocol import health_report, agenda_bytes, agenda_report, next_report
+from client.protocol import health_report, agenda_bytes, agenda_report, next_report, Journal
 from client.__main__ import appointment
 import argparse
 from client.ble import Transport
@@ -31,6 +31,83 @@ class TestLink(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(DeviceError) as ctx:
             await self.s.call(op, body)
         self.assertEqual(ctx.exception.code, code)
+
+    async def test_journal(self):
+        await self.s.login(NOW)
+        await self.rejects(Op.JOURNAL, b"", 4)
+        await self.s.call(Op.BIND)
+        self.assertEqual((await self.s.journal()).remaining, (1536,) * 4)
+        for p in (b"\x04", b"\x00\x01", b"\x03\x04", bytes(3)):
+            await self.rejects(Op.JOURNAL, p, 3)
+        for value in (True, "1", -1, 4, 1.5):
+            with self.assertRaises(ValueError):
+                await self.s.journal(value)
+        with self.assertRaises(ValueError):
+            await self.s.journal(radar=True)
+        await self.s.call(Op.CONFIG, Config(mode=2, topics=0x12, options=19).pack())
+        fair = await self.s.journal(1)
+        self.assertEqual(fair.remaining, (1280, 1440, 1504, 1536))
+        self.assertTrue(fair.automatic)
+        self.assertFalse(fair.invitation)
+        self.assertEqual((await self.s.journal(2)).remaining, (0, 1440, 1504, 1536))
+        await self.s.call(Op.CONFIG, Config(mode=4, team=90, options=19).pack())
+        self.assertFalse((await self.s.journal()).automatic)
+        self.assertFalse((await self.s.journal(3)).invitation)
+        self.assertEqual((await self.s.info()).config.mode, 4)
+        hand = await self.s.journal(3, radar=True)
+        self.assertEqual(hand.remaining, (0, 0, 0, 1536))
+        self.assertTrue(hand.invitation)
+        self.assertFalse(hand.automatic)
+        self.assertEqual((await self.s.info()).config, Config(mode=2, team=90, options=19))
+        self.assertTrue((await self.s.next_alert())["hold_right_to_connect"])
+        self.b.close()
+        self.b.hw.fixture_event(9000)
+        self.b.boot()
+        self.s = self.b.connect(write_size=20)
+        self.assertEqual((await self.s.login(NOW)).count, 1)
+        report = await self.s.journal()
+        self.assertEqual(report.public()["rule"], "hand")
+        self.assertEqual(report.remaining, (0, 0, 0, 1535))
+        self.assertTrue(report.invitation)
+        await self.s.call(Op.ACK, (await self.s.info()).snapshot)
+        self.assertEqual((await self.s.journal()).remaining[-1], 1536)
+        await self.s.call(Op.RELEASE, b"DROP")
+        self.b.close()
+        self.b.boot()
+        self.s = self.b.connect()
+        await self.owner()
+        self.assertEqual((await self.s.journal()).rule, 0)
+
+    async def test_journal_veto(self):
+        await self.owner()
+        await self.s.call(Op.TEST, b"\x01")
+        await self.rejects(Op.JOURNAL, b"\x03", 9)
+        await self.s.call(Op.TEST, bytes(1))
+        self.b.hw.fixture_battery(3550)
+        await self.rejects(Op.JOURNAL, b"\x03", 7)
+        self.assertEqual((await self.s.journal()).rule, 0)
+        self.b.hw.fixture_battery(3800)
+        await self.s.call(Op.PAPER, bytes(5))
+        await self.rejects(Op.JOURNAL, b"\x03", 9)
+        await self.s.call(Op.ABORT)
+        await self.s.journal(1, radar=True)
+        self.b.hw.fixture_fail(1)
+        await self.rejects(Op.JOURNAL, b"\x03\x02", 6)
+        self.assertEqual((await self.s.journal()).rule, 1)
+        self.assertEqual((await self.s.info()).config.mode, 0)
+        self.assertTrue((await self.s.next_alert())["hold_right_to_connect"])
+        self.b.close()
+        self.assertEqual(self.b.hw.fixture_mode(), 0)
+        self.b.hw.fixture_fail(0)
+
+    def test_journal_codec(self):
+        full = bytes([3, 15]) + bytes(8) + bytes([6])
+        self.assertTrue(Journal.unpack(full).full)
+        self.assertEqual(len(Journal.unpack(full).public()["filtered"]), 4)
+        for bad in (full[1:], full+bytes(1), *(full[:i]+b"\xff"+full[i+1:] for i in range(11)),
+                    full[:-1]+b"\x07", bytes([1])+full[1:], full[:-1]+b"\x00"):
+            with self.assertRaises(ProtocolError):
+                Journal.unpack(bad)
 
     async def test_group_light(self):
         await self.s.login(NOW)
@@ -64,6 +141,7 @@ class TestLink(unittest.IsolatedAsyncioTestCase):
         self.b.hw.fixture_tick(0xFFFFFC00)
         self.assertEqual((await self.s.group_light(123))["duration_ms"], 3000)
         await self.rejects(Op.GROUP_LIGHT, team, 9)
+        await self.rejects(Op.JOURNAL, bytes([3]), 9)
         await self.rejects(Op.CALL, bytes([3]), 9)
         await self.rejects(Op.CONFIG, Config().pack(), 9)
         self.assertEqual((await self.s.info()).config.team, 123)

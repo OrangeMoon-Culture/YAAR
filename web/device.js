@@ -167,6 +167,35 @@ export class Bench {
     if (!this.x.identity(i, MODELS.indexOf(model))) throw new Error('无效的同伴型号')
     this.models[i] = model
   }
+  visitors(i, rule, count, every) {
+    if (
+      ![i, rule, count, every].every(Number.isInteger) ||
+      i < 1 ||
+      i > 3 ||
+      rule < 0 ||
+      rule > 3 ||
+      count < 0 ||
+      count > 6000 ||
+      every < 0 ||
+      every > 6000 ||
+      !this.x.visitors(i, rule, count, every)
+    )
+      throw Error('只能向空白的虚拟同伴注入合成路过记录')
+    return this.tally(i)
+  }
+  tally(i) {
+    if (!Number.isInteger(i) || i < 1 || i > 3) throw Error('请选择虚拟同伴')
+    const raw = this.view(this.x.tally(i), 14)
+    return {
+      topics: get16(raw),
+      walk: get16(raw, 2),
+      touch: get16(raw, 4),
+      team: get16(raw, 6),
+      anchor: get16(raw, 8),
+      marks: get16(raw, 10),
+      timer: get16(raw, 12),
+    }
+  }
   stagger(i, offset) {
     if (
       !Number.isInteger(i) ||
@@ -183,7 +212,7 @@ export class Bench {
     this.x.press(i, code)
   }
   state(i = 0) {
-    const v = this.view(this.x.state(i), 97)
+    const v = this.view(this.x.state(i), 102)
     return {
       pixels: v.slice(0, 30),
       indicator: v[30],
@@ -240,12 +269,17 @@ export class Bench {
       rank: get16(v, 91) * 8 + v[93],
       crest: get16(v, 94),
       met: !!v[96],
+      rule: v[97],
+      held: v[98],
+      handLock: !!v[99],
+      encounterLeft: get16(v, 100),
     }
   }
   transport(small = false) {
     if (this.state().connected) throw new Error('虚拟设备已连接')
     const seq = ++this.seq
-    if (!this.state().window) this.press(0, this.state().soloLock ? 3 : 1)
+    const prior = this.state()
+    if (!prior.window) this.press(0, prior.soloLock || prior.handLock ? 3 : 1)
     const check = () => {
       if (this.seq !== seq) throw new WireError('试验台已重启或断开')
     }

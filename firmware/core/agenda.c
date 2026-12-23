@@ -199,6 +199,7 @@ void y_next_info(const struct y_device *d,uint8_t b[Y_NEXT_BYTES]){
  const struct ep *s=d->s;
  unsigned mode=s->connected?s->pending.mode:s->cfg.mode;
  bool lock=mode==EP_SOLO||(mode==EP_PAUSED&&(s->connected?s->pending_solo:ep_solo_lock(s)));
+ if(s->policy==EP_HAND&&(mode==EP_RADAR||mode==EP_PAUSED))lock=true;
  b[8]=motor(d)|((ring(d)&&(!d->agenda.dark||next.kind==Y_COUNTDOWN))<<1)|(lock<<2);
 }
 void y_agenda_poll(struct y_device *d){

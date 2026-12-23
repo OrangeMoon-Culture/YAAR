@@ -20,6 +20,7 @@ static void scene(const char *name,unsigned mode,unsigned effect,unsigned level,
     pass.cfg.effect=effect;
     pass.cfg.brightness=level;
     pass.cfg.color=color;
+    if(!strcmp(name,"hand-idle"))pass.policy=EP_HAND;
     if(!strcmp(name,"quiet"))pass.cfg.options|=EP_QUIET;
     if(!strcmp(name,"ordinary-heart"))pass.cfg.options&=~EP_REDUCE_FLASH;
     if(!strcmp(name,"arrival"))pass.alert=true;
@@ -60,6 +61,7 @@ int main(int argc,char **argv){
     assert(argc==2&&(!strcmp(argv[1],"C2")||!strcmp(argv[1],"D2")));
     edge_lights=!strcmp(argv[1],"D2");
     scene("pocket",EP_BEACON,EP_HEART,90,0,1000);
+    scene("hand-idle",EP_RADAR,EP_HEART,90,0,1000);
     scene("eco-moving",EP_RADAR,EP_HEART,90,0,70);
     scene("eco-still",EP_RADAR,EP_HEART,90,0,70);
     scene("looking",EP_RADAR,EP_HEART,90,0,70);

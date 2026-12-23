@@ -1,1 +1,2 @@
 PASS 32 current settings images read by 8ebd38b (1.6.1), page + itinerary intact, old receipt withheld, stays paused through 23 min
+PASS 168 current settings images read by f5b856b (1.10.0), page + approval + itinerary intact, locked pause, resume to solo

@@ -73,12 +73,13 @@ void io_render(struct ep_output *o){
 }
 uint32_t io_next_wait(void){
  if(pass.usb)return 5;
+ if(radio_stopping())return 15;
  if(pass.asleep)return 5000;
  if(y_keys_active(&buttons))return 6;
  if(pass.tone||pass.connected||badge.test||pass.confirmed||paper_busy())return 15;
  if(pass.alert||pass.armed||pass.targeting||pass.locating||pass.cfg.mode==EP_SYNC
     ||pass.cfg.mode==EP_TEAM||pass.cfg.mode==EP_ANCHOR||pass.reminding||pass.feedback||pass.cue_row||pass.peek_band)return 40;
- if(pass.low||!pass.bound||radio_control_active()||pass.cfg.mode==EP_RADAR)return 70;
+ if(pass.low||!pass.bound||radio_control_active()||(pass.cfg.mode==EP_RADAR&&!ep_hand_lock(&pass)))return 70;
  if(pass.timer_on)return 220;
  return 1000;
 }

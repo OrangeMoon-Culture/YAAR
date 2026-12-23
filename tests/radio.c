@@ -297,11 +297,38 @@ static void receipt_periods(void){
  button(EP_BOTH_LONG);quiet();
  puts("PASS radar receipt keeps RX, 4 s sync acquisition keeps TX, stop retry, no battery bounce restart");
 }
+static void invitations(void){
+ struct ep_config cfg=pass.cfg;cfg.mode=EP_RADAR;cfg.options|=EP_AUTO;
+ pass.policy=EP_HAND;assert(ep_configure(&pass,&cfg));poll(1200);
+ quiet();button(EP_LEFT_LONG);quiet();button(EP_RIGHT);quiet();
+ unsigned n=start_count,rx=pass.count;
+ for(unsigned i=0;i<30;i++)poll(1000);
+ assert(start_count==n);
+ for(unsigned i=0;i<5;i++){
+  badge.faults=0;
+  button(EP_LEFT);assert(current==EP_BURST&&tx&&scanner&&accepting&&!connectable);
+  packet();assert(sightings.used==1);
+  fail_adv_stop=i;fail_scan_stop=4-i;
+  button(i%2?EP_LEFT:EP_RIGHT);
+  assert(!accepting&&radio_stopping()&&!sightings.used&&(badge.faults&YF_RADIO));
+  packet();assert(!sightings.used);
+  for(unsigned j=0;j<4;j++)poll(15);
+  quiet();assert(!pass.armed&&pass.count==rx&&start_count==++n);
+ }
+ button(EP_LEFT);poll(14998);assert(current==EP_BURST);poll(1);quiet();
+ button(EP_RIGHT_LONG);assert(tx&&connectable);poll(90000);quiet();
+ button(EP_RIGHT_LONG);arrive();unsigned count=nonces;button(EP_RIGHT);
+ assert(!pass.connected&&nonces==count);drop();quiet();
+ button(EP_RIGHT_LONG);arrive();poll(1);assert(pass.connected&&nonces==count+1);
+ drop();quiet();button(EP_BOTH_LONG);quiet();button(EP_BOTH_LONG);quiet();
+ assert(ep_hand_lock(&pass)&&pass.cfg.mode==EP_RADAR);
+ puts("PASS hand-only idle, 5 stop retry combinations, purged sightings, invitation and maintenance expiry, late/accepted connection");
+}
 int main(void){
  ms=UINT32_MAX-70000u;
  ep_init(&pass,(uint8_t[]){1,2,3,4,5,6},ms,1,true);
  badge.s=&pass;badge.ready=true;badge.model=YAAR_MODEL;badge.n=&unused_storage;
  assert(!radio_init());
- stop_trials();windows();partial();receipt_periods();group_delay();settle_failures();refresh_periods();
+ stop_trials();windows();partial();receipt_periods();group_delay();settle_failures();refresh_periods();invitations();
  return 0;
 }

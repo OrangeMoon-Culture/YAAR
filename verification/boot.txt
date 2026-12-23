@@ -1,16 +1,16 @@
 AK50
-PASS model 1 signed image transport, 213735 bytes, ATT MTU 23/247, wrong-board rejection
+PASS model 1 signed image transport, 215672 bytes, ATT MTU 23/247, wrong-board rejection
 PASS MCUboot signature verification, test boot, revert, confirm, lower-version, wrong-board and damaged-image rejection
 PASS 643/643 swap interruption points, journal and owner outside boot writes
 EF47
-PASS model 2 signed image transport, 213736 bytes, ATT MTU 23/247, wrong-board rejection
+PASS model 2 signed image transport, 215670 bytes, ATT MTU 23/247, wrong-board rejection
 PASS MCUboot signature verification, test boot, revert, confirm, lower-version, wrong-board and damaged-image rejection
 PASS 643/643 swap interruption points, journal and owner outside boot writes
 AK50D
-PASS model 3 signed image transport, 215522 bytes, ATT MTU 23/247, wrong-board rejection
+PASS model 3 signed image transport, 217459 bytes, ATT MTU 23/247, wrong-board rejection
 PASS MCUboot signature verification, test boot, revert, confirm, lower-version, wrong-board and damaged-image rejection
-PASS 643/643 swap interruption points, journal and owner outside boot writes
+PASS 655/655 swap interruption points, journal and owner outside boot writes
 EF47D
-PASS model 4 signed image transport, 215539 bytes, ATT MTU 23/247, wrong-board rejection
+PASS model 4 signed image transport, 217475 bytes, ATT MTU 23/247, wrong-board rejection
 PASS MCUboot signature verification, test boot, revert, confirm, lower-version, wrong-board and damaged-image rejection
-PASS 643/643 swap interruption points, journal and owner outside boot writes
+PASS 655/655 swap interruption points, journal and owner outside boot writes

@@ -1,5 +1,5 @@
-Node v24.11.1 / WASM 73093f69a18794c8aaa76da6b86cc56b71cbbb52c0aa64b0cfe050b6a2e1877b
-Firmware 1.10.0
+Node v24.11.1 / WASM 3fd83ec8eee6ce93be30a77cdeb06bbb77e86c680183dc639ea6e74548198154
+Firmware 1.11.0
 ok 1 - charged BAT reading must cover unplugging bias before every high-load start
 ok 2 - wire primitives and ownership QR match the factory encoding
 ok 3 - AK50 · handshake, applied on close, durable configuration, 20-byte transport
@@ -59,7 +59,11 @@ ok 56 - AK50 · four lights converge, split, relay, abandon an absent leader, re
 ok 57 - AK50D · four lights converge, split, relay, abandon an absent leader, rejoin and keep the book empty
 ok 58 - EF47 · four lights converge, split, relay, abandon an absent leader, rejoin and keep the book empty
 ok 59 - EF47D · four lights converge, split, relay, abandon an absent leader, rejoin and keep the book empty
-# tests 59
-# pass 59
+ok 60 - 1.11 client never sends collection commands to 1.10 badges
+ok 61 - journal validation rejects cross-field errors and checks 24,592 capacity bounds
+ok 62 - journal selection is persistent, standby is silent, and each key invitation is reversible
+ok 63 - last row replay isolates the real journal and refuses to populate any main NOR
+# tests 63
+# pass 63
 # fail 0
 # skipped 0

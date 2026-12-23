@@ -266,6 +266,67 @@ def tickets(v):
     passed("T6 stock and shutter, custom night scene order, offline PDF, e-paper draft, no storage or API calls, confirmed topic removal after reconnect")
 
 
+def collection(v):
+    v.tab("desk")
+    v.act("collection")
+    v.dlg("crowd")
+    assert v.texts(".reserve-grid").count("已满") == 1
+    v.dlg("crowd-step", '[data-step="6000"]')
+    assert v.texts(".reserve-grid").count("双方收到回执") == 3
+    assert "回执" in v.texts("[data-hand-role]")
+    v.snapshot("reserve-play")
+    for width in (320, 375, 640, 720, 1360):
+        v.check_width(width)
+        if width == 375:
+            v.snapshot("reserve-small")
+    v.dlg("crowd-cancel")
+    assert "停止收发" in v.texts("[data-hand-role]")
+    v.l('[name="ambient"]').select_option("1535")
+    v.dlg("crowd-step", '[data-step="6000"]')
+    assert v.texts(".reserve-grid").count("双方收到回执") == 4
+    for kind in ("third", "alone"):
+        v.l('[name="encounter"]').select_option(kind)
+        v.dlg("crowd-step", '[data-step="22000"]')
+        assert "收到回执" not in v.texts(".reserve-grid")
+        assert v.texts(".reserve-grid").count("贴贴 0") == 4
+    v.dlg("collection")
+    v.click('[name="reserve-rule"][value="3"]')
+    v.snapshot("reserve-set")
+    assert "占用 0" in v.texts(".reserve-board")
+    for width in (320, 375, 1360):
+        v.check_width(width)
+        if width == 375:
+            v.snapshot("reserve-set-sm")
+    v.dlg("collection-review", '[data-radar="1"]')
+    assert "5.7 秒" in v.texts("dialog")
+    v.dlg("confirmed")
+    v.done()
+    assert "按需见面" in v.texts(".hero")
+    v.act("disconnect")
+    v.act("connect")
+    assert "按需见面" in v.texts(".hero")
+    v.act("configure")
+    v.click("#cfg .modes label:nth-child(2)")
+    assert "仍会广播" in v.texts("#mode-note")
+    v.submit("config")
+    v.done()
+    v.act("collection")
+    v.click('[name="reserve-rule"][value="2"]')
+    v.dlg("collection-review", '[data-radar="0"]')
+    assert "保留信标" in v.texts("dialog")
+    v.dlg("confirmed")
+    v.done()
+    assert "信标" in v.texts(".hero") and "话题优先" in v.texts(".flight")
+    v.act("disconnect")
+    v.context.set_offline(True)
+    v.act("crowd")
+    v.dlg("crowd-step", '[data-step="6000"]')
+    assert v.texts(".reserve-grid").count("双方收到回执") == 3
+    v.close()
+    v.context.set_offline(False)
+    passed("Collection comparison, last row, third person, one-sided invitation, cancel, no primary write, retain/switch mode, reconnect, 320 px and offline")
+
+
 def solo(v):
     v.tab("desk")
     v.page.evaluate("""() => {
@@ -1169,6 +1230,12 @@ def main():
                 v = Visit(browser, url, axe=args.axe)
                 v.act("demo", "[data-as=owner]")
                 tickets(v)
+                audits.extend(v.audits)
+                v.finish()
+            with serve() as (url, db):
+                v = Visit(browser, url, axe=args.axe)
+                v.act("demo", "[data-as=owner]")
+                collection(v)
                 audits.extend(v.audits)
                 v.finish()
             with serve() as (url, db):

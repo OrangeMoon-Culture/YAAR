@@ -53,8 +53,25 @@ int y_restore(struct y_device *d){
  if(v[0]!=YAAR_FORMAT||v[1]!=d->model||v[2]>1||v[3]>1||!decode(&c,v+20))return -1;
  if(ep_saved_page(v[31])>1||c.mode==EP_SOLO||
     (v[31]>1&&(c.mode!=EP_PAUSED||!v[2])))return -1;
- if(v[31]&EP_SAVED_SOLO)c.mode=EP_SOLO;
- if(v[31]&EP_SAVED_PAUSE)d->s->resume_mode=EP_SOLO;
+ d->s->policy=EP_ORDERED;d->s->held=0;d->s->resume_mode=EP_BEACON;
+ struct ep_rule q;
+ int loaded=ep_read_rule(d->n,&q);
+ if(loaded==1){
+  c.mode=q.mode;
+  if(!ep_valid_config(&c))loaded=-1;
+ }
+ if(loaded<0){
+  /* A damaged extension cannot silently re-enable collection. Keep the
+   * paper and logs accessible to an authenticated host for recovery. */
+  c.mode=EP_PAUSED;d->s->resume_mode=EP_SOLO;d->faults|=YF_STORE;
+ }else if(loaded==1){
+  d->s->policy=q.policy;
+  if(q.solo)d->s->resume_mode=EP_SOLO;
+  else if(c.mode==EP_PAUSED&&q.policy==EP_HAND)d->s->resume_mode=EP_RADAR;
+ }else{
+  if(v[31]&EP_SAVED_SOLO)c.mode=EP_SOLO;
+  if(v[31]&EP_SAVED_PAUSE)d->s->resume_mode=EP_SOLO;
+ }
  d->s->bound=v[2];d->panel=v[3];memcpy(d->salt,v+4,16);d->s->page=v[31]&1;
  d->s->cfg=d->s->pending=c;
  if(!d->s->bound&&ep_retire_previous(d->n,EP_SETTINGS))return -1;
@@ -68,12 +85,17 @@ int y_persist(struct y_device *d){
  uint8_t r[32]={YAAR_FORMAT,d->model,s->bound,d->panel};
  struct ep_config saved=s->connected?s->pending:s->cfg;
  r[31]=d->view.page;
- if(s->bound&&saved.mode==EP_SOLO){
+ struct ep_rule q={0};
+ if(s->bound&&s->policy!=EP_ORDERED){
+  bool solo=saved.mode==EP_PAUSED&&(s->connected?s->pending_solo:ep_solo_lock(s));
+  q=(struct ep_rule){s->policy,saved.mode,solo};
+  saved.mode=EP_PAUSED;r[31]|=EP_SAVED_PAUSE;
+ }else if(s->bound&&saved.mode==EP_SOLO){
   saved.mode=EP_PAUSED;r[31]|=EP_SAVED_SOLO;
  }else if(s->bound&&saved.mode==EP_PAUSED&&(s->connected?s->pending_solo:ep_solo_lock(s)))r[31]|=EP_SAVED_PAUSE;
  memcpy(r+4,d->salt,16);encode(r+20,&saved);
  const struct ep_revision *proof=d->panel&&s->bound&&d->view.approved?&d->view.revision:NULL;
- if(ep_save_plan(d->n,r,proof,s->bound?&d->agenda.plan:NULL)){d->faults|=YF_STORE;return -1;}
+ if(ep_save_plan(d->n,r,proof,s->bound?&d->agenda.plan:NULL,q.policy?&q:NULL)){d->faults|=YF_STORE;return -1;}
  return 0;
 }
 int y_rotate(struct y_device *d){
@@ -188,6 +210,34 @@ static int transfer(struct y_device *d,uint8_t op,const uint8_t *p,unsigned n,ui
  return Y_UNKNOWN;
 }
 
+static int journal_control(struct y_device *d,const uint8_t *p,unsigned n,uint8_t *b,unsigned *len){
+ struct ep *s=d->s;
+ if(n){
+  if(n>2||p[0]>EP_HAND||(n==2&&p[1]!=EP_RADAR))return Y_ARGUMENT;
+  if(d->test||d->screen==Y_DRAWING||d->screen==Y_WAITING||d->send_after)return Y_BUSY;
+  if(!supply(s))return Y_POWER;
+  uint8_t previous=s->policy;
+  s->policy=p[0];
+  if(n==2){
+   struct ep_config c=s->pending;c.mode=EP_RADAR;
+   if(!ep_configure(s,&c)){s->policy=previous;return Y_ARGUMENT;}
+  }
+  if(y_persist(d)){
+   s->policy=previous;s->pending.mode=EP_PAUSED;s->pending_solo=true;
+   return Y_IO;
+  }
+  if(previous!=s->policy)s->held=0;
+ }
+ unsigned mode=s->pending.mode;
+ bool automatic=mode==EP_RADAR&&!s->io_fault&&(s->pending.options&EP_AUTO)&&
+                ep_slots(s->policy,EP_SHARED,s->count);
+ bool hand=s->policy==EP_HAND&&(mode==EP_RADAR||mode==EP_PAUSED);
+ b[0]=s->policy;b[1]=s->held;
+ for(unsigned i=0;i<4;i++)
+  ep_put16(b+2+2*i,(uint16_t)ep_slots(s->policy,i,s->count));
+ b[10]=(uint8_t)(automatic|(hand<<1)|((s->count==EP_CAP)<<2)|(s->io_fault<<3));
+ *len=11;return Y_OK;
+}
 static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,uint8_t *b,unsigned *len){
  struct ep *s=d->s;
  if((op==Y_INFO||op==Y_HEALTH||op==Y_LOCATE||op==Y_ABORT)&&n)return Y_ARGUMENT;
@@ -230,6 +280,7 @@ static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,u
   return transfer(d,(uint8_t)op,p,n,b,len);
  if(d->job!=Y_IDLE)return Y_BUSY;
  switch(op){
+ case Y_JOURNAL:return journal_control(d,p,n,b,len);
  case Y_GROUP_LIGHT:
   /* Foreground app explicitly requests group LIGHTS. It must handle any
    * camera locally and close GATT promptly. No physical shutter command. */
@@ -255,7 +306,9 @@ static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,u
   if(y_persist(d)){
    /* Report the failed write, but do not put the radio back on when the
     * owner requested privacy. Applying on disconnect also retries flash. */
-   if(next.mode!=EP_SOLO){s->pending=old;s->pending_solo=old_lock;}
+   if(next.mode!=EP_SOLO&&!(s->policy==EP_HAND&&next.mode==EP_RADAR)){
+    s->pending=old;s->pending_solo=old_lock;
+   }
    return Y_IO;
   }
   return Y_OK;
@@ -293,6 +346,7 @@ static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,u
   s->bound=false;wipe(d->salt,16);
   s->pending=(struct ep_config){EP_BEACON,EP_HEART,90,EP_HAPTIC|EP_REDUCE_FLASH,0,0,0,25,0};
   if(y_persist(d)){s->bound=true;s->pending=old;memcpy(d->salt,salt,16);return Y_IO;}
+  s->policy=EP_ORDERED;s->held=0;
   wipe(&d->agenda,sizeof d->agenda);s->cue_row=0;
   y_energy_forget(&d->energy,s);d->last_slot=UINT32_MAX;d->released=true;
   if(ep_retire_previous(d->n,EP_SETTINGS)){d->faults|=YF_STORE;return Y_IO;}

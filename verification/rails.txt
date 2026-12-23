@@ -5,6 +5,7 @@ PASS radar receipt keeps RX, 4 s sync acquisition keeps TX, stop retry, no batte
 PASS BLE callback time debits 340 ms of foreground delay, stale and late frames cannot extend a photo
 PASS listening window switch preserves TX, two stop failures, restart backoff and local cancellation
 PASS sync PDU refresh at 38 ms, 200 battery loops, slow and stalled hosts, update failure, stable solid
+PASS hand-only idle, 5 stop retry combinations, purged sightings, invitation and maintenance expiry, late/accepted connection
 Board policy YAAR AK50, synthetic GPIO/ADC/TIMER/PM and bus, production adapters
 PASS 26268 supply/delay/contact cases, 2071 accepted; no pre-charge qualification via secondary samples
 PASS CC renewal veto on a stale sample, contact loss, PG bounce or removal; 24 ms stale-render veto, 34 ms simulated cutoff

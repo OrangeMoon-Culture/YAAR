@@ -60,6 +60,8 @@ unsigned irq_lock(void){
 }
 void irq_unlock(unsigned key){assert(lock_depth==1&&!key);lock_depth--;}
 bool radio_control_active(void){return false;}
+static bool stopping;
+bool radio_stopping(void){return stopping;}
 int gpio_add_callback(const struct device *d,struct gpio_callback *cb){
  assert(device_is_ready(d)&&cb->mask);
  unsigned p=__builtin_ctz(cb->mask);
@@ -338,6 +340,12 @@ static void lamp_test(void){
  assert(rises[P(light_en)]==n+1);
  pass.cfg.mode=EP_BEACON;render();
  assert(!pins[P(light_en)]&&io_next_wait()==1000);
+ stopping=true;assert(io_next_wait()==15);stopping=false;
+ pass.cfg.mode=EP_RADAR;assert(io_next_wait()==70);
+ pass.policy=EP_HAND;render();assert(!pins[P(light_en)]&&io_next_wait()==1000);
+ ep_press(&pass,EP_LEFT);render();assert(pass.armed&&io_next_wait()==40);
+ advance(15001);render();assert(!pass.armed&&io_next_wait()==1000&&!pins[P(light_en)]);
+ pass.policy=EP_ORDERED;pass.cfg.mode=EP_BEACON;
  for(unsigned pulses=1;pulses<=EP_SPLIT;pulses++){
   for(unsigned step=1;step<=24;step++){
    advance(1500);

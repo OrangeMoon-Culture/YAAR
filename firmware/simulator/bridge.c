@@ -284,6 +284,33 @@ EXPORT(tick) void sim_tick(uint32_t now){
   beat[i].at=now;
  }
 }
+/* Fill an empty, volatile peer only. No GATT equivalent and no route to
+ * node zero's simulated nonvolatile journal. Generated packets represent
+ * already-heard advertisements, not a reception or collision model. */
+EXPORT(visitors) int sim_visitors(unsigned i,unsigned rule,unsigned n,unsigned every){
+ if(!i||i>=N||rule>EP_HAND||n>6000||every>6000)return 0;
+ struct ep *s=&nodes[i];
+ if(s->connected||s->store.put||s->count||s->armed||s->confirmed||s->cfg.mode!=EP_RADAR)return 0;
+ s->policy=(uint8_t)rule;s->held=0;
+ for(unsigned j=1;j<=n;j++){
+  if(!ep_profiles[ep_profile_id(s)].window)break;
+  uint8_t p[EP_LEN]={EP_VERSION<<4|EP_BEACON,0xab,0xd2};
+  ep_put32(p+3,j);p[7]=every&&j%every==0?1:2;
+  ep_receive(s,p,sizeof p,-68);
+ }
+ actions(i);return 1;
+}
+EXPORT(tally) uint8_t *sim_tally(unsigned i){
+ if(!i||i>=N)return NULL;
+ const struct ep *s=&nodes[i];
+ memset(io,0,14);
+ for(unsigned n=0;n<s->count;n++){
+  const struct ep_record *r=&s->records[n];
+  unsigned j=r->kind==EP_NEAR&&r->topic?0:r->kind;
+  if(j<=EP_TIMER)ep_put16(io+j*2,ep_get16(io+j*2)+1);
+ }
+ return io;
+}
 EXPORT(state) uint8_t *sim_state(unsigned i){
  if(i>=N)return NULL;
  struct ep *s=&nodes[i];
@@ -292,7 +319,11 @@ EXPORT(state) uint8_t *sim_state(unsigned i){
  if(!i&&window)out.indicator=s->now%500<250?EP_BLUE:EP_DARK;
  struct lamp_model *m=&lamps[i];
  if(!i)y_test_pattern(&control,&out);
- memset(io,0,97);
+ memset(io,0,102);
+ io[97]=s->policy;io[98]=s->held;io[99]=ep_hand_lock(s);
+ uint32_t left=s->armed?15000u-(s->now-s->armed_at):
+               s->confirmed?EP_RECEIPT_MS-(s->now-s->touched_at):0;
+ ep_put16(io+100,(uint16_t)left);
  ep_put16(io+83,(uint16_t)(1000+s->phase_debt));
  io[85]=s->sync_hops;
  ep_put16(io+86,s->sync_hops?(uint16_t)(s->now-s->last_sync):0);

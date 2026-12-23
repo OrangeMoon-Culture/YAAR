@@ -35,7 +35,12 @@ struct ep_plan {
 };
 int ep_retire_plan(struct ep_nvm *,bool powered);
 int ep_read_plan(const struct ep_nvm *,struct ep_plan *);
-int ep_save_plan(struct ep_nvm *,const uint8_t[32],const struct ep_revision *,const struct ep_plan *);
+/* The v1.11 policy is opt-in. The legacy profile beneath a nonzero
+ * extension always boots paused with a solo-only resume. */
+struct ep_rule { uint8_t policy,mode,solo; };
+int ep_read_rule(const struct ep_nvm *,struct ep_rule *);
+int ep_save_plan(struct ep_nvm *,const uint8_t[32],const struct ep_revision *,const struct ep_plan *,
+                 const struct ep_rule *);
 int ep_stamp(struct ep_nvm *,const struct ep_plan *,unsigned,bool);
 struct ep_log {
  struct ep_nvm nv;

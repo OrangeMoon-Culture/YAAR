@@ -23,6 +23,7 @@ import * as V from './views.js'
 import * as C from './controls.js'
 import * as A from './agenda.js'
 import * as Solo from './solo.js'
+import * as Collection from './collection.js'
 import * as Tickets from './tickets.js'
 import { readPlan, planView } from './energy.js'
 import { paper, blankPaper, drawCard, paperGuide, importArt, pack } from './paper.js'
@@ -158,7 +159,7 @@ async function run(fn) {
     }
     const msg =
       err.name === 'NotFoundError'
-        ? '未选择设备，请短按右键再试。独行时需长按右键两秒。'
+        ? '未选择设备，请短按右键再试。独行或按需见面时需长按右键两秒。'
         : err.name === 'NetworkError'
           ? '蓝牙错误。请检查系统配对并尝试兼容短写入。'
           : err.name === 'NotAllowedError'
@@ -772,6 +773,50 @@ async function act(action, ds) {
       }
       return
     }
+    case 'collection': {
+      const link = session(),
+        s = await link.info()
+      if (link !== d.session) return
+      if (!s.journal) throw Error('请连接 1.11.0 或更新版本的已绑定挂件')
+      modal('展会收录', Collection.editor(s), true)
+      Collection.updateEditor(dialog, s)
+      return render()
+    }
+    case 'collection-review': {
+      const link = session(),
+        s = link.state
+      const rule = Number($('[name="reserve-rule"]:checked', dialog).value),
+        radar = ds.radar === '1'
+      if (!s.journal || !Number.isInteger(rule) || rule < 0 || rule > 3) throw Error('请重新读取收录设置')
+      return confirmAction(
+        '保存前核对',
+        Collection.review(s, rule, radar),
+        async () => {
+          if (link !== d.session || link.state !== s) throw Error('挂件状态已变，请重新读取设置')
+          const saved = await link.collection(rule, radar)
+          if (link !== d.session) return
+          d.lab?.persist()
+          return done(
+            '已核对' +
+              Collection.ruleLabel(saved) +
+              '，断开后生效' +
+              (saved.next?.soloLock ? '。重新连接请长按右键两秒' : '')
+          )
+        },
+        '保存到挂件'
+      )
+    }
+    case 'crowd': {
+      const link = d.session
+      const c = await Collection.Crowd.create(link?.state?.model || V.current(d)?.model || 'AK50')
+      if (d.session !== link) return
+      modal('散场前的最后一格', Collection.classroom(link?.state), true)
+      return Collection.mount($('.reserve-demo', dialog), c)
+    }
+    case 'crowd-cancel':
+    case 'crowd-reset':
+    case 'crowd-step':
+      return Collection.move($('.reserve-demo', dialog), action, Number(ds.step))
     case 'solo': {
       const link = d.session
       const s = d.session?.state?.next ? await session().info() : null
@@ -868,7 +913,10 @@ async function act(action, ds) {
       return
     }
     case 'configure':
-      return modal('设备设置', C.configForm(session().state.cfg, !!session().state.next))
+      return modal(
+        '设备设置',
+        C.configForm(session().state.cfg, !!session().state.next, session().state.journal)
+      )
     case 'diagnose':
       return modal('设备诊断', C.diagnose(d))
     case 'refresh-device':
@@ -1280,6 +1328,14 @@ document.addEventListener('change', (ev) => {
 })
 document.addEventListener('input', (ev) => {
   const el = ev.target
+  if (el.closest('.reserve-demo')) return Collection.move(el.closest('.reserve-demo'), 'crowd-reset')
+  if (el.name === 'reserve-rule') {
+    if (!d.session?.state?.journal) {
+      hide()
+      return toast('连接已断开，请重连后检查规则', true)
+    }
+    return Collection.updateEditor(dialog, d.session.state)
+  }
   if (el.closest('.ag-form')) return A.live(el.form, session().state)
   if (el.closest('.t-studio')) return Tickets.paint(el.closest('.t-studio'))
   if (el.name === 'linerTitle') return drawFronts(el.value)
@@ -1299,7 +1355,8 @@ document.addEventListener('input', (ev) => {
       $('[name="opt1"]', dialog).checked || !$('[name="opt2"]', dialog).checked
   }
   if (el.name === 'mode') {
-    $('#mode-note').textContent = MODES_NOTE[+el.value]
+    $('#mode-note').textContent =
+      Collection.ruleNote(d.session?.state?.journal?.rule, +el.value) || MODES_NOTE[+el.value]
     all('[data-social]', dialog).forEach((g) => {
       g.hidden = el.value === '6'
     })

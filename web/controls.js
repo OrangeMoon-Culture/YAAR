@@ -20,14 +20,15 @@ import {
   MODES_NOTE,
   signals,
 } from './ui.js'
-import { MODES, energyReasons, thresholds } from './wire.js'
+import { MODES, energyReasons, thresholds, RULES } from './wire.js'
+import { ruleNote } from './collection.js'
 import { checkpointNote, energyNote } from './energy.js'
 import { flagNames, current } from './views.js'
 
 export function connectForm() {
   const ok = !!navigator.bluetooth && isSecureContext && globalThis.crypto?.subtle
   return `<form data-form="connect" class="stack">
-    <p>短按右键，独行及其暂停状态请长按右键两秒。在蓝灯快闪后的 90 秒内选中这台 YAAR。首次连接可能需要系统配对。</p>
+    <p>短按右键，独行、按需见面及其暂停状态请长按右键两秒。在蓝灯快闪后的 90 秒内选中这台 YAAR。首次连接可能需要系统配对。</p>
     ${!ok ? hint('当前环境无法使用网页蓝牙。请尝试桌面 Chrome 或 Edge、Android Chrome 的本机或 HTTPS 页面，或使用随项目提供的 Python 客户端。', 'alert', 'warn') : ''}
     ${field('设备归属码', 'owner', '', 100, 'password', 'required autocomplete="off" spellcheck="false" placeholder="32 位十六进制，或完整 YAAR1 码"')}
     <label class="upload btn">${icon('file', 17)} 从 owner.json ${'BarcodeDetector' in globalThis ? '或二维码图片' : ''}导入
@@ -79,6 +80,9 @@ export function guide() {
   return `<div class="stack">
     ${hint('配置连接中暂停扫描和按键交互。请先断开，再试以下操作。', 'bluetooth')}
     <dl class="details key-list">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    <h3>按需见面</h3>
+    <p>在展会收录里选择「只记主动」和雷达。短按左键邀请 15 秒，确认后最多再发 5.7 秒回执。再按左键或短按右键可取消。长按右键两秒连接，长按左键不会恢复持续广播。</p>
+    ${button('crowd', '在虚拟展馆试一遍', 'play', 'wide')}
     <h3>独行时查下一声</h3>
     <p>固件 1.7 起，长按双键暂停后再长按左键即可独行。握住挂件，短按左键查下一次提醒。重新连接需长按右键两秒，切回社交模式请在设备设置中选择。</p>
     ${button('solo', '试试独行提醒', 'offline', 'wide')}
@@ -100,7 +104,7 @@ const opts = [
   ['隐藏话题', '不广播，也不匹配下方话题。'],
   ['队友弱联提醒', '曾经相连、随后失联 45 秒时提醒。'],
 ]
-export function configForm(c, supportsSolo = false) {
+export function configForm(c, supportsSolo = false, journal = null) {
   return `<form data-form="config" class="stack" id="cfg">
     <div class="modes">
       ${MODES.slice(0, supportsSolo ? 7 : 6)
@@ -113,7 +117,8 @@ export function configForm(c, supportsSolo = false) {
         )
         .join('')}
     </div>
-    <p id="mode-note">${MODES_NOTE[c.mode]}</p>
+    <p id="mode-note">${e(ruleNote(journal?.rule, c.mode) || MODES_NOTE[c.mode])}</p>
+    ${journal ? hint('收录规则为「' + RULES[journal.rule] + '」。修改模式仍保留该规则。可在首页的展会收录里更改。', 'journal') : ''}
     <div class="solo-help" data-only="6" ${c.mode === 6 ? '' : 'hidden'}>
       <b>左键查下一次提醒</b>
       <p>5 分钟内一振，超过 5 至 15 分钟两振，更久三振。两次分开的振动表示没有可用时间。</p>
@@ -146,7 +151,9 @@ export function configForm(c, supportsSolo = false) {
     ${field('双击右键计时，单位为分钟', 'timer', c.timer, 3, 'number', 'min="1" max="180" required')}
     ${opts
       .map(([t, n], i) => {
-        const control = toggle('opt' + i, t, n, c.options & (1 << i))
+        const explain =
+          i === 0 && journal?.rule === 3 ? '只记主动时不会自动贴贴。勾选后，换回其他规则可能立即启用。' : n
+        const control = toggle('opt' + i, t, explain, c.options & (1 << i))
         return i === 1 || i === 2
           ? control
           : `<div data-social ${c.mode === 6 ? 'hidden' : ''}>${control}</div>`

@@ -87,6 +87,7 @@ def evaluate(rev, lines):
     assert values["eco-still"] < values["eco-moving"] < values["looking"] < values["arrival"]
     assert values["quiet"] < values["reduced-heart"] < values["solid-max"]
     assert abs(values["pocket"] - current("beacon", rev)) < 1e-9
+    assert abs(values["hand-idle"] - current("paused", rev)) < 1e-9
     return result, values
 
 

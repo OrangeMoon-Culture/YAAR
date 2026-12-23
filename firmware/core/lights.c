@@ -172,7 +172,7 @@ void ep_render(const struct ep *s,struct ep_output *o){
  else if(o->fault)o->indicator=EP_AMBER;
  else if(s->low)o->indicator=(t%1000<200)?EP_AMBER:EP_DARK;
  else if(s->feedback)o->indicator=EP_GREEN;
- else if(s->cfg.mode==EP_RADAR&&t%3000<130)o->indicator=EP_BLUE;
+ else if(s->cfg.mode==EP_RADAR&&(!ep_hand_lock(s)||s->armed||s->confirmed)&&t%3000<130)o->indicator=EP_BLUE;
  else if(s->cfg.mode==EP_TEAM&&t%2000<200)o->indicator=EP_BLUE;
  else if(s->cfg.mode==EP_SYNC&&t%2000<120)o->indicator=EP_GREEN;
  uint32_t pulse=t-s->tone_at;

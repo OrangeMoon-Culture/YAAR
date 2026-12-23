@@ -31,6 +31,7 @@ import {
 import { badge, layout } from './badge.js'
 import { MODES, thresholds } from './wire.js'
 import { DEFAULT_CFG } from './device.js'
+import { ruleLabel } from './collection.js'
 
 export const sections = {
   desk: ['home', '设备中枢', '中枢', 'Station'],
@@ -264,6 +265,25 @@ export function preflight(d) {
     'sync',
     2
   )
+  if (s.journal) {
+    const j = s.journal
+    const blocked = (j.rule === 1 && !j.remaining[0]) || (j.rule === 2 && !j.remaining[1])
+    add(
+      !blocked && !j.full && !j.ioError,
+      'journal',
+      '展会收录 · ' + ruleLabel(s),
+      j.ioError
+        ? '存储异常，先检查挂件'
+        : j.full
+          ? '记录已满，先同步'
+          : blocked
+            ? '已进入留位区 · 仍可手动贴贴'
+            : j.hand && s.cfg.mode === 2
+              ? '短按左键邀请 · 长按右键重连'
+              : '手动贴贴等可用 ' + j.remaining[3] + ' 格',
+      'collection'
+    )
+  }
   if (s.panel)
     add(
       (s.cards & 3) === 3,
@@ -284,11 +304,13 @@ export function preflight(d) {
     false,
     'signal',
     s.cfg.mode === 0 ? '已选暂停模式' : s.cfg.mode === 6 ? '断开后开始独行' : '出发前断开连接',
-    s.next?.soloLock
-      ? '停止扫描和广播 · 长按右键再连接'
-      : s.cfg.mode === 0
-        ? '不接收，停止广播'
-        : '配置中暂停收发，断开后恢复',
+    s.journal?.hand && s.cfg.mode === 2
+      ? '待机时停止相遇收发 · 左键邀请'
+      : s.next?.soloLock
+        ? '停止扫描和广播 · 长按右键再连接'
+        : s.cfg.mode === 0
+          ? '不接收，停止广播'
+          : '配置中暂停收发，断开后恢复',
     'disconnect'
   )
   return tasks
@@ -336,7 +358,7 @@ export function desk(d) {
         <div class="metrics">
           ${s?.health?.percent != null ? kpi(s.health.demo ? '模拟电量' : '电量估算', Math.round(s.health.percent), '%', 'battery') : kpi('电压', s && s.mv ? (s.mv / 1000).toFixed(2) : '—', s?.mv ? 'V' : '', 'battery')}
           ${kpi('待同步', online ? s.count : '—', online ? '条' : '', 'journal')}
-          ${kpi('预设模式', s ? MODES[s.cfg.mode] : '—', '', 'radar')}
+          ${kpi('预设模式', s?.journal?.hand && s.cfg.mode === 2 ? '按需见面' : s ? MODES[s.cfg.mode] : '—', '', 'radar')}
         </div>
         <div class="actions">
           ${button(launch, mainLabel, launch === 'sync' ? 'sync' : 'bluetooth', 'orange')}
@@ -391,6 +413,7 @@ export function desk(d) {
          .join('')}
        </div>
        ${button('portrait', '全员入镜 · 倒数连拍', 'camera', 'wide portrait-entry')}
+       ${button(s?.journal ? 'collection' : 'crowd', s?.journal ? '展会收录 · ' + ruleLabel(s) : '展会收录 · 模拟最后一格', 'journal', 'wide reserve-entry')}
        ${button('solo', '独行 · 试试下一声', 'offline', 'wide solo-entry')}
        ${button('tickets', '无料交换 · 做一份折票', 'swap', 'wide ticket-entry')}
      </section>

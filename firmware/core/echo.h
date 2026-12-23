@@ -29,6 +29,12 @@ enum ep_option {
  EP_AUTO=1, EP_HAPTIC=2, EP_QUIET=4, EP_RELAY=8, EP_REDUCE_FLASH=16,
  EP_ECONOMY=32, EP_PRIVATE=64, EP_GUARD=128
 };
+/* Local-only admission rules. The on-air mode and twenty-byte record stay unchanged. */
+enum ep_policy { EP_ORDERED, EP_FAIR, EP_TOPICS, EP_HAND };
+enum ep_section { EP_WALK, EP_MATCHED, EP_SHARED, EP_PERSONAL };
+#define EP_KEEP_WALK 256u
+#define EP_KEEP_TOPIC 96u
+#define EP_KEEP_SHARED 32u
 enum ep_kind { EP_NEAR=1, EP_TOUCH, EP_SQUAD, EP_LIGHTHOUSE, EP_MARK, EP_TIMER };
 enum ep_signal { EP_CALL=1, EP_READY, EP_PHOTO, EP_WAIT };
 enum ep_button { EP_LEFT, EP_RIGHT, EP_LEFT_LONG, EP_RIGHT_LONG, EP_BOTH, EP_BOTH_LONG, EP_DOUBLE, EP_RIGHT_DOUBLE };
@@ -95,6 +101,7 @@ struct ep {
  uint16_t counter;
  int16_t phase_debt;
  uint16_t slew_frac;
+ uint8_t policy, held;
  uint8_t sync_hops, sync_tag;
  uint32_t sync_at;
  bool sync_wake, sync_used, sync_met;
@@ -122,6 +129,8 @@ bool ep_send(struct ep *,unsigned cmd);
 bool ep_countdown(struct ep *,uint32_t request_ms);
 bool ep_restore(struct ep *,unsigned at,const struct ep_record *);
 uint32_t ep_crc(uint32_t,const void *,size_t);
+unsigned ep_slots(unsigned policy,unsigned section,unsigned count);
+bool ep_automatic(const struct ep *s);
 uint32_t ep_digest(const struct ep *);
 bool ep_commit(struct ep *,uint32_t gen,unsigned count,uint32_t digest);
 void ep_render(const struct ep *,struct ep_output *);
@@ -129,6 +138,7 @@ void ep_arm(struct ep *);
 void ep_locate(struct ep *);
 void ep_timer(struct ep *,unsigned minutes);
 bool ep_solo_lock(const struct ep *);
+bool ep_hand_lock(const struct ep *);
 void ep_peek(struct ep *,uint8_t band,uint8_t row,bool lead,bool dark,bool pulse);
 void ep_cue(struct ep *,uint8_t row,bool lead,bool dark,bool pulse);
 uint8_t ep_match(uint8_t a,uint8_t b);

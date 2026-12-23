@@ -36,6 +36,7 @@ export const OP = Object.freeze({
   AGENDA_INFO: 69,
   NEXT: 70,
   GROUP_LIGHT: 71,
+  JOURNAL: 72,
 })
 const errors = [
   '完成',
@@ -236,6 +237,53 @@ export function parseNext(b) {
   )
     throw new WireError('下一次提醒的回读不一致')
   return { band, kind, row, ms, motor: !!(flags & 1), lights: !!(flags & 2), soloLock: !!(flags & 4) }
+}
+export const RULES = Object.freeze(['顺序收录', '展会留位', '话题优先', '只记主动'])
+export function roomFor(rule, count) {
+  if (
+    !Number.isInteger(rule) ||
+    rule < 0 ||
+    rule >= RULES.length ||
+    !Number.isInteger(count) ||
+    count < 0 ||
+    count > 1536
+  )
+    throw new WireError('记录容量或收录规则异常')
+  const free = 1536 - count
+  return [256, 96, 32, 0].map((held, i) =>
+    rule === 0 ? free : (rule >= 2 && i === 0) || (rule === 3 && i < 3) ? 0 : Math.max(0, free - held)
+  )
+}
+export function parseJournal(b, status = null) {
+  if (b.length !== 11 || b[0] >= RULES.length || b[1] > 15 || b[10] > 15) throw new WireError('收录状态异常')
+  const [rule, held] = b,
+    remaining = [2, 4, 6, 8].map((n) => get16(b, n)),
+    flags = b[10]
+  const automatic = !!(flags & 1),
+    hand = !!(flags & 2),
+    full = !!(flags & 4),
+    ioError = !!(flags & 8)
+  const count = 1536 - remaining[3]
+  if (
+    roomFor(rule, count).some((v, i) => remaining[i] !== v) ||
+    full !== !remaining[3] ||
+    (automatic && (!remaining[2] || ioError)) ||
+    (hand && rule !== 3)
+  )
+    throw new WireError('收录余量与标志不符')
+  if (status) {
+    const radar = status.cfg.mode === 2,
+      locked = rule === 3 && (radar || status.cfg.mode === 0)
+    if (
+      count !== status.count ||
+      ioError !== status.storageFault ||
+      hand !== locked ||
+      automatic !== !!(radar && !ioError && remaining[2] && status.cfg.options & 1) ||
+      (hand && !status.next?.soloLock)
+    )
+      throw new WireError('收录状态和挂件设置不一致，请断开重连核对')
+  }
+  return { rule, held, remaining, automatic, hand, full, ioError }
 }
 export function thresholds(s) {
   const [major, minor, patch] = String(s?.version || '0.0.0')
@@ -550,9 +598,21 @@ export class Session {
     if (status.bound && !status.job && !status.reboot && (major > 1 || (major === 1 && minor >= 6))) {
       status.agenda = parseAgenda(await this.call(OP.AGENDA_INFO))
       if (major > 1 || minor >= 7) status.next = parseNext(await this.call(OP.NEXT))
+      if (major > 1 || minor >= 11) status.journal = parseJournal(await this.call(OP.JOURNAL), status)
     }
     this.state = status
     return status
+  }
+  async collection(rule, radar = false) {
+    if (!this.state?.journal) throw Error('请先绑定，并使用 1.11.0 或更新固件')
+    if (!Number.isInteger(rule) || rule < 0 || rule >= RULES.length || typeof radar !== 'boolean')
+      throw Error('需要选择有效的收录规则')
+    const before = this.state.cfg.mode
+    const a = parseJournal(await this.call(OP.JOURNAL, radar ? bytes(rule, 2) : bytes(rule)))
+    const s = await this.info()
+    if (a.rule !== rule || s.journal?.rule !== rule || s.cfg.mode !== (radar ? 2 : before))
+      throw new WireError('保存后的规则或模式未能核对，请断开重连检查')
+    return s
   }
   async groupLight(team) {
     if (!Number.isInteger(team) || team < 1 || team > 9999) throw new Error('请核对小队号')

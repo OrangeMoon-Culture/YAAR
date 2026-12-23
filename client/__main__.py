@@ -13,7 +13,7 @@ from dataclasses import replace
 from .archive import save_offline
 from .ble import scan, connection
 from .models import HARDWARE, IMAGE_TAGS
-from .protocol import Op, MODELS, MODES, Config, DeviceError, ProtocolError
+from .protocol import Op, MODELS, MODES, RULES, Config, DeviceError, ProtocolError
 
 
 def appointment(text):
@@ -47,6 +47,9 @@ def parser():
         ("abort", "终止传输"),
     ]:
         sub.add_parser(cmd, help=desc)
+    journal = sub.add_parser("collection", help="读取或修改收录规则与留位数")
+    journal.add_argument("--rule", choices=RULES, help="顺序、展会留位、话题优先、只记主动")
+    journal.add_argument("--radar", action="store_true", help="同时切到雷达，搭配 hand 开启按需见面")
     light = sub.add_parser("group-light", help="发送小队合照灯光请求后断开蓝牙，不操作相机")
     light.add_argument("--team", type=int, required=True, metavar="1…9999")
     agenda = sub.add_parser("agenda", help="离线行程，不加参数可查阅挂件中的时间与提醒进度")
@@ -127,7 +130,7 @@ async def execute(args):
         for dev, adv in devices:
             print(dev.address, adv.local_name or dev.name or "YAAR", adv.rssi, "dBm")
         if not devices:
-            print("未发现设备，请短按右键后重试。独行及其暂停状态须长按右键两秒")
+            print("未发现设备，请短按右键后重试。独行、按需见面及其暂停状态须长按右键两秒")
         return
     unit = json.loads(args.unit.read_text("utf8")) if args.unit else None
     key = bytes.fromhex(unit["owner"] if unit else getpass.getpass("归属码（输入隐藏） "))
@@ -136,6 +139,25 @@ async def execute(args):
             raise ValueError("归属码文件与板型不匹配")
         state = await s.login()
         cmd = args.cmd
+        if cmd == "collection":
+            if tuple(map(int, state.version.split("."))) < (1, 11, 0) or not state.bound:
+                raise ValueError("请先绑定并使用 1.11.0 或更新的固件")
+            rule = RULES.index(args.rule) if args.rule else None
+            report = await s.journal(rule, radar=args.radar)
+            state = await s.info()
+            if state.count + report.remaining[3] != 1536 or (args.radar and state.config.mode != 2):
+                raise ProtocolError("记录数量或模式不一致，请断开重连并检查")
+            result = report.public()
+            result["mode"] = MODES[state.config.mode]
+            result["hold_right_to_connect"] = (await s.next_alert())["hold_right_to_connect"]
+            if report.rule == 3:
+                result["radio"] = {
+                    0: "当前暂停",
+                    2: "按需见面。短按左键邀请最多 15 秒，确认后最多再回执 5.7 秒。再按一次可取消",
+                    6: "独行关闭相遇收发",
+                }.get(state.config.mode, "当前模式仍有广播。切到雷达才会按需见面")
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return
         if cmd == "group-light":
             if tuple(map(int, state.version.split("."))) < (1, 9, 0):
                 raise ValueError("合照灯光联动需要 1.9.0 或更新固件")

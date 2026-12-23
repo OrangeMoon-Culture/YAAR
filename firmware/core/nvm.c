@@ -183,8 +183,38 @@ int ep_stamp(struct ep_nvm *n,const struct ep_plan *p,unsigned i,bool dispatch){
 static bool locked(const uint8_t *data){
  return data&&data[2]==1&&(data[20]&15)==EP_PAUSED&&data[31]>1&&ep_saved_page(data[31])<=1;
 }
+/* Sector bytes 128..139. The marker that commits the whole settings
+ * bank is still programmed last. A pre-1.11 reader sees a locked pause. */
+#define RULE_BYTES 12u
+#define RULE_TAG 0x314c4459u
+static bool rule_ok(const struct ep_rule *q){
+ return q&&q->policy>=EP_FAIR&&q->policy<=EP_HAND&&q->mode<=EP_SOLO&&
+       (!q->solo||(q->solo==1&&q->mode==EP_PAUSED));
+}
+static int read_rule(const uint8_t *base,struct ep_rule *q){
+ *q=(struct ep_rule){0};
+ if(!base||!base[2]||blank(base+96,RULE_BYTES))return 0;
+ const uint8_t *p=base+96;
+ if(!locked(base)||!(base[31]&EP_SAVED_PAUSE)||ep_get32(p)!=RULE_TAG||p[7]!=1||
+    ep_get32(p+8)!=ep_crc(ep_crc(0,base,32),p,8))return -1;
+ *q=(struct ep_rule){p[4],p[5],p[6]};
+ return rule_ok(q)?1:-1;
+}
+int ep_read_rule(const struct ep_nvm *n,struct ep_rule *q){
+ return q?read_rule(ep_load(n,EP_SETTINGS,32),q):-1;
+}
+static bool safe_fallback(const uint8_t *base,const uint8_t *data,const struct ep_rule *q){
+ if(!locked(base))return false;
+ struct ep_rule other;
+ int state=read_rule(base,&other);
+ if(state==0)return true;
+ /* A worn sector must not reveal a retired topic/team, resume automatic
+  * encounters or cross a change of owner. Brightness and timers are local. */
+ return state==1&&q&&q->policy==other.policy&&q->mode==other.mode&&q->solo==other.solo&&
+        !memcmp(base+4,data+4,16)&&!memcmp(base+22,data+22,4)&&!memcmp(base+29,data+29,2);
+}
 static int store_file(struct ep_nvm *n,enum ep_file f,const void *data,size_t len,
-                      const struct ep_revision *proof,const struct ep_plan *plan){
+                      const struct ep_revision *proof,const struct ep_plan *plan,const struct ep_rule *q){
  if((unsigned)f>EP_SETTINGS||!data||!len||len%4||len>span(f)-32)return -1;
  uint8_t r[32]={0};
  if(proof){
@@ -197,16 +227,24 @@ static int store_file(struct ep_nvm *n,enum ep_file f,const void *data,size_t le
  bool extra=f==EP_SETTINGS&&len==32;
  if(plan&&!extra)return -1;
  if(extra&&plan_bytes(ext,data,plan))return -1;
+ uint8_t memo[RULE_BYTES];memset(memo,255,sizeof memo);
+ if(q){
+  const uint8_t *base=data;
+  if(!extra||!locked(base)||!(base[31]&EP_SAVED_PAUSE)||!rule_ok(q))return -1;
+  ep_put32(memo,RULE_TAG);
+  memo[4]=q->policy;memo[5]=q->mode;memo[6]=q->solo;memo[7]=1;
+  ep_put32(memo+8,ep_crc(ep_crc(0,base,32),memo,8));
+ }
  int prev=active(n,f);uint32_t dst=off_of(f),seq=1;
  if(prev>=0){
   const uint8_t *p=n->base+prev;
   if(ep_get32(p+8)==len&&!memcmp(p+32,data,len)&&!memcmp(p+17,r+17,11)&&
-     (!extra||!memcmp(p+64,ext,EXT_BYTES))){
+     (!extra||(!memcmp(p+64,ext,EXT_BYTES)&&!memcmp(p+128,memo,RULE_BYTES)))){
    if(!extra||!locked(data))return 0;
    /* A retry after a cut must repair the other sector before reporting
     * success, even if the suspended copy already equals the request. */
    uint32_t other=dst+((uint32_t)prev==dst?span(f):0);
-   if(valid(n,f,other)&&ep_get32(n->base+other+8)==32&&locked(n->base+other+32))return 0;
+   if(valid(n,f,other)&&ep_get32(n->base+other+8)==32&&safe_fallback(n->base+other+32,data,q))return 0;
   }
   seq=ep_get32(p+4)+1;if((uint32_t)prev==dst)dst+=span(f);
  }
@@ -219,25 +257,27 @@ static int store_file(struct ep_nvm *n,enum ep_file f,const void *data,size_t le
   for(unsigned i=EXT_HEADER;i<EXT_BYTES;i+=4)
    if(!blank(ext+i,4)&&write_ok(n,dst+64+i,ext+i,4))return -1;
  }
+ if(q&&write_ok(n,dst+128,memo,sizeof memo))return -1;
  return finish(n,dst,r);
 }
 int ep_save(struct ep_nvm *n,enum ep_file f,const void *data,size_t len){
- return store_file(n,f,data,len,NULL,NULL);
+ return store_file(n,f,data,len,NULL,NULL,NULL);
 }
 int ep_save_settings(struct ep_nvm *n,const uint8_t data[32],const struct ep_revision *proof){
- return store_file(n,EP_SETTINGS,data,32,proof,NULL);
+ return store_file(n,EP_SETTINGS,data,32,proof,NULL,NULL);
 }
 int ep_save_plan(struct ep_nvm *n,const uint8_t data[32],const struct ep_revision *proof,
-                 const struct ep_plan *plan){
+                 const struct ep_plan *plan,const struct ep_rule *q){
+ if(q&&(!rule_ok(q)||!locked(data)||!(data[31]&EP_SAVED_PAUSE)))return -1;
  /* First publish a fallback that boots paused and can only resume solo.
   * Both copies protect privacy after success, including when this is the
   * first use of the mode or when the old configuration allowed discovery. */
- if(locked(data)&&!locked(ep_load(n,EP_SETTINGS,32))){
+ if(locked(data)&&!safe_fallback(ep_load(n,EP_SETTINGS,32),data,q)){
   uint8_t safe[32];memcpy(safe,data,32);
   safe[31]=(data[31]&1)|EP_SAVED_PAUSE;
-  if(store_file(n,EP_SETTINGS,safe,32,proof,plan))return -1;
+  if(store_file(n,EP_SETTINGS,safe,32,proof,plan,NULL))return -1;
  }
- return store_file(n,EP_SETTINGS,data,32,proof,plan);
+ return store_file(n,EP_SETTINGS,data,32,proof,plan,q);
 }
 int ep_retire_previous(struct ep_nvm *n,enum ep_file f){
  if((unsigned)f>EP_SETTINGS)return -1;
