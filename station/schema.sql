@@ -177,4 +177,29 @@ CREATE TABLE IF NOT EXISTS notices (
  seen INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS notices_for ON notices(uid,seen,id DESC);
+-- A public, revocable card is independent of the board owner and radio aliases.
+CREATE TABLE IF NOT EXISTS exchange_site (
+ id INTEGER PRIMARY KEY CHECK(id=1),
+ mark TEXT NOT NULL CHECK(length(mark)=4)
+);
+CREATE TABLE IF NOT EXISTS exchange_cards (
+ uid INTEGER PRIMARY KEY REFERENCES people ON DELETE CASCADE,
+ code TEXT NOT NULL UNIQUE CHECK(length(code)=35),
+ fingerprint BLOB NOT NULL UNIQUE CHECK(length(fingerprint)=32),
+ revision INTEGER NOT NULL DEFAULT 0,
+ issued INTEGER NOT NULL,
+ expires INTEGER NOT NULL CHECK(expires=issued+172800)
+);
+CREATE INDEX IF NOT EXISTS exchange_expiry ON exchange_cards(expires);
+-- No foreign key to an unconfirmed peer. A well-formed but unused code
+-- must look the same to the sender as a code that has not replied.
+CREATE TABLE IF NOT EXISTS exchange_offers (
+ ref TEXT PRIMARY KEY,
+ uid INTEGER NOT NULL REFERENCES exchange_cards(uid) ON DELETE CASCADE,
+ target BLOB NOT NULL CHECK(length(target)=32),
+ tail TEXT NOT NULL CHECK(length(tail)=5),
+ stamp INTEGER NOT NULL,
+ allowed INTEGER NOT NULL CHECK(allowed IN (0,1)),
+ UNIQUE(uid, target)
+);
 PRAGMA user_version=1;

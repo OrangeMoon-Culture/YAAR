@@ -5,6 +5,9 @@ import { readFileSync } from 'node:fs'
 import { advanceTicket, initial, paperDraft, permutation, stopTrading } from '../web/tickets.js'
 import { Crowd, review as ruleReview } from '../web/collection.js'
 import { lessons, nextLabel } from '../web/solo.js'
+import { readCode, peerCode, passBitmap, grouped, stamp } from '../web/passcode.js'
+import { checkTray } from '../web/shelf.js'
+import { readPixels } from '../web/read-pass.js'
 import { Bench, chooseBadge, DEFAULT_CFG } from '../web/device.js'
 import {
   WireError,
@@ -1558,4 +1561,60 @@ test('last row replay isolates the real journal and refuses to populate any main
   assert.equal(after.crc, status.crc)
   assert.deepEqual(after.journal, status.journal)
   s.close()
+})
+
+const selfCode = 'YR1AC260WKGW0A6QX2SYSRDQHG7Q2ZHVECM',
+  peerVisible = 'YR1AC260WKJ35Y21C00MWKYRJE3K4NY5J73'
+test('YR1 optical codes: Python vectors, clock guard, self, alternative station and non-QR content', () => {
+  const ref = readCode(selfCode),
+    now = 1799993000
+  assert.deepEqual(ref, { code: selfCode, site: 'AC26', tail: 'HVECM', minute: 1800000000 })
+  assert.equal(stamp(ref.minute), '01-15 16:00')
+  assert.equal(grouped(peerVisible).length, 41)
+  assert.deepEqual(peerCode(grouped(peerVisible).toLowerCase(), selfCode, now), readCode(peerVisible))
+  assert.throws(() => peerCode('YR1BBBB0WKJ35Y21C00MWKYRJE3K4NY5J20', selfCode, now), /站点/)
+  assert.throws(() => peerCode(selfCode, selfCode, now), /自己/)
+  for (const when of [1800000060, 1700000000, NaN])
+    assert.throws(() => peerCode(peerVisible, selfCode, when), /过期/)
+  for (const bad of [
+    'https://example.org',
+    null,
+    'YAAR:owner:{key}',
+    '😀',
+    'YR1' + selfCode.slice(3, -1),
+    '０'.repeat(35),
+  ])
+    assert.throws(() => readCode(bad))
+  for (let i = 0; i < selfCode.length; i++) {
+    const wrong = selfCode.slice(0, i) + (selfCode[i] === 'A' ? 'B' : 'A') + selfCode.slice(i + 1)
+    assert.throws(() => readCode(wrong))
+  }
+  assert.equal(passBitmap(ref.code).length, 5000)
+})
+test('offline tray purges expired peers and owner, rejects malformed, mixed and repeated entries', () => {
+  const t = { code: peerVisible, expires: 1800075200, peers: [selfCode] }
+  assert.deepEqual(checkTray(t, 1800000059), t)
+  assert.deepEqual(checkTray(t, 1800000060), { ...t, peers: [] })
+  assert.equal(checkTray(t, 1800075200), null)
+  for (const peers of [
+    [selfCode, selfCode],
+    [peerVisible],
+    ['YR1BBBB0WKJ35Y21C00MWKYRJE3K4NY5J20'],
+    0,
+    null,
+    ['\x00'],
+  ])
+    assert.throws(() => checkTray({ ...t, peers }, 1799999999))
+  for (const expires of [1, Infinity, 1800075259])
+    assert.throws(() => checkTray({ ...t, expires }, 1799999999))
+})
+test('QR worker rejects out-of-range frames ahead of WASM, never returns a raw frame', async () => {
+  for (const f of [
+    {},
+    null,
+    { width: 100, height: 100, data: new Uint8Array(40000) },
+    { width: 200, height: 100, data: new Uint8ClampedArray(220) },
+    { width: 1450, height: 160, data: new Uint8ClampedArray(1450 * 160 * 4) },
+  ])
+    assert.deepEqual(await readPixels(f), { issue: 'size' })
 })

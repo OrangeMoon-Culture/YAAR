@@ -111,6 +111,7 @@ export function login(d, register = false) {
           ${button('standalone', '打开离线工具', 'chip', 'orange wide')}${button('retry', '重新连接站点', 'sync', 'wide')}`
         }
         ${button('portrait', '全员入镜 · 离线合照', 'camera', 'wide portrait-entry')}
+        ${button('meeting', '见面码 · 本机离线夹', 'swap', 'wide meet-entry')}
         <footer>${icon('lock', 15)} 归属码仅在浏览器中使用</footer>
       </div>
     </section>
@@ -412,6 +413,7 @@ export function desk(d) {
          .map(([i, a, n]) => `<button data-action="${a}">${icon(i, 22)}${n}</button>`)
          .join('')}
        </div>
+       ${button('meeting', '见面码 · 当面互递', 'swap', 'wide meet-entry')}
        ${button('portrait', '全员入镜 · 倒数连拍', 'camera', 'wide portrait-entry')}
        ${button(s?.journal ? 'collection' : 'crowd', s?.journal ? '展会收录 · ' + ruleLabel(s) : '展会收录 · 模拟最后一格', 'journal', 'wide reserve-entry')}
        ${button('solo', '独行 · 试试下一声', 'offline', 'wide solo-entry')}
@@ -553,6 +555,7 @@ export function people(d) {
     </section>
     <section class="panel">
       ${title('线下互认')}
+      ${button('meeting', '见面码 · 当面互递', 'swap', 'wide')}<p>互扫见面码需另行确认，不要求开启线下互认。</p>
       <p>双方都开启互认后，带有效时间的相遇才会用于识别对方。自动加好友还需要双方同意并上传贴贴记录。</p>
       ${button('privacy', '查看隐私设置', 'lock', 'text')}
     </section></div>

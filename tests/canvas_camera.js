@@ -14,6 +14,12 @@
     const c = canvas.getContext('2d')
     let i = 0
     const render = () => {
+      if (tools.image) {
+        c.fillStyle = 'white'
+        c.fillRect(0, 0, canvas.width, canvas.height)
+        c.drawImage(tools.image, 140, 0, 360, 360)
+        return
+      }
       c.fillStyle = '#184953'
       c.fillRect(0, 0, canvas.width, canvas.height)
       for (let j = 0; j < 5; j++) {

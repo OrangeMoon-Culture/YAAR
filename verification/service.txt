@@ -8,6 +8,15 @@ test_lighthouse_registration_and_city_award (tests.test_station.TestStation.test
 test_matching_filter_greetings_pins_and_block (tests.test_station.TestStation.test_matching_filter_greetings_pins_and_block) ... ok
 test_missing_clock_disagreement_and_optout (tests.test_station.TestStation.test_missing_clock_disagreement_and_optout) ... ok
 test_two_sided_confirmation_and_privacy (tests.test_station.TestStation.test_two_sided_confirmation_and_privacy) ... ok
+test_block_does_not_answer_a_scan (tests.test_exchange.VisualExchange.test_block_does_not_answer_a_scan) ... ok
+test_earlier_deadline (tests.test_exchange.VisualExchange.test_earlier_deadline) ... ok
+test_malformed_and_wrong_station (tests.test_exchange.VisualExchange.test_malformed_and_wrong_station) ... ok
+test_mutual_only (tests.test_exchange.VisualExchange.test_mutual_only) ... ok
+test_reject_remove_withdraw_request (tests.test_exchange.VisualExchange.test_reject_remove_withdraw_request) ... ok
+test_retirement_and_delete (tests.test_exchange.VisualExchange.test_retirement_and_delete) ... ok
+test_simultaneous_and_limit (tests.test_exchange.VisualExchange.test_simultaneous_and_limit) ... ok
+test_switched_cookie (tests.test_exchange.VisualExchange.test_switched_cookie) ... ok
+test_withdraw_and_stale (tests.test_exchange.VisualExchange.test_withdraw_and_stale) ... ok
 test_cli_rejects_revision_mixups (tests.test_factory.TestFactory.test_cli_rejects_revision_mixups) ... ok
 test_damaged_signature_and_bad_factory_address (tests.test_factory.TestFactory.test_damaged_signature_and_bad_factory_address) ... ok
 test_key_and_family_separation (tests.test_factory.TestFactory.test_key_and_family_separation) ... ok
@@ -15,7 +24,7 @@ test_per_board (tests.test_factory.TestFactory.test_per_board) ... ok
 test_published_images (tests.test_http.TestHTTP.test_published_images) ... ok
 test_session_isolation_and_inputs (tests.test_http.TestHTTP.test_session_isolation_and_inputs) ... ok
 test_two_demo_views (tests.test_http.TestHTTP.test_two_demo_views) ... ok
-Ran 17 tests
+Ran 26 tests
 OK
 test_device_to_sqlite (tests.test_http.TestHTTP) ... ok
 Ran 1 test

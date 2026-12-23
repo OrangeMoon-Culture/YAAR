@@ -63,7 +63,10 @@ ok 60 - 1.11 client never sends collection commands to 1.10 badges
 ok 61 - journal validation rejects cross-field errors and checks 24,592 capacity bounds
 ok 62 - journal selection is persistent, standby is silent, and each key invitation is reversible
 ok 63 - last row replay isolates the real journal and refuses to populate any main NOR
-# tests 63
-# pass 63
+ok 64 - YR1 optical codes: Python vectors, clock guard, self, alternative station and non-QR content
+ok 65 - offline tray purges expired peers and owner, rejects malformed, mixed and repeated entries
+ok 66 - QR worker rejects out-of-range frames ahead of WASM, never returns a raw frame
+# tests 66
+# pass 66
 # fail 0
 # skipped 0

@@ -31,3 +31,19 @@ python -m station backup 本地私密备份.sqlite
 ## 接口与验证
 
 命令为 `POST /api/操作`，请求类型 `application/json`，头 `X-YAAR: 1`。`GET /api/version` 供页面判断演示环境和可用升级。路由在 [service.py](service.py)，硬件导入在 [intake.py](intake.py)，好友与隐私检查在 [social.py](social.py)，时间线与进度在 [journal.py](journal.py)。可先执行 `python -m unittest tests.test_station tests.test_http`，缺少已构建镜像或 C 夹具的环境会明确跳过对应项。Windows 开发环境完成固件和 WSL 主机测试后，用 `./tools/test_station.ps1` 在两个平台分别运行各自测试，归档到 [service.txt](../verification/service.txt)。
+
+## 见面码接口
+
+升级时先做数据库备份，重启站点执行 `initialize` 追加表。旧页面全部关闭后重新进入，核对站点和网页来自同一版本。正式服务必须使用可靠时钟和隔离的数据库。演示站为临时数据，重启会让之前的码作废。
+
+| 已登录 POST | JSON 参数，网页还会带当前档案 `actor` 校验跨标签切换 | 返回 |
+|---|---|---|
+| `exchange.status` | 无 | 本轮、精确到秒的站点时间与本方已递列表 |
+| `exchange.issue` | 无 | 领码或复用未过期的码 |
+| `exchange.offer` | `own`、`revision`、`peer` | 递出后当前状态，单方不揭示对方身份 |
+| `exchange.withdraw` | `own`、`revision`、`ref` | 移除本方一条，立即停止通过这对码共享 |
+| `exchange.revoke` | `own`、`revision` | 作废整轮，级联移除本方递出记录 |
+
+`own` 和 `peer` 为规范化后的 35 位码。每轮各有一个档案，最多 128 个不同目标。`revision` 是本站返回的本方变更号，`ref` 仅供该档案撤回。请求状态见 [实现](exchange.py)。对端码只保存摘要及五位尾号，但站点为允许本人重新出示，会保存本轮码原文。站点管理员有能力关联两方。活跃码以签发后 48 小时为限，配对访问还要求双方都在有效期内。过期卡和本方递出记录在下一次触发 `visit_day` 的站点事务中清理。对端的单向历史可能保留至其本人撤回、作废、过期清理或注销。站点备份须单独限权、过期处置。
+
+[手机和纸卡说明](../docs/18-互递见面码.md)包含同意、共享浏览器风险和光学模拟。相遇备份的加密规则不适用于主动保留在浏览器中的公开见面码。

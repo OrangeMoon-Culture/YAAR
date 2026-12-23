@@ -9,7 +9,7 @@ try {
     $env:PYTHONUTF8='1'
     $log=Join-Path $root '.work/service-local.log'
     $device=Join-Path $root '.work/service-firmware.log'
-    & $py -m unittest -v tests.test_station tests.test_factory tests.test_http.TestHTTP.test_published_images tests.test_http.TestHTTP.test_session_isolation_and_inputs tests.test_http.TestHTTP.test_two_demo_views > $log 2>&1
+    & $py -m unittest -v tests.test_station tests.test_exchange tests.test_factory tests.test_http.TestHTTP.test_published_images tests.test_http.TestHTTP.test_session_isolation_and_inputs tests.test_http.TestHTTP.test_two_demo_views > $log 2>&1
     if ($LASTEXITCODE -ne 0){Get-Content $log -Tail 40;throw 'Service tests failed'}
     & wsl.exe -d Ubuntu -- python3 -m unittest -v tests.test_http.TestHTTP.test_device_to_sqlite > $device 2>&1
     if ($LASTEXITCODE -ne 0){Get-Content $device -Tail 40;throw 'C device / HTTP tests failed'}

@@ -1,6 +1,6 @@
 """One command boundary for the HTTP UI, CLI and host tests."""
 from .store import database, Error, require, token_hash, integer
-from . import intake, journal, social
+from . import intake, journal, social, exchange
 import time
 
 PUBLIC_VERSION = "1.0.0"
@@ -29,6 +29,8 @@ def execute(path, action, body, token=None, clock=time.time):
                 out = social.update_profile(db, uid, body)
             elif action.startswith("device."):
                 out = intake.device_action(db, uid, action, body)
+            elif action.startswith("exchange."):
+                out = exchange.handle(db, uid, action, body)
             elif action == "upload":
                 out = intake.upload(db, uid, body)
             elif action == "history":

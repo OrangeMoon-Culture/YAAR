@@ -1256,6 +1256,21 @@ def main():
                 rhythm(v)
                 audits.extend(v.audits)
                 v.finish()
+            from tests.meeting_browser import meeting, paper_pass, restart
+            with serve() as (url, db):
+                restart(p, None if args.channel == "chromium" else args.channel, url, passed)
+            with serve() as (url, db):
+                v = Visit(browser, url, axe=args.axe)
+                paper_pass(v, passed)
+                audits.extend(v.audits)
+                v.finish()
+            with serve(False) as (url, db):
+                v = Visit(browser, url, axe=args.axe)
+                peer = Visit(browser, url, axe=args.axe)
+                meeting(v, peer, passed)
+                audits.extend(v.audits+peer.audits)
+                v.finish()
+                peer.finish()
             from tests.portrait_browser import portrait
             with serve(False) as (url, db):
                 v = Visit(browser, url, axe=args.axe)

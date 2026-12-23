@@ -199,6 +199,7 @@ export function paper(d) {
   return `<div class="columns studio">
    <section class="panel stack">
     ${title('卡片内容', '只在此页面排版。离开前记得写卡或下载。')}
+    ${c.type === 'raw' && c.meeting ? hint('见面码 ' + c.meeting.code.slice(-5) + ' · ' + c.meeting.until + ' 前互递。写入时联网核对，过期需另刷白屏。', 'swap') : ''}
     ${tabs(shapes, c.type, 'paper-type')}
     <form data-form="paper" class="stack">
      ${

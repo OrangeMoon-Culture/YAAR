@@ -1,5 +1,5 @@
 /* Closed list. No API calls, identity, archive or private card is served from Cache Storage. */
-const version = 'yaar-shell-4ce80027d44aab617820'
+const version = 'yaar-shell-986355e5928420a1a161'
 const urls = [
   '/',
   '/index.html',
@@ -20,6 +20,19 @@ const urls = [
   '/insert.js',
   '/paper.js',
   '/portrait.js',
+  '/meeting.js',
+  '/meeting.css',
+  '/passcode.js',
+  '/scan-pass.js',
+  '/read-pass.js',
+  '/shelf.js',
+  '/qr-code.js',
+  '/qr-license.txt',
+  '/qr-zx-reader.js',
+  '/qr-zx-shared.js',
+  '/qr-zx-notices.txt',
+  '/qr-zx-license.txt',
+  '/zxing_reader.wasm',
   '/portrait.css',
   '/review.js',
   '/rhythm.js',

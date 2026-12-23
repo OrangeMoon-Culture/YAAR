@@ -1,6 +1,7 @@
 """Profile disclosure, deliberate online matches, contact requests and daily greetings."""
 from .store import Error, require, integer, flag, as_text
 from .intake import refresh_aliases
+from .exchange import shared, separate
 
 PUBLIC = ("tag", "nickname", "intro", "operator", "color")
 GAME = ("game_id", "game_uid", "server")
@@ -66,7 +67,11 @@ def profile_card(db, viewer, other):
     )
     encounter = bool(event and public(db, viewer, other, nearby=True))
     matched = db.value("SELECT 1 FROM meetings WHERE uid=? AND other=?", viewer, other)
-    require(known or edge or encounter or (matched and db.person(other)["matchable"]), "档案不可见", 404)
+    require(
+        known or edge or encounter or (matched and db.person(other)["matchable"])
+        or shared(db, viewer, other),
+        "档案不可见", 404,
+    )
     card.update(
         relationship="friend"
         if known
@@ -161,6 +166,7 @@ def contact(db, uid, data):
             require(edge and not edge["accepted"] and edge["asker"] == uid, "没有这条发出的申请", 409)
         if action == "remove":
             require(edge and edge["accepted"], "双方并非好友", 409)
+        separate(db, uid, other)
         db.run("DELETE FROM contacts WHERE lo=? AND hi=?", a, b)
         db.run("DELETE FROM stars WHERE (uid=? AND other=?) OR (uid=? AND other=?)", a, b, b, a)
         db.run(

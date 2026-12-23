@@ -19,6 +19,11 @@ PASS Solo lesson isolation, four explicit vibration requests, missing API, keybo
 PASS Five-row agenda, simultaneous planning warnings, tab-only names, local A4, paper staging, two real C cues, reboot, read-back and clear
 PASS EF47D paper variants and one-click minimum-MTU rehearsal from a blank agenda
 PASS Rhythm: reduced motion, focus, clocks, split, line, reunion, loss and election on desktop/phone
+PASS Cross-tab stale local clear and a full browser process restart in offline mode, no cached profile
+PASS Optical e-paper draft, byte-identical C device readback, revoke rejects later stale write
+PASS Two private profiles, offline cold-start QR image worker, per-card tray, no automatic request on reconnect, one-sided privacy
+PASS Typed code, mutual label, public card, withdrawal and visual-code requests without pictures
+PASS Local camera decode and cleanup on hidden, deny and late permission, reject URL and two targets, revoke also clears offline tray
 PASS Offline entry, four-WASM-node dress rehearsal, three distinct frames, uncropped JPEG strip, discard confirmation
 PASS Denied and late permission, stream interruption, hidden page, frozen fallback frame, all tracks closed
 PASS Portrait video, fresh-frame fallback, camera stops before review, quality suggestion, local JPEG only
@@ -27,4 +32,4 @@ PASS Non-demo registration, consent controls, profile changes, secondary account
 PASS Normal station with GATT test double: owner JSON → first binding → bookmark → server sync, no owner in request bodies
 PASS Idle link loss and a lost agenda reply recover tab-only drafts without replaying the write
 PASS Release clears both simulated device and station, then deletes temporary user and aliases
-PASS axe-core WCAG 2 A/AA, 2.1 AA and best practice rule checks, 48 page/dialog states
+PASS axe-core WCAG 2 A/AA, 2.1 AA and best practice rule checks, 52 page/dialog states

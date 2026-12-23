@@ -176,6 +176,8 @@ class Store:
         return row
 
     def visit_day(self, uid):
+        # Also retire public pass codes after their two-day exchange window.
+        self.run("DELETE FROM exchange_cards WHERE expires<=?", self.now)
         self.run("INSERT OR IGNORE INTO days VALUES(?,?)", uid, self.day)
 
     def start(self, name, uid):

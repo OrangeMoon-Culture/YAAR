@@ -17,6 +17,8 @@ import {
 } from './ui.js'
 import { ownerCode, OP, bytes, unb64, utf8, verifyImage, receiptOf, verifyReceipt } from './wire.js'
 import { chooseBadge } from './device.js'
+import { startMeeting } from './meeting.js'
+import { passBitmap, stamp } from './passcode.js'
 import { startPortrait } from './portrait.js'
 import { api, StationError, stage, syncRow, listLocal, removeLocal, portableBatch } from './archive.js'
 import * as V from './views.js'
@@ -59,7 +61,8 @@ const makeState = () => ({
   peers: null,
 })
 const d = makeState()
-let busy = false,
+let closeMeeting,
+  busy = false,
   toastTimer,
   confirmFn,
   abort,
@@ -180,6 +183,8 @@ function drop() {
   d.lab?.persist()
 }
 function reset() {
+  closeMeeting?.()
+  closeMeeting = null
   hide()
   drop()
   d.paper.cards.forEach((c) => c.image?.close())
@@ -496,6 +501,29 @@ async function showReview(iso) {
   modal('散场回看', review(d.review), true)
   if ($('#ticket')) ticket($('#ticket'), d.review.summary)
 }
+function putMeetingCard(c) {
+  const raw = passBitmap(c.code)
+  confirmAction(
+    '放入见面码',
+    '替换纸卡编辑器中 ' +
+      (d.paper.page ? 'B' : 'A') +
+      ' 页草稿。有效至 ' +
+      stamp(c.expires) +
+      '（北京时间）。写入挂件后还要手动刷新，过期或断电都不会擦掉画面。',
+    async () => {
+      card().image?.close()
+      d.paper.cards[d.paper.page] = {
+        ...blankPaper().cards[d.paper.page],
+        type: 'raw',
+        raw,
+        turn: 0,
+        meeting: { code: c.code, actor: d.home.me.tag, until: stamp(c.expires) },
+      }
+      await go('paper')
+    },
+    '使用此草稿'
+  )
+}
 function putTicket() {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 200
@@ -505,7 +533,7 @@ function putTicket() {
     '放入纸卡编辑器',
     '将替换当前编辑器中的 ' + (d.paper.page ? 'B' : 'A') + ' 页草稿。挂件上的页面不会改变。',
     async () => {
-      Object.assign(card(), { raw, type: 'raw', inverse: false, turn: 0 })
+      Object.assign(card(), { raw, meeting: null, agendaUnit: null, type: 'raw', inverse: false, turn: 0 })
       await go('paper')
     },
     '继续'
@@ -549,7 +577,15 @@ async function writePaper(white = false) {
   if (!white && card().type === 'image' && !card().image) throw new Error('请先导入一张图片')
   const page = d.paper.page
   const raw = white ? new Uint8Array(5000).fill(255) : painter()
+  const meeting = !white && card().type === 'raw' && card().meeting
   const write = async () => {
+    if (meeting) {
+      if (card().inverse) throw Error('见面码请使用白底黑码，先关闭反色')
+      if (meeting.actor !== d.home?.me.tag || s !== archiveBoard()) throw Error('请核对登录档案与目标挂件')
+      const result = await api('exchange.status', { actor: meeting.actor }, 5000)
+      if (result.card?.code !== meeting.code) throw Error('本轮见面码已失效，请重新领码')
+      if (s !== session()) throw Error('请重连原挂件')
+    }
     const cb = progress('写入纸卡', '正在写入 ' + (page ? 'B' : 'A') + ' 页，完成后逐字节回读核对。')
     await s.putCard(page, raw, cb, abort.signal)
     d.lab?.persist()
@@ -720,6 +756,15 @@ async function act(action, ds) {
       return confirmFn?.()
     case 'guide':
       return modal('按键速查', C.guide())
+    case 'meeting':
+      closeMeeting?.()
+      closeMeeting = startMeeting({
+        actor: d.home?.me.tag,
+        label: d.home?.me.nickname,
+        paper: d.home ? putMeetingCard : null,
+        person: (tag) => run(() => act('person', { tag })),
+      })
+      return
     case 'portrait':
       if (!document.querySelector('dialog.portrait[open]'))
         startPortrait(
@@ -1140,6 +1185,8 @@ async function act(action, ds) {
         async () => {
           Object.assign(card(), {
             raw: await session().getCard(d.paper.page),
+            meeting: null,
+            agendaUnit: null,
             type: 'raw',
             inverse: false,
             turn: 0,
@@ -1275,6 +1322,7 @@ async function getFile(input) {
   }
   if (input.id === 'art-file') {
     await importArt(file, card())
+    card().meeting = card().agendaUnit = null
     return render()
   }
   if (input.id === 'import-archive') {
