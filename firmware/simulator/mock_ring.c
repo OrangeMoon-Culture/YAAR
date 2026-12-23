@@ -17,7 +17,8 @@ static int read_good(void *ctx){
  return m->fault==2||(m->enabled&&m->wait>=1&&m->fault!=1);
 }
 static int measure(void *ctx){
- return ((struct lamp_model *)ctx)->pass->battery;
+ const struct ep *s=((struct lamp_model *)ctx)->pass;
+ return y_may_start(s,Y_LOAD_RING)?s->battery:0;
 }
 static void tick(void *ctx){((struct lamp_model *)ctx)->wait++;}
 static int reg_write(void *ctx,uint8_t address,uint8_t reg,const uint8_t *data,size_t n){

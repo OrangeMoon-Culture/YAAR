@@ -13,7 +13,8 @@ static const struct gpio_dt_spec supply=PIN(paper_en),dc=PIN(paper_dc),rst=PIN(p
                                  clk=PIN(paper_sck),mosi=PIN(paper_mosi);
 static struct y_panel panel;
 static bool initialized,acquired;
-static bool isolating;
+static bool isolating,preparing,defer;
+static uint32_t quiet_at,deferred_at;
 static uint32_t retry_time;
 static int suspend_spi(void){return pm_device_runtime_put(spi);}
 static int disconnect_pin(unsigned index){
@@ -74,8 +75,9 @@ int paper_init(void){
  panel_init(&panel,ops,k_uptime_get_32(),!badge.cooled);
  initialized=true;return 0;
 }
-bool paper_busy(void){return panel.stage!=Y_PANEL_OFF||isolating;}
+bool paper_busy(void){return panel.stage!=Y_PANEL_OFF||isolating||preparing;}
 void paper_shutdown(void){
+ preparing=false;
  int err=panel_stop(&panel);
  if(isolating&&shutdown_bus())err=-EIO;
  y_screen_finish(&badge,err?Y_PANEL_FAILURE:Y_NEED_POWER);
@@ -88,20 +90,34 @@ void paper_poll(void){
   if(now-retry_time>=500)(void)shutdown_bus();
   return;
  }
- if(paper_busy()){
+ if(panel.stage!=Y_PANEL_OFF){
   if(pass.asleep||pass.restricted||pass.battery<3500){paper_shutdown();return;}
   int result=panel_poll(&panel,now);
   if(result)y_screen_finish(&badge,result<0?Y_PANEL_FAILURE:Y_DONE);
   return;
  }
- if(!y_screen_due(&badge))return;
+ if(!y_screen_due(&badge)){preparing=false;return;}
  if(!initialized){
   if(y_screen_begin(&badge))y_screen_finish(&badge,Y_PANEL_FAILURE);
   return;
  }
- if(!panel_can_refresh(&panel,now))return;
- guard_haptic(false);
- if(!lights_off()){badge.screen=Y_NEED_POWER;return;}
+ if(!panel_can_refresh(&panel,now)){preparing=false;return;}
+ if(defer&&now-deferred_at<1000u){badge.screen=Y_NEED_POWER;return;}
+ defer=false;
+ if(!preparing){
+  guard_haptic(false);
+  if(!lights_off()){
+   badge.screen=Y_NEED_POWER;defer=true;deferred_at=now;return;
+  }
+  preparing=true;quiet_at=k_uptime_get_32();
+  return;
+ }
+ /* Hold both competing loads off, then re-read BAT and PG at the point of use. */
+ if(now-quiet_at<15u)return;
+ preparing=false;
+ if(!power_request_mv(Y_LOAD_PAPER)){
+  badge.screen=Y_NEED_POWER;defer=true;deferred_at=now;return;
+ }
  const uint8_t *page=y_screen_begin(&badge);
  if(page&&panel_start(&panel,now,page))y_screen_finish(&badge,Y_PANEL_FAILURE);
 }

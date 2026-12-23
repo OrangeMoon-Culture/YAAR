@@ -23,7 +23,7 @@ extern struct k_sem y_wake;
 extern struct y_device badge;
 extern struct ep pass;
 
-/* These two outputs only stay high while software renews hardware deadlines. */
+/* Hardware bounds each motor pulse and each renewable charge request. */
 int guards_init(void);
 bool guard_charge(bool authorized,uint32_t sampled);
 void guard_haptic(bool active);
@@ -32,7 +32,8 @@ void guard_shutdown(void);
 int io_init(void);
 int power_init(void);
 void power_poll(void);
-int power_ring_mv(void);
+void power_changed(void);
+int power_request_mv(enum y_load type);
 void io_keys(uint32_t now);
 void io_render(struct ep_output *output);
 uint32_t io_next_wait(void);

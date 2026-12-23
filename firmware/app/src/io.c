@@ -12,6 +12,7 @@ static uint8_t keys(void){
 }
 static void wake(const struct device *dev,struct gpio_callback *cb,uint32_t flags){
  ARG_UNUSED(dev);ARG_UNUSED(flags);
+ if(cb==&callbacks[2])power_changed();
  if(cb==&callbacks[3])motion_trigger();
  k_sem_give(&y_wake);
 }

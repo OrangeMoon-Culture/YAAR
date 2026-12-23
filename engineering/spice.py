@@ -12,6 +12,8 @@ from capacitance import scan, TRANSIENT
 MODEL = ROOT / "hardware/spice"
 TEMP = ROOT / ".work/ngspice"
 COMMAND = os.environ.get("SPICE", "ngspice")
+if Path(COMMAND).is_file():
+    COMMAND = str(Path(COMMAND).resolve())
 rows = []
 
 

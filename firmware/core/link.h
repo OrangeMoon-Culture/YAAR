@@ -10,7 +10,7 @@
 #ifndef YAAR_MAJOR
 #define YAAR_MAJOR 1
 #define YAAR_MINOR 4
-#define YAAR_PATCH 0
+#define YAAR_PATCH 1
 #endif
 #define YAAR_FORMAT 1
 enum y_op {

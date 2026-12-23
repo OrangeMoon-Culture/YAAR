@@ -1,6 +1,6 @@
 PASS AK50 Rev C: 20 GPIO maps+polarities, 4 active/sleep bus pins, 3 ADC channels, RESET + SWD, boot and app GPIO-as-nRESET
 PASS AK50: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. PG interrupt, gauge, calendar, power policy, screen receipts and isolation
-AK50: boot 25700/65536 B, unsigned app 203656/401408 B including header space, allocated RAM sections 108393/262144 B
+AK50: boot 25700/65536 B, unsigned app 204324/401408 B including header space, allocated RAM sections 108415/262144 B
 PASS EF47 Rev C: 20 GPIO maps+polarities, 4 active/sleep bus pins, 3 ADC channels, RESET + SWD, boot and app GPIO-as-nRESET
 PASS EF47: 5 partitions, factory read-only, 99 sectors max, 2 timer reservations, security flags, ARM ELF functions incl. PG interrupt, gauge, calendar, power policy, screen receipts and isolation
-EF47: boot 25700/65536 B, unsigned app 203672/401408 B including header space, allocated RAM sections 108393/262144 B
+EF47: boot 25700/65536 B, unsigned app 204324/401408 B including header space, allocated RAM sections 108415/262144 B

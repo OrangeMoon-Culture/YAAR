@@ -117,7 +117,7 @@ static void status(struct y_device *d,uint8_t *b){
  ep_put16(b+6,s->battery);ep_put16(b+8,s->count);ep_put32(b+10,s->generation);
  ep_put32(b+14,ep_digest(s));ep_put32(b+18,ep_time(s));memcpy(b+22,s->id,6);
  memcpy(b+28,d->salt,16);encode(b+44,&s->pending);
- b[55]=d->cards|(s->page<<2)|(d->panel<<3)|((!ep_high_load(s)||s->battery<Y_RING_MIN_MV)<<4)|(d->lamp_hold<<5)|(y_usb_limit(d)<<6);
+ b[55]=d->cards|(s->page<<2)|(d->panel<<3)|((!y_may_start(s,Y_LOAD_RING))<<4)|(d->lamp_hold<<5)|(y_usb_limit(d)<<6);
  ep_put16(b+56,d->faults);
  uint32_t elapsed=s->now-s->timer_at;
  if(s->timer_on&&s->timer_ms>elapsed)ep_put32(b+58,s->timer_ms-elapsed);
@@ -189,13 +189,13 @@ static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,u
  if(op==Y_LAMP_CHECK){
   if(n)return Y_ARGUMENT;
   if(!d->lamp_hold)return Y_STATE;
-  if(!ep_high_load(s)||s->battery<Y_RING_MIN_MV)return Y_POWER;
+  if(!y_may_start(s,Y_LOAD_RING))return Y_POWER;
   if(d->test||d->job||d->screen==Y_DRAWING||s->now-d->lamp_failed<Y_RING_RETRY_MS)return Y_BUSY;
   d->test=5;d->probe=true;d->test_at=s->now;return Y_OK;
  }
  if(op==Y_TEST){
   if(n!=1||p[0]>4)return Y_ARGUMENT;
-  if(p[0]&&(!ep_high_load(s)||(p[0]<=3&&s->battery<Y_RING_MIN_MV)))return Y_POWER;
+  if(p[0]&&!y_may_start(s,p[0]==4?Y_LOAD_MOTOR:Y_LOAD_RING))return Y_POWER;
   if(p[0]>=1&&p[0]<=3&&d->lamp_hold)return Y_STATE;
   d->probe=false;d->test=p[0];d->test_at=s->now;return Y_OK;
  }

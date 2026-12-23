@@ -28,7 +28,7 @@ import {
   selected,
 } from './ui.js'
 import { badge } from './badge.js'
-import { MODES } from './wire.js'
+import { MODES, thresholds } from './wire.js'
 import { DEFAULT_CFG } from './device.js'
 
 export const sections = {
@@ -216,7 +216,8 @@ export function preflight(d) {
       2
     )
   if (!s.bound) return tasks
-  const enough = s.mv >= 3650 && !s.low && s.mv <= 4280
+  const start = thresholds(s).ring
+  const enough = s.mv >= start && !s.low && s.mv <= 4280 && !s.ringColdLimited
   add(
     enough,
     'battery',
@@ -227,9 +228,9 @@ export function preflight(d) {
         ? '电量低，先充电'
         : !s.mv
           ? '等待读数'
-          : s.mv < 3650
+          : s.mv < start
             ? s.ringColdLimited
-              ? '灯环暂停启动，充至 3.65 V 后恢复'
+              ? `灯环暂停启动，等待 ${(start / 1000).toFixed(2)} V`
               : '建议出门前补电'
             : s.mv > 4280
               ? '电压超出预期'

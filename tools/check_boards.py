@@ -126,7 +126,7 @@ def board(model, path):
             "y_ring_render",
             "y_lamp_update",
             "y_test_pattern",
-            "power_ring_mv",
+            "power_request_mv",
             "power_lost",
             "radio_poll",
             "y_handle",

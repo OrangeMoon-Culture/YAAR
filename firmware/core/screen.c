@@ -3,6 +3,7 @@
  * a matching receipt. A completion confirms BUSY and SPI, never visible ink. */
 #include "screen.h"
 #include "panel.h"
+#include "demand.h"
 
 static bool all_white(const uint8_t *image){
  for(unsigned i=0;i<EP_PAPER_BYTES;i++)if(image[i]!=255)return false;
@@ -83,7 +84,7 @@ bool y_screen_due(struct y_device *d){
     (d->screen==Y_DONE||d->screen==Y_NONE))d->screen=Y_WAITING;
  if(d->screen!=Y_WAITING&&d->screen!=Y_NEED_POWER)return false;
  if(d->job||d->test||s->tone||s->armed||s->confirmed||s->locating)return false;
- if(!ep_high_load(s)||s->battery<3750){d->screen=Y_NEED_POWER;return false;}
+ if(!y_may_start(s,Y_LOAD_PAPER)){d->screen=Y_NEED_POWER;return false;}
  d->screen=Y_WAITING;
  return remaining(d)==0;
 }

@@ -40,5 +40,6 @@ python -m station serve --demo --port 8724 --open
 - [离线应用](web/app.js)、[四机固件试验台](firmware/simulator/bridge.c)、[协议测试](verification/browser-protocol.txt)和[浏览器回归](verification/browser.txt)
 - [现场问题与改版记录](docs/05-场景评审与改版记录.md)、[保电策略](firmware/core/energy.c)和[故障注入](verification/energy.txt)
 - [逛展功耗、各档续航假设和实测方案](docs/07-功耗与逛展预算.md) · [蓝牙发现模型](engineering/discovery.py)
+- [拔线时的屏幕、马达、灯环与保护门槛](docs/08-拔线与负载交接.md)
 
 在 Linux 或 WSL 中用 `bash tests/native.sh` 运行主机测试，需要 GCC 和 AddressSanitizer。用带 NumPy 的 Python 3 环境执行 `python engineering/discovery.py` 更新无线模型。工具下载、设备专属资料和签名私钥不应跟踪到版本库。

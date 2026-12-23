@@ -19,6 +19,7 @@ import {
   parseHealth,
   parseScreen,
   parseStatus,
+  thresholds,
   receiptOf,
   SERVICE,
   CONTROL,
@@ -30,6 +31,38 @@ const code = '0102030405060708090a0b0c0d0e0f10'
 const key = unhex(code)
 const illustration = Uint8Array.from({ length: 5000 }, (_, i) => (i * 51) & 255)
 
+test('charged BAT reading must cover unplugging bias before every high-load start', async () => {
+  assert.deepEqual(thresholds({ version: '1.4.0', usb: true }), { ring: 3650, glass: 3750, motor: 3521 })
+  for (const model of ['AK50', 'EF47']) {
+    const b = await bench(model)
+    const owner = await b.connect(true)
+    await owner.putCard(0, illustration)
+    b.power(0, 3799, true)
+    b.advance(1200)
+    const s = await owner.info()
+    assert.ok(s.usb && !s.low && s.ringColdLimited)
+    assert.deepEqual(thresholds(s), { ring: 3800, glass: 3900, motor: 3700 })
+    await assert.rejects(owner.call(OP.TEST, bytes(1)), DeviceError)
+    b.power(0, 3699, true)
+    await assert.rejects(owner.call(OP.TEST, bytes(4)), DeviceError)
+    b.power(0, 3700, true)
+    await owner.call(OP.TEST, bytes(4))
+    await owner.call(OP.TEST, bytes(0))
+    b.power(0, 3800, true)
+    assert.ok(!(await owner.info()).ringColdLimited)
+    await owner.call(OP.TEST, bytes(1))
+    await owner.call(OP.TEST, bytes(0))
+    await owner.call(OP.PANEL, bytes(1))
+    b.power(0, 3899, true)
+    await owner.call(OP.SHOW, bytes(0))
+    b.advance(300)
+    assert.equal((await owner.info()).display.stage, 5)
+    b.power(0, 3900, true)
+    b.advance(300)
+    assert.equal((await owner.info()).display.stage, 3)
+    owner.close()
+  }
+})
 test('wire primitives and ownership QR match the factory encoding', () => {
   assert.equal(crc32(utf8('123456789')), 0xcbf43926)
   assert.deepEqual(ownerCode('YAAR1:EF47:' + code.toUpperCase()), { model: 'EF47', key })

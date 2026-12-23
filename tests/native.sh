@@ -9,6 +9,8 @@ gcc "${flags[@]}" firmware/core/echo.c firmware/core/nvm.c tests/nvm.c -o .work/
 .work/test/nvm | tee verification/flash.txt
 gcc "${flags[@]}" firmware/core/controls.c tests/controls.c -o .work/test/controls
 .work/test/controls | tee verification/controls.txt
+gcc "${flags[@]}" firmware/core/echo.c tests/demand.c -o .work/test/demand
+.work/test/demand | tee verification/demand.txt
 gcc "${flags[@]}" firmware/core/ring.c firmware/core/lamp_policy.c firmware/core/echo.c tests/ring.c -o .work/test/ring
 .work/test/ring | tee verification/ring.txt
 gcc "${flags[@]}" firmware/core/panel.c tests/panel.c -o .work/test/panel

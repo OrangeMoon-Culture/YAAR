@@ -4,8 +4,7 @@
 #define Y_LP 0x30u
 #define Y_COLOURS 30u
 #define Y_RING_RETRY_MS 3000u
-#define Y_RING_MIN_MV 3650
-#define Y_RING_MAX_MV 4280
+#include "demand.h"
 enum y_switch { Y_DISABLE, Y_ENABLE, Y_MONITOR };
 enum y_lamp_result { Y_LAMP_OK, Y_LAMP_DIM, Y_LAMP_RAIL, Y_LAMP_BUS, Y_LAMP_COOLDOWN, Y_LAMP_LOCKED };
 struct y_lamp_io {

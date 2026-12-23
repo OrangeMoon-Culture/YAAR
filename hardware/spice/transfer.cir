@@ -1,0 +1,59 @@
+YAAR D1 bench envelope: plugged/weak/removed source, loaded raw glass or LRA
+* Deliberately forced constant demands above the controller's estimated waveform.
+* No emulation of the proprietary charger, OTP, or haptic feedback loops.
+.param cell=3.62 path=.59 lead=.3u gap=.040 wake=2u cbat=10u csys=13u ccore=13u
+.param maxin=.366 fallat=1.15m after=0 width=550u cglass=5.5u rf=.52
+.param e=260m h=0 vmax=3.25 dropout=1.25 vbase=.005 lim=.30 step=300n
+* Nominal DC starting state. Measurements begin after >=850 us of settling.
+.param ib0='max(0,.055-maxin)' vb0='cell-path*ib0' vg0='min(1,ib0*1000)'
+.param vs0='(1-vg0)*(4.4-.30*.055)+vg0*(vb0-gap-.100*ib0)-.015*.040'
+.param v30='min(vmax-.070*.040,vs0-vbase-dropout*.040)'
+Vbat pack 0 DC {cell}
+Rpath pack pre {path}
+Llead pre bat {lead} IC={ib0}
+Rb bat batc .020
+Cbat batc 0 {cbat} IC={vb0}
+* BQ supply. 15 mA upstream allowance. Ignore charging (no extra stored headroom).
+Iaux src 0 15m
+Vavail avail 0 DC {maxin} PWL(0 {maxin} {fallat} {maxin} {fallat+1u} {after})
+Binput 0 src I=max(0,min(V(avail),(4.40-V(src))/.30))
+* Reversible supply droop model without reverse DC flow to BAT.
+* Instant diode has a 520 mV knee. Gate signal has a finite RC reaction time.
+Bctl call 0 V=min(1,max(0,1000*(V(bat,src)-{gap})))
+Rdelay call ready 1k
+Cdelay ready 0 {wake/1k} IC={vg0}
+Bsup bat src I=min(1,max(0,V(ready)))*max(0,V(bat,src)-{gap})/.100+max(0,V(bat,src)-.52)/.30
+Rplane src sys .015
+Rs sys sc .015
+Cs sc 0 {csys} IC={vs0}
+* One-way LDO with current cap. Clip the affine envelope, not a loop stability model.
+Breg sys shunt I=min({lim},max(0,min(({vmax}-V(rail))/.070,(V(sys,rail)-{vbase})/{dropout})))
+Vldo shunt rail 0
+Rcore rail c .012
+Ccore c 0 {ccore} IC={v30}
+Ilogic rail 0 40m
+* EN stays high throughout a panel trace. For motor cases isolate the inactive glass.
+Rfeed rail ep {rf}
+Rglass ep ve .025
+Cglass ve 0 {cglass} IC={v30}
+Ipanel ep 0 DC 0 PWL(0 0 1m 0 1.001m {e} {1.001m+width} {e} {1.002m+width} 0)
+Ihaptic rail 0 DC 0 PWL(0 0 1m 0 1.001m {h} {1.001m+width} {h} {1.002m+width} 0)
+* Consider both BUSY high -> nRF and CS/DC high -> display across rail differences.
+Bdelta high 0 V=V(rail,ep)
+Bbusy busy 0 V=.9*V(ep)-.7*V(rail)
+Bdin din 0 V=V(rail)-.4-.8*V(ep)
+Bdlo dlo 0 V=.2*V(ep)-.4
+.option method=gear maxord=2 reltol=1e-4
+.tran {step} {1.8m+width} 0 {step} uic
+.meas tran syslo MIN V(sys) FROM=850u
+.meas tran logic MIN V(rail) FROM=850u
+.meas tran panel MIN V(ep) FROM=850u
+.meas tran batlo MIN V(bat) FROM=850u
+.meas tran maxdrop MAX V(high) FROM=850u
+.meas tran reverse MIN V(high) FROM=850u
+.meas tran busyh MIN V(busy) FROM=850u
+.meas tran gpioh MIN V(din) FROM=850u
+.meas tran gpiol MIN V(dlo) FROM=850u
+.meas tran passpk MAX I(Vldo) FROM=850u
+.meas tran packpk MAX I(Llead) FROM=850u
+.end

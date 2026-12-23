@@ -131,6 +131,14 @@ export function configBytes(c) {
     u16(c.anchor)
   )
 }
+export function thresholds(s) {
+  const [major, minor, patch] = String(s?.version || '0.0.0')
+    .split('.')
+    .map(Number)
+  const adjusted = major > 1 || (major === 1 && (minor > 4 || (minor === 4 && patch >= 1)))
+  const extra = adjusted && s.usb ? 150 : 0
+  return { ring: 3650 + extra, glass: 3750 + extra, motor: adjusted ? 3550 + extra : 3521 }
+}
 export function parseStatus(b) {
   if (b.length !== 76 || b[0] !== 1 || !MODELS[b[1]] || get16(b, 8) > 1536)
     throw new WireError('状态长度或版本不符')

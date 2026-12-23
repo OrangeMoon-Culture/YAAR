@@ -1,0 +1,1 @@
+PASS 30012 load/USB/ADC points, fresh and stale paths, PG bounce, time wrap, 223 mA charging bias

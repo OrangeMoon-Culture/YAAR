@@ -1,4 +1,5 @@
 #include "echo.h"
+#include "demand.h"
 #include <string.h>
 static const uint8_t colors[][3]={
  {242,244,255},{28,218,255},{255,166,32},{150,82,255},
@@ -107,7 +108,7 @@ void ep_render(const struct ep *s,struct ep_output *o){
  else if(s->cfg.mode==EP_TEAM&&t%2000<200)o->indicator=EP_BLUE;
  else if(s->cfg.mode==EP_SYNC&&t%2000<120)o->indicator=EP_GREEN;
  uint32_t pulse=t-s->tone_at;
- if(s->tone&&!s->low&&pulse<700&&pulse/220u<s->haptic&&pulse%220u<85)o->motor=1;
+ if(s->tone&&y_may_start(s,Y_LOAD_MOTOR)&&pulse<700&&pulse/220u<s->haptic&&pulse%220u<85)o->motor=1;
  pattern(s,o);
  if(!ep_high_load(s)){memset(o->pixel,0,sizeof o->pixel);o->motor=0;return;}
  unsigned brightness=s->cfg.brightness;

@@ -72,7 +72,7 @@ static int rail_state(void *ctx){
  ARG_UNUSED(ctx);
  return atomic_get(&rail_lost)?-EIO:gpio_pin_get_dt(&pg);
 }
-static int sample(void *ctx){ARG_UNUSED(ctx);return power_ring_mv();}
+static int sample(void *ctx){ARG_UNUSED(ctx);return power_request_mv(Y_LOAD_RING);}
 static void pause_ms(void *ctx){ARG_UNUSED(ctx);k_msleep(1);}
 int lights_init(void){
  if(!gpio_is_ready_dt(&light)||gpio_pin_configure_dt(&light,GPIO_OUTPUT_INACTIVE)

@@ -74,5 +74,9 @@ int guards_init(void){
  return a?a:b;
 }
 bool guard_charge(bool ok,uint32_t sampled){return arm(&charge,ok,sampled);}
-void guard_haptic(bool active){(void)arm(&motor,active,k_uptime_get_32());}
+void guard_haptic(bool active){
+ /* A request is a rising edge. Repeated renders cannot extend the hardware pulse. */
+ if(active&&(motor.running||!power_request_mv(Y_LOAD_MOTOR)))return;
+ (void)arm(&motor,active,k_uptime_get_32());
+}
 void guard_shutdown(void){guard_charge(false,0);guard_haptic(false);}

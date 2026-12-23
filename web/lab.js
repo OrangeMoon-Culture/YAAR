@@ -236,9 +236,14 @@ export class Lab {
 const keys = ['左键', '右键', '长左', '长右', '双键', '长双键', '双左', '双右']
 const powerLabels = ['断开', '广播', '省电', '标准', '增强', '组队', '同频', '配置', '静止']
 function railLabel(v) {
-  return ['灯环恢复', '等待电池达到 3.65 V', '灯环电源未就绪', '灯控通信失败', '等待重试', '灯环已暂停'][
-    v.lampReason
-  ]
+  return [
+    '灯环恢复',
+    '等待电源稳定，电池 3.65 V，接线 3.80 V',
+    '灯环电源未就绪',
+    '灯控通信失败',
+    '等待重试',
+    '灯环已暂停',
+  ][v.lampReason]
 }
 function nodeCard(l, i) {
   const model = i ? (i % 2 ? 'EF47' : 'AK50') : l.b.model

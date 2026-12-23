@@ -43,6 +43,8 @@ F 视图，Y 从天线往 USB 增大。B 面 [Kingbright APFA2507LQBDSEEZGKC](ht
 
 ## 屏高压电路的边界
 
+上一层电源交接见[拔线与负载互斥](../../docs/08-拔线与负载交接.md)。260 mA 屏负载和 40 mA 逻辑已占满 U3 持续输出预算。程序应先停灯、停振，再次测量，达到离线 3.75 V 或接线 3.90 V 才能启动。
+
 1. U7 打开后给 EPD_V 上电。驱动器控制 [Si1308EDL](https://www.vishay.com/docs/63399/si1308edl.pdf)、[47 µH L2](https://www.bourns.com/data/global/pdfs/SRN5040TA.pdf) 和三只 [STPS1H100AF](https://www.st.com/resource/en/datasheet/stps1h100.pdf)。D21、D22、D23 阴极依次为 PUMP、地、VGH。R47 将栅极下拉。C33 跨 EPD_SW 和 PUMP，两个端点都不能接地。R48 为 [2.2 Ω 脉冲型 CRCW0805-HP](https://www.vishay.com/docs/20115/crcwhp.pdf#page=5)，不能按稳态功率随意更换。R49、R50 为 2.2 MΩ 泄放。断电后 C33 及其他输出仍可能有电，必须实测端子电压，不能单凭等待时间判断。
 2. [电容预算](../../verification/D1/capacitance.csv)用三星 [4.7 µF/50 V](https://product.samsungsem.com/mlcc/CL31B475KBHNNN.do)、[1 µF/50 V](https://product.samsungsem.com/mlcc/CL21B105KBFNNN.do)、[100 nF/50 V](https://product.samsungsem.com/mlcc/CL10B104KB8NNN.do) 典型偏压曲线并计入容差。25 V 下 C33 低端约 1.38 µF，C35 或 C37 约 0.376 µF，C42 或 C43 约 45 nF。这些值不能当作保证最小值。
 3. [ngspice 结果](../../verification/D1/paper.txt)为 288 个软启动斜坡与 576 组四脉冲激励。改变输入、飞跨、输出电容和器件参数，另复测 15 个峰值工况，步长 1 ns 降至 0.25 ns，最大差异约 0.069%。预充输入峰值 162.46 mA，脉冲包供电峰值 242.54 mA，最低 VCI 2.837 V。Q5 最大 VDS 22.169 V，R48 峰值约 1.011 A、2.228 W，包内平均上限约 80.3 mW。负压回路两处局部脉冲路径、线阻与过孔见[走线核算](../../verification/D1/conduction.txt)和[联合平面结果](../../verification/D1/pdn.txt)。
