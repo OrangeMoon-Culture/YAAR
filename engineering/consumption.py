@@ -19,10 +19,10 @@ PROFILES = {
     "beacon": (640, 0, 0),
     "rest": (480, 1000, 20),
     "economy": (320, 400, 25),
-    "radar": (180, 200, 50),
+    "radar": (180, 267.5, 66.875),
     "focus": (100, 100, 72.5),
-    "team": (120, 140, 65),
-    "sync": (160, 300, 50),
+    "team": (120, 212.5, 98.75),
+    "sync": (160, 401.875, 66.875),
     "paused": (0, 0, 0),
 }
 # Typical scenario / stress alternative in uA, see docs/07. Never sum datasheet

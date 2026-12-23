@@ -1,6 +1,7 @@
 PASS 25 advertising/scanning stop failure combinations, queued and late frames discarded, no profile restart
 PASS solo key lock, explicit 90 s window, cancel, pause, late callback veto, permitted GATT hello, 30 s idle disconnect
 PASS partial scan setup, stop retries, 80-frame queue limit, bounded drain and purge on local pause
+PASS scan units and reply intervals, no RX boost, stop retry, no battery bounce restart
 Board policy YAAR AK50, synthetic GPIO/ADC/TIMER/PM and bus, production adapters
 PASS 26268 supply/delay/contact cases, 2071 accepted; no pre-charge qualification via secondary samples
 PASS CC renewal veto on a stale sample, contact loss, PG bounce or removal; 24 ms stale-render veto, 34 ms simulated cutoff

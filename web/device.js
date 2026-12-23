@@ -171,7 +171,7 @@ export class Bench {
     this.x.press(i, code)
   }
   state(i = 0) {
-    const v = this.view(this.x.state(i), 82)
+    const v = this.view(this.x.state(i), 83)
     return {
       pixels: v.slice(0, 30),
       indicator: v[30],
@@ -220,6 +220,7 @@ export class Bench {
       peekLead: !!v[79],
       peekDark: !!v[80],
       soloLock: !!v[81],
+      echoed: !!v[82],
     }
   }
   transport(small = false) {

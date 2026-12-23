@@ -4,8 +4,8 @@ _Static_assert(sizeof(struct ep_record)==20,"one record fits minimum ATT payload
 _Static_assert((EP_MAP&(EP_MAP-1))==0 && EP_MAP>EP_CAP,"open addressing");
 const struct ep_profile ep_profiles[]={
  [EP_OFF]={0,0,0},[EP_PASSIVE]={640,0,0},[EP_ECO]={320,640,40},
- [EP_NORMAL]={180,320,80},[EP_BURST]={100,160,116},
- [EP_SQUAD_RX]={120,224,104},[EP_SYNC_RX]={160,480,80},[EP_CONTROL]={120,0,0},
+ [EP_NORMAL]={180,428,107},[EP_BURST]={100,160,116},
+ [EP_SQUAD_RX]={120,340,158},[EP_SYNC_RX]={160,643,107},[EP_CONTROL]={120,0,0},
  [EP_REST]={480,1600,32}
 };
 static const uint8_t zero[6]={0};
@@ -30,7 +30,7 @@ static unsigned bucket(const struct ep *s,const uint8_t *peer){
  return i;
 }
 static void reset_touch(struct ep *s){
- s->targeting=s->armed=s->confirmed=s->boosting=false;s->touch_count=s->peer_ack=0;
+ s->targeting=s->armed=s->confirmed=s->echoed=s->fast_reply=s->boosting=false;s->touch_count=s->peer_ack=0;
  memset(s->close,0,sizeof s->close);memset(s->candidate,0,6);memset(s->partner,0,6);
 }
 static void reset_transient(struct ep *s){
@@ -140,6 +140,14 @@ unsigned ep_profile_id(const struct ep *s){
  default:return EP_PASSIVE;
  }
 }
+unsigned ep_advert_ms(const struct ep *s,unsigned role){
+ /* A receipt keeps the existing PDU and expiry. The listener has already
+  * returned to the ordinary duty cycle. Never prolong an armed window. */
+ if((role==EP_NORMAL||role==EP_ECO||role==EP_REST)&&s->confirmed&&s->fast_reply&&
+    s->cfg.mode==EP_RADAR&&ep_high_load(s)&&s->conserve<2&&
+    alive(s->now,s->touched_at,EP_RECEIPT_MS))return ep_profiles[EP_BURST].adv;
+ return role<=EP_REST?ep_profiles[role].adv:0;
+}
 uint8_t ep_match(uint8_t a,uint8_t b){
  uint8_t common=(uint8_t)((a&(b>>4))|(b&(a>>4)));
  return (uint8_t)(common & (0u-common)); /* consistent choice on both peers */
@@ -231,7 +239,7 @@ void ep_supply(struct ep *s,unsigned mv,bool usb,bool pack_qualified){
  s->battery=(uint16_t)mv;
  s->restricted=(usb&&!pack_qualified)||mv>4280||mv<2400;
  if(mv<=3520||s->restricted)s->low=true;else if(mv>=3650)s->low=false;
- if(s->low){s->tone=false;s->forwarding=false;s->cue_row=s->peek_band=0;}
+ if(s->low){s->tone=false;s->forwarding=s->fast_reply=false;s->cue_row=s->peek_band=0;}
  if(usb){s->asleep=false;s->low_count=0;return;}
  if(mv<=3380){if(s->low_count<3)++s->low_count;}else s->low_count=0;
  if(s->low_count>=3||mv<3160){s->asleep=true;reset_transient(s);}
@@ -365,7 +373,7 @@ static void contest(struct ep *s,const uint8_t *p,int db){
  if(s->peer_ack>=2&&s->touch_count>=5&&s->now-s->near_at>=5000){
   uint8_t t=(s->cfg.options&EP_PRIVATE)?0:ep_match(s->cfg.topics,p[7]);
   if(record(s,id,db,EP_TOUCH,t,0)){
-   s->confirmed=true;s->touched_at=s->now;
+   s->confirmed=true;s->touched_at=s->now;s->fast_reply=ep_high_load(s)&&s->conserve<2;
    s->boosting=s->armed=s->alert=false;memcpy(s->partner,id,6);buzz(s,3);
   }
  }
@@ -395,7 +403,13 @@ bool ep_receive(struct ep *s,const uint8_t *p,size_t n,int db){
    if(t&&!s->topic){s->topic=t;buzz(s,2);}
   }
  }
- if(m==EP_RADAR)contest(s,p,db);
+ if(m==EP_RADAR){
+  contest(s,p,db);
+  /* Visual evidence only. An RF echo cannot grant a local touch or a
+   * friendship, replace server reconciliation, or extend any timeout. */
+  if(s->confirmed&&!s->echoed&&db>=-56&&p[8]==7&&eq(p+1,s->partner)&&
+     ep_get32(p+9)==ep_crc(0,s->id,6))s->echoed=true;
+ }
  return true;
 }
 void ep_tick(struct ep *s,uint32_t now){
@@ -406,7 +420,8 @@ void ep_tick(struct ep *s,uint32_t now){
   s->wall_ms=now-(now-s->wall_ms)%1000;
  }
  if(!alive(now,s->last_sync,5000))s->leader=rank_of(s->id);
- if(s->confirmed&&!alive(now,s->touched_at,5700))reset_touch(s);
+ if(s->confirmed&&!alive(now,s->touched_at,EP_RECEIPT_MS))reset_touch(s);
+ if(s->fast_reply&&(!ep_high_load(s)||s->conserve>=2))s->fast_reply=false;
  if(!s->confirmed&&s->targeting&&!alive(now,s->target_at,1800))s->targeting=false;
  if(s->armed&&!s->confirmed&&!alive(now,s->armed_at,15000))reset_touch(s);
  if(s->boosting&&!alive(now,s->boost_at,15000))s->boosting=false;

@@ -13,6 +13,7 @@
 #define EP_CUE_MS 6500u
 #define EP_PEEK_MS 3400u
 #define EP_SPLIT 4u
+#define EP_RECEIPT_MS 5700u
 enum ep_mode { EP_PAUSED, EP_BEACON, EP_RADAR, EP_SYNC, EP_TEAM, EP_ANCHOR, EP_SOLO };
 enum ep_effect { EP_HEART, EP_BREATHE, EP_SOLID };
 enum ep_option {
@@ -72,7 +73,7 @@ struct ep {
  uint8_t conserve, trend, strong_streak, alert_repeats, peer_ack;
  int8_t filtered;
  bool bound, connected, pending_solo, valid_time, usb, restricted, low, asleep, io_fault, stationary, edge_lights;
- bool armed, boosting, targeting, confirmed, reminding, alert, tone, locating;
+ bool armed, boosting, targeting, confirmed, echoed, fast_reply, reminding, alert, tone, locating;
  bool timer_on, guard_armed, feedback, team_rx, book, boost_used, tone_used;
  struct ep_slot close[8];
  struct ep_msg msg;
@@ -97,6 +98,7 @@ void ep_supply(struct ep *,unsigned mv,bool usb,bool pack_qualified);
 bool ep_high_load(const struct ep *);
 void ep_battery(struct ep *,unsigned mv,bool usb);
 unsigned ep_profile_id(const struct ep *);
+unsigned ep_advert_ms(const struct ep *,unsigned role);
 bool ep_make(const struct ep *,uint8_t frame[EP_LEN]);
 bool ep_receive(struct ep *,const uint8_t *,size_t,int db);
 bool ep_send(struct ep *,unsigned cmd);

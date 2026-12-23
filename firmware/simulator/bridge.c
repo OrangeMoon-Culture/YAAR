@@ -241,7 +241,7 @@ EXPORT(tick) void sim_tick(uint32_t now){
  (void)y_rotate(&control);
  for(unsigned i=0;i<N;i++){
   unsigned p=ep_profile_id(&nodes[i]);
-  if(!p||(!i&&window)||now-last_tx[i]<ep_profiles[p].adv)continue;
+  if(!p||(!i&&window)||now-last_tx[i]<ep_advert_ms(&nodes[i],p))continue;
   send[i]=ep_make(&nodes[i],frames[i]);last_tx[i]=now;
  }
  for(unsigned i=0;i<N;i++)if(send[i]){
@@ -259,7 +259,8 @@ EXPORT(state) uint8_t *sim_state(unsigned i){
  if(!i&&window)out.indicator=s->now%500<250?EP_BLUE:EP_DARK;
  struct lamp_model *m=&lamps[i];
  if(!i)y_test_pattern(&control,&out);
- memset(io,0,82);
+ memset(io,0,83);
+ io[82]=s->echoed;
  io[77]=s->peek_band;io[78]=s->peek_row;io[79]=s->peek_lead;
  io[80]=s->peek_dark;io[81]=ep_solo_lock(s);
  io[74]=s->cue_row;io[75]=s->cue_lead;io[76]=s->cue_dark;

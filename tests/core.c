@@ -95,6 +95,96 @@ static void touch(void){
  }
  printf("PASS two-way consent, ambiguity veto, asymmetric links, interruption and dropout\n");
 }
+static void receipt(void){
+ const uint32_t t=UINT32_MAX-6300;
+ for(unsigned variant=0;variant<9;variant++){
+  start(&a,1,EP_RADAR);start(&b,2,EP_RADAR);start(&c,3,EP_RADAR);
+  ep_tick(&a,t);ep_tick(&b,t);ep_tick(&c,t);
+  a.edge_lights=variant&1;
+  if(variant==2||variant==3)a.cfg.options|=EP_ECONOMY;
+  if(variant==3)a.stationary=true;
+  if(variant==4)a.conserve=2;
+  ep_arm(&a);ep_arm(&b);
+  for(unsigned dt=0;dt<6800&&!a.confirmed;dt+=110){
+   ep_tick(&a,t+dt);ep_tick(&b,t+dt);
+   CHECK(tx(&a,&b,-41));CHECK(ep_make(&b,buf));
+   /* Mask only the report of peer completion until the intentional replay.
+    * Require the complete ordinary local qualification with no final bit. */
+   buf[8]&=3;
+   CHECK(ep_receive(&a,buf,sizeof buf,-41));
+   if(dt<5000)CHECK(!a.echoed&&!a.confirmed);
+  }
+  CHECK(a.confirmed&&!a.echoed&&a.count==1&&a.records[0].kind==EP_TOUCH);
+  unsigned profile=ep_profile_id(&a);
+  CHECK(profile==(variant==3?EP_REST:(variant==2||variant==4)?EP_ECO:EP_NORMAL));
+  CHECK(ep_advert_ms(&a,profile)==(variant==4?320:100));
+  CHECK(ep_advert_ms(&a,EP_CONTROL)==120&&ep_advert_ms(&a,EP_OFF)==0);
+  uint32_t stamp=a.touched_at,digest;
+  ep_tick(&a,stamp+1200);ep_render(&a,&out);
+  CHECK(out.pixel[1][0]&&out.pixel[8][0]);
+  uint8_t air[EP_LEN]={16|EP_RADAR};
+  memcpy(air+1,b.id,6);
+  ep_put32(air+9,ep_crc(0,a.id,6));
+  for(unsigned bits=0;bits<256;bits++)if(bits!=7){
+   air[8]=(uint8_t)bits;CHECK(ep_receive(&a,air,EP_LEN,-40)&&!a.echoed);
+  }
+  air[8]=7;
+  CHECK(ep_receive(&a,air,EP_LEN,-57)&&!a.echoed);
+  memcpy(air+1,c.id,6);
+  CHECK(ep_receive(&a,air,EP_LEN,-40)&&!a.echoed);
+  CHECK(a.count==2&&a.records[1].kind==EP_NEAR);
+  digest=ep_digest(&a);
+  memcpy(air+1,b.id,6);
+  air[9]^=1;CHECK(ep_receive(&a,air,EP_LEN,-40)&&!a.echoed);air[9]^=1;
+  CHECK(ep_receive(&a,air,EP_LEN,-56)&&a.echoed);
+  CHECK(ep_digest(&a)==digest&&a.touched_at==stamp);
+  for(unsigned ms=1200;ms<5700;ms+=29){
+   ep_tick(&a,stamp+ms);ep_render(&a,&out);
+   unsigned sum=0;
+   for(unsigned i=0;i<10;i++)for(unsigned k=0;k<3;k++){
+    sum+=out.pixel[i][k];
+    if(i==1||i==8)CHECK(!out.pixel[i][k]);
+   }
+   if(ms<5200)CHECK(out.pixel[0][0]&&out.pixel[9][0]&&out.pixel[4][0]);
+   CHECK(sum<=12u*a.cfg.brightness+15u&&a.confirmed&&a.echoed);
+  }
+  if(variant==5){ep_press(&a,EP_BOTH_LONG);CHECK(!a.echoed&&!a.fast_reply&&!ep_profile_id(&a));}
+  if(variant==6){
+   ep_battery(&a,3490,false);ep_battery(&a,3800,false);
+   CHECK(!a.fast_reply&&ep_advert_ms(&a,profile)==180);
+  }
+  if(variant==7){ep_link(&a,true);CHECK(!a.echoed&&!a.confirmed&&!ep_profile_id(&a));}
+  if(variant==8){ep_identity(&a,c.id);CHECK(!a.echoed&&!a.confirmed&&!a.fast_reply);}
+  ep_tick(&a,stamp+5700);
+  CHECK(!a.echoed&&!a.confirmed&&!a.fast_reply&&ep_digest(&a)==digest);
+ }
+ puts("PASS two-tip echo only after local acceptance and matching peer, 255 flag variants, energy fallback, wrapping expiry");
+}
+static void receipt_steps(void){
+ unsigned n=0;
+ for(unsigned edge=0;edge<2;edge++)for(unsigned level=1;level<=255;level++){
+  start(&a,1,EP_RADAR);a.cfg.brightness=level;a.edge_lights=edge;
+  ep_arm(&a);ep_render(&a,&out);CHECK(out.pixel[0][0]||out.pixel[0][1]||out.pixel[0][2]);
+  a.armed=false;a.confirmed=true;a.touched_at=0;
+  for(unsigned response=0;response<2;response++)for(unsigned smooth=0;smooth<2;smooth++){
+   a.echoed=response;a.cfg.options=smooth?EP_REDUCE_FLASH:0;
+   for(uint32_t t=0;t<=5700;t+=15){
+    a.now=t;ep_render(&a,&out);unsigned total=0;
+    for(unsigned i=0;i<10;i++){
+     unsigned value=out.pixel[i][0]+out.pixel[i][1]+out.pixel[i][2];
+     total+=value;
+     if(t<1200)CHECK(!!value==(smooth?i<=t/120:(t/200)%2==0));
+     else if(t<5200)CHECK(!!value==(!response||(i!=1&&i!=8)));
+     else if(t==5700||(response&&(i==1||i==8)))CHECK(!value);
+    }
+    CHECK(total<=12*level+15);n++;
+   }
+  }
+  a.now=1800;ep_battery(&a,3500,false);ep_render(&a,&out);
+  CHECK(!memcmp(out.pixel,(uint8_t[30]){0},30));
+ }
+ printf("PASS %u contact frames, all brightness codes, both boards, dark gaps, isolated top pair and low-cell cutoff\n",n);
+}
 static void group(void){
  struct ep *nodes[]={&a,&b,&c,&d,&e};
  for(int i=0;i<5;i++){start(nodes[i],i+1,EP_TEAM);nodes[i]->cfg.options|=EP_RELAY|EP_GUARD;}
@@ -169,6 +259,6 @@ static void fuzz(void){
  printf("PASS 60000 random frames, timer transitions and light current limit\n");
 }
 int main(void){
- modes();matching();touch();group();journal();sync_clock();fuzz();
+ modes();matching();touch();receipt();receipt_steps();group();journal();sync_clock();fuzz();
  printf("TOTAL %u assertions, state %zu bytes\n",checks,sizeof(a));return 0;
 }

@@ -17,7 +17,7 @@ const scenes = {
   touch: [
     '双向贴贴',
     '双方按左键',
-    'A 在找小物，B 可以交换。双方开雷达并确认，观察紫色进度和记录去重。',
+    '双方主动确认。紫灯表示本机记下贴贴，顶端两点与下方灯带分开表示收到对方回执。双方上传才会配对。',
     [-41],
   ],
   crowd: [
@@ -260,7 +260,8 @@ export class Lab {
         const note = (text) => this.log(codes[i] + ' · ' + text)
         if (was) {
           if (v.count > was.count) note('累计记录 ' + v.count + ' 条')
-          if (v.confirmed && !was.confirmed) note('贴贴确认')
+          if (v.confirmed && !was.confirmed) note('本机记下贴贴')
+          if (v.echoed && !was.echoed) note('收到对方回执')
           if (v.guard === 2 && was.guard !== 2) note('同队信号中断')
           if (v.signal && was.signal !== v.signal) note(signals[v.signal])
           if (v.motor && !was.motor) note('振动脉冲')
@@ -431,7 +432,7 @@ function status(v) {
   if (v.fault) return '检查存储'
   if (v.low) return '低电模式'
   if (v.lampReason) return railLabel(v)
-  if (v.confirmed) return '贴贴成功'
+  if (v.confirmed) return v.echoed ? '贴贴 · 收到对方回执' : '贴贴 · 本机已记录'
   if (v.target) return '双方靠近中'
   if (v.armed) return '等待对方'
   if (v.signal) return '信号 · ' + signals[v.signal]

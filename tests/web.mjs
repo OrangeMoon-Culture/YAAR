@@ -114,6 +114,7 @@ for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D']) {
     assert.equal(b.state().count, 1)
     b.advance(1900)
     assert.ok(b.state().confirmed && b.state(1).confirmed)
+    assert.ok(b.state().echoed && b.state(1).echoed)
     let s = await b.connect()
     const batch = await s.download()
     assert.equal(batch.count, 1)

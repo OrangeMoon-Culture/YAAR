@@ -32,7 +32,7 @@ static struct {
  uint16_t written,length;
 } pipe;
 static bool ready,controlling,advertising,scanning,attempted,stopping,closing;
-static unsigned current;
+static unsigned current,active_ms;
 static uint32_t control_at,activity,last_ad,last_try,reboot_at;
 
 static void connected(struct bt_conn *conn,uint8_t err){
@@ -195,7 +195,8 @@ static bool stop_adv(void){
 }
 static int start_adv(unsigned next){
  const struct ep_profile *p=&ep_profiles[next];
- const uint16_t units=BT_GAP_MS_TO_ADV_INTERVAL(p->adv);
+ unsigned period=ep_advert_ms(&pass,next);
+ const uint16_t units=BT_GAP_MS_TO_ADV_INTERVAL(period);
  const struct bt_le_adv_param adv={
   .id=BT_ID_DEFAULT,.options=next==EP_CONTROL?BT_LE_ADV_OPT_CONN:BT_LE_ADV_OPT_NONE,
   .interval_min=units,.interval_max=units+8,
@@ -216,7 +217,7 @@ static int start_adv(unsigned next){
   if(rc){stop_adv();return rc;}
   scanning=true;atomic_set(&accepting,1);
  }
- current=next;last_ad=k_uptime_get_32();return 0;
+ current=next;active_ms=period;last_ad=k_uptime_get_32();return 0;
 }
 int radio_init(void){
  ready=bt_enable(NULL)==0;
@@ -238,7 +239,7 @@ void radio_poll(void){
  if(pass.asleep||now-control_at>=90000u)controlling=false;
  if(service(now))return;
  unsigned next=controlling?EP_CONTROL:ep_profile_id(&pass);
- if(next!=current||closing){
+ if(next!=current||closing||(next!=EP_OFF&&active_ms!=ep_advert_ms(&pass,next))){
   if(!stop_adv())return;
   if(next==EP_OFF)return;
   if(attempted&&now-last_try<500)return;

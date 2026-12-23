@@ -57,8 +57,16 @@ static void pattern(const struct ep *s,struct ep_output *o,bool *cue){
   if(t<1200) {
    if(reduced){for(unsigned i=0;i<=t/120;i++)set(o,i,3,225);}
    else if((t/200)%2==0)fill(o,3,255);
-  }else if(t<5200)fill(o,3,255);
-  else if(t<5700)fill(o,3,(5700-t)/2);
+  }else if(t<EP_RECEIPT_MS){
+   unsigned level=t<5200?255:(EP_RECEIPT_MS-t)/2;
+   fill(o,3,level);
+   if(s->echoed){
+    /* Two separate white tips. A dark notch below each tip remains visible
+     * without hue discrimination. The lower three rows stay violet. */
+    set(o,0,0,level);set(o,9,0,level);
+    set(o,1,3,0);set(o,8,3,0);
+   }
+  }
   return;
  }
  if(s->reminding){fill(o,4,40+ease(p)*3/4);return;}
@@ -165,13 +173,15 @@ void ep_render(const struct ep *s,struct ep_output *o){
  unsigned div=total>12*255?total:12*255;
  for(unsigned i=0;i<EP_PIXELS;i++){
   uint8_t *v=o->pixel[i];
-  bool peek=s->peek_band&&(v[0]|v[1]|v[2]);
+  bool contact=(s->confirmed&&t-s->touched_at<5200u)||
+               (!s->confirmed&&(s->armed||s->targeting)&&!s->reminding&&!s->locating);
+  bool marked=(s->peek_band||contact)&&(v[0]|v[1]|v[2]);
   unsigned peak=v[0]>=v[1]?0:1;
   if(v[2]>v[peak])peak=2;
   for(int k=0;k<3;k++)v[k]=(uint8_t)(((uint32_t)v[k]*brightness*12u+div/2)/div);
-  /* Preserve a single PWM count at the selected pair when all three channels
+  /* Preserve one PWM count on an active cue, query or touch if all channels
    * round to zero. Never lift an intentionally blank, busy or motor frame. */
-  if(brightness&&(peek||(cue&&(i+1==s->cue_row||EP_PIXELS-i==s->cue_row)))&&
+  if(brightness&&(marked||(cue&&(i+1==s->cue_row||EP_PIXELS-i==s->cue_row)))&&
      !(v[0]|v[1]|v[2]))v[peak]=1;
  }
 }

@@ -42,6 +42,7 @@ typedef void (*listener)(const bt_addr_le_t *,int8_t,uint8_t,struct net_buf_simp
 static listener scanner;
 static struct bt_conn phone;
 static uint32_t ms;
+static unsigned adv_ticks,scan_ticks,window_ticks;
 static unsigned start_count,nonces,secured,disconnects,fail_adv_stop,fail_scan_stop;
 static bool tx,connectable,fail_scan_start;
 struct ep pass;
@@ -87,7 +88,7 @@ static int bt_le_adv_start(const struct bt_le_adv_param *p,const struct bt_data 
  connectable=p->options==BT_LE_ADV_OPT_CONN;
  if(connectable)assert(n==2&&ad[1].type==BT_DATA_UUID128_ALL&&rsp&&r==1);
  else assert(n==1&&ad[0].len==29&&!rsp&&!r&&ep_profile_id(&pass)!=EP_OFF);
- start_count++;tx=true;return 0;
+ adv_ticks=p->interval_min;start_count++;tx=true;return 0;
 }
 static int bt_le_adv_update_data(const struct bt_data *ad,size_t n,void *rsp,size_t r){
  assert(tx&&!connectable&&ad->len==29&&n==1&&!rsp&&!r);return 0;
@@ -99,7 +100,7 @@ static int bt_le_adv_stop(void){
 static int bt_le_scan_start(const struct bt_le_scan_param *p,listener fn){
  assert(!scanner&&tx&&!connectable&&p->window<=p->interval);
  if(fail_scan_start)return -ENOMEM;
- scanner=fn;return 0;
+ scan_ticks=p->interval;window_ticks=p->window;scanner=fn;return 0;
 }
 static int bt_le_scan_stop(void){
  if(fail_scan_stop){fail_scan_stop--;return -EBUSY;}
@@ -196,11 +197,35 @@ static void partial(void){
  button(EP_BOTH_LONG);quiet();assert(!sightings.used);
  puts("PASS partial scan setup, stop retries, 80-frame queue limit, bounded drain and purge on local pause");
 }
+static void receipt_periods(void){
+ struct ep_config cfg=pass.cfg;cfg.mode=EP_RADAR;
+ assert(ep_configure(&pass,&cfg));poll(1000);
+ assert(current==EP_NORMAL&&adv_ticks==288&&scan_ticks==428&&window_ticks==107);
+ pass.confirmed=pass.fast_reply=true;pass.touched_at=ms;
+ unsigned n=start_count;poll(1);
+ assert(current==EP_NORMAL&&adv_ticks==160&&scan_ticks==428&&window_ticks==107&&start_count==n+1);
+ poll(5698);assert(start_count==n+1);
+ fail_adv_stop=1;poll(1);assert(closing&&!accepting);
+ poll(1);assert(adv_ticks==288&&start_count==n+2&&scanner);
+ pass.confirmed=pass.fast_reply=true;pass.touched_at=ms;poll(1);
+ assert(adv_ticks==160);
+ ep_battery(&pass,3480,false);poll(1);assert(adv_ticks==288);
+ ep_battery(&pass,3850,false);poll(1);assert(adv_ticks==288);
+ button(EP_BOTH_LONG);quiet();
+ cfg.mode=EP_TEAM;cfg.team=27;
+ assert(ep_configure(&pass,&cfg));poll(1000);
+ assert(adv_ticks==192&&scan_ticks==340&&window_ticks==158);
+ cfg.mode=EP_SYNC;cfg.effect=EP_HEART;
+ assert(ep_configure(&pass,&cfg));poll(1000);
+ assert(adv_ticks==256&&scan_ticks==643&&window_ticks==107);
+ button(EP_BOTH_LONG);quiet();
+ puts("PASS scan units and reply intervals, no RX boost, stop retry, no battery bounce restart");
+}
 int main(void){
  ms=UINT32_MAX-70000u;
  ep_init(&pass,(uint8_t[]){1,2,3,4,5,6},ms,1,true);
  badge.s=&pass;badge.ready=true;badge.model=YAAR_MODEL;badge.n=&unused_storage;
  assert(!radio_init());
- stop_trials();windows();partial();
+ stop_trials();windows();partial();receipt_periods();
  return 0;
 }
