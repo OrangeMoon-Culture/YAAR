@@ -116,7 +116,7 @@ const uint8_t *ep_card(const struct ep_nvm *n,unsigned page,struct ep_revision *
 }
 bool ep_displayed(const struct ep_nvm *n,unsigned page,struct ep_revision *id){
  const uint8_t *v=ep_load(n,EP_SETTINGS,32);
- if(!v||page>1||v[31]!=page||v[-15]!=0xd1||v[-14]!=page||v[-13]!=1)return false;
+ if(!v||page>1||ep_saved_page(v[31])!=page||v[-15]!=0xd1||v[-14]!=page||v[-13]!=1)return false;
  return ep_card(n,page,id)&&ep_get32(v-12)==id->number&&ep_get32(v-8)==id->crc;
 }
 /* Optional extension at sector bytes 64..127. The legacy 32 byte settings
@@ -180,13 +180,16 @@ int ep_stamp(struct ep_nvm *n,const struct ep_plan *p,unsigned i,bool dispatch){
  uint8_t word[4];ep_put32(word,dispatch?STAMP_DISPATCH:STAMP_SKIP);
  return write_ok(n,(uint32_t)off+64+EXT_HEADER+4*i,word,4);
 }
+static bool locked(const uint8_t *data){
+ return data&&data[2]==1&&(data[20]&15)==EP_PAUSED&&data[31]>1&&ep_saved_page(data[31])<=1;
+}
 static int store_file(struct ep_nvm *n,enum ep_file f,const void *data,size_t len,
                       const struct ep_revision *proof,const struct ep_plan *plan){
  if((unsigned)f>EP_SETTINGS||!data||!len||len%4||len>span(f)-32)return -1;
  uint8_t r[32]={0};
  if(proof){
   if(f!=EP_SETTINGS||len!=32)return -1;
-  uint8_t page=((const uint8_t *)data)[31];struct ep_revision id;
+  uint8_t page=(uint8_t)ep_saved_page(((const uint8_t *)data)[31]);struct ep_revision id;
   if(!ep_card(n,page,&id)||id.number!=proof->number||id.crc!=proof->crc)return -1;
   r[17]=0xd1;r[18]=page;r[19]=1;ep_put32(r+20,id.number);ep_put32(r+24,id.crc);
  }
@@ -198,7 +201,13 @@ static int store_file(struct ep_nvm *n,enum ep_file f,const void *data,size_t le
  if(prev>=0){
   const uint8_t *p=n->base+prev;
   if(ep_get32(p+8)==len&&!memcmp(p+32,data,len)&&!memcmp(p+17,r+17,11)&&
-     (!extra||!memcmp(p+64,ext,EXT_BYTES)))return 0;
+     (!extra||!memcmp(p+64,ext,EXT_BYTES))){
+   if(!extra||!locked(data))return 0;
+   /* A retry after a cut must repair the other sector before reporting
+    * success, even if the suspended copy already equals the request. */
+   uint32_t other=dst+((uint32_t)prev==dst?span(f):0);
+   if(valid(n,f,other)&&ep_get32(n->base+other+8)==32&&locked(n->base+other+32))return 0;
+  }
   seq=ep_get32(p+4)+1;if((uint32_t)prev==dst)dst+=span(f);
  }
  ep_put32(r,MAGIC_FILE);ep_put32(r+4,seq);
@@ -220,6 +229,14 @@ int ep_save_settings(struct ep_nvm *n,const uint8_t data[32],const struct ep_rev
 }
 int ep_save_plan(struct ep_nvm *n,const uint8_t data[32],const struct ep_revision *proof,
                  const struct ep_plan *plan){
+ /* First publish a fallback that boots paused and can only resume solo.
+  * Both copies protect privacy after success, including when this is the
+  * first use of the mode or when the old configuration allowed discovery. */
+ if(locked(data)&&!locked(ep_load(n,EP_SETTINGS,32))){
+  uint8_t safe[32];memcpy(safe,data,32);
+  safe[31]=(data[31]&1)|EP_SAVED_PAUSE;
+  if(store_file(n,EP_SETTINGS,safe,32,proof,plan))return -1;
+ }
  return store_file(n,EP_SETTINGS,data,32,proof,plan);
 }
 int ep_retire_previous(struct ep_nvm *n,enum ep_file f){

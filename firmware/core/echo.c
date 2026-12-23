@@ -35,7 +35,7 @@ static void reset_touch(struct ep *s){
 }
 static void reset_transient(struct ep *s){
  reset_touch(s);s->trend=0;s->guard_state=0;s->guard_armed=s->team_rx=false;
- s->forwarding=s->message_visible=false;s->alert=s->tone=s->locating=false;s->cue_row=0;
+ s->forwarding=s->message_visible=false;s->alert=s->tone=s->locating=false;s->cue_row=s->peek_band=0;
  s->leader=rank_of(s->id);s->last_sync=s->now;s->filtered=-127;s->strong_streak=0;
  s->event_seen=0;s->alert_repeats=0;s->boost_used=false;
 }
@@ -58,25 +58,37 @@ void ep_clock(struct ep *s,uint32_t unix_s){
 }
 uint32_t ep_time(const struct ep *s){return s->valid_time?s->wall+(s->now-s->wall_ms)/1000:0;}
 bool ep_valid_config(const struct ep_config *c){
- return c && c->mode<=EP_ANCHOR&&c->effect<=EP_SOLID&&c->team<=9999&&
+ return c && c->mode<=EP_SOLO&&c->effect<=EP_SOLID&&c->team<=9999&&
      c->timer_min>=1&&c->timer_min<=180&&c->color<8&&c->brightness>=1&&
      (c->mode!=EP_TEAM||c->team!=0)&&(c->mode!=EP_ANCHOR||c->anchor!=0);
 }
 static void apply(struct ep *s,const struct ep_config *c){
  if(c->mode==EP_TEAM&&s->cfg.mode!=EP_TEAM)s->return_mode=s->cfg.mode==EP_SYNC?EP_SYNC:EP_BEACON;
  if(c->mode==EP_PAUSED&&s->cfg.mode!=EP_PAUSED)s->resume_mode=s->cfg.mode;
+ if(c->mode==EP_PAUSED||c->mode==EP_SOLO){
+  s->actions=(s->actions&~(EP_W_LINK|EP_W_PEEK))|EP_W_CANCEL;
+  s->reminding=false;
+ }
  s->cfg=*c;s->pending=*c;reset_transient(s);s->actions|=EP_W_SAVE;
 }
 bool ep_configure(struct ep *s,const struct ep_config *c){
  if(!ep_valid_config(c))return false;
- if(s->connected)s->pending=*c;else apply(s,c);
+ if(s->connected){
+  s->pending_solo=c->mode==EP_SOLO||(c->mode==EP_PAUSED&&(s->pending_solo||ep_solo_lock(s)));
+  s->pending=*c;
+ }else apply(s,c);
  return true;
 }
 void ep_link(struct ep *s,bool on){
  if(s->connected==on)return;
  s->connected=on;
- if(on){s->pending=s->cfg;reset_transient(s);s->link_at=s->now;}
- else {struct ep_config c=s->pending;apply(s,&c);}
+ if(on){s->pending=s->cfg;s->pending_solo=ep_solo_lock(s);reset_transient(s);s->link_at=s->now;}
+ else {
+  struct ep_config c=s->pending;apply(s,&c);
+  /* PAUSED may follow several edits in one session. Never resume discovery
+   * by button if the owner last chose SOLO before pressing Pause. */
+  if(c.mode==EP_PAUSED&&s->pending_solo)s->resume_mode=EP_SOLO;
+ }
 }
 bool ep_restore(struct ep *s,unsigned i,const struct ep_record *r){
  if(!r||i>s->count||i>=EP_CAP||r->kind<EP_NEAR||r->kind>EP_TIMER)return false;
@@ -112,8 +124,11 @@ bool ep_commit(struct ep *s,uint32_t gen,unsigned count,uint32_t digest){
  s->generation++;s->count=0;memset(s->records,0,sizeof s->records);
  memset(s->map,0,sizeof s->map);s->io_fault=false;reset_touch(s);return true;
 }
+bool ep_solo_lock(const struct ep *s){
+ return s->cfg.mode==EP_SOLO||(s->cfg.mode==EP_PAUSED&&s->resume_mode==EP_SOLO);
+}
 unsigned ep_profile_id(const struct ep *s){
- if(s->asleep||s->connected||!s->bound||s->cfg.mode==EP_PAUSED)return EP_OFF;
+ if(s->asleep||s->connected||!s->bound||s->cfg.mode==EP_PAUSED||s->cfg.mode==EP_SOLO)return EP_OFF;
  switch(s->cfg.mode){
  case EP_RADAR:
   if(s->count==EP_CAP||s->io_fault)return EP_PASSIVE;
@@ -134,9 +149,14 @@ static void buzz(struct ep *s,uint8_t pattern){
  if(s->tone_used&&alive(s->now,s->last_tone,1000))return;
  s->tone=true;s->tone_at=s->last_tone=s->now;s->haptic=pattern;s->tone_used=true;
 }
+void ep_peek(struct ep *s,uint8_t band,uint8_t row,bool lead,bool dark,bool pulse){
+ if(!band||band>EP_SPLIT||row>5||s->cfg.mode!=EP_SOLO||!can_rx(s)||!ep_high_load(s))return;
+ s->peek_band=band;s->peek_row=row;s->peek_lead=lead;s->peek_dark=dark;s->peek_at=s->now;
+ if(pulse)buzz(s,band);
+}
 void ep_cue(struct ep *s,uint8_t row,bool lead,bool dark,bool pulse){
  if(!row||row>5||!can_rx(s)||!ep_high_load(s)||s->cfg.mode==EP_PAUSED)return;
- s->cue_at=s->now;s->cue_row=row;s->cue_lead=lead;s->cue_dark=dark;
+ s->peek_band=0;s->cue_at=s->now;s->cue_row=row;s->cue_lead=lead;s->cue_dark=dark;
  if(pulse)buzz(s,lead?1:2);
  s->cue_pulse=pulse&&s->tone&&s->tone_at==s->now;
 }
@@ -150,6 +170,7 @@ void ep_locate(struct ep *s){
 }
 void ep_timer(struct ep *s,unsigned minutes){
  if(minutes>180)return;
+ if(s->peek_band){s->peek_band=0;s->tone=false;}
  s->timer_ms=minutes*60000u;s->timer_at=s->now;s->timer_on=minutes>0;
  s->reminding=false;ack(s);
 }
@@ -158,13 +179,26 @@ static void change_mode(struct ep *s,uint8_t m){
 }
 void ep_press(struct ep *s,unsigned b){
  if(s->asleep||s->connected)return;
- if(b==EP_RIGHT){s->actions|=EP_W_LINK;return;}
+ /* In solo and its paused state, only a deliberate long right press may
+  * open a maintenance window. Long left can never turn the radio back on. */
+ if(b==(ep_solo_lock(s)?EP_RIGHT_LONG:EP_RIGHT)){
+  s->actions=(s->actions&~EP_W_CANCEL)|EP_W_LINK;return;
+ }
  if(!s->bound)return;
  uint8_t m=s->cfg.mode;
  if(b==EP_BOTH_LONG){
   change_mode(s,m==EP_PAUSED?s->resume_mode:EP_PAUSED);return;
  }
- if(m==EP_PAUSED)return;
+ if(m==EP_PAUSED){
+  if(b==EP_LEFT_LONG)change_mode(s,EP_SOLO);
+  return;
+ }
+ if(m==EP_SOLO){
+  if(b==EP_LEFT)s->actions|=EP_W_PEEK|EP_W_CANCEL;
+  else if(b==EP_DOUBLE){s->page^=1;s->actions|=EP_W_PAGE;}
+  else if(b==EP_RIGHT_DOUBLE)ep_timer(s,s->timer_on?0:s->cfg.timer_min);
+  return;
+ }
  if(b==EP_LEFT_LONG||b==EP_RIGHT_LONG){
   if(m==EP_TEAM)change_mode(s,s->return_mode);
   else if(b==EP_LEFT_LONG)change_mode(s,m==EP_SYNC?EP_BEACON:EP_SYNC);
@@ -197,7 +231,7 @@ void ep_supply(struct ep *s,unsigned mv,bool usb,bool pack_qualified){
  s->battery=(uint16_t)mv;
  s->restricted=(usb&&!pack_qualified)||mv>4280||mv<2400;
  if(mv<=3520||s->restricted)s->low=true;else if(mv>=3650)s->low=false;
- if(s->low){s->tone=false;s->forwarding=false;s->cue_row=0;}
+ if(s->low){s->tone=false;s->forwarding=false;s->cue_row=s->peek_band=0;}
  if(usb){s->asleep=false;s->low_count=0;return;}
  if(mv<=3380){if(s->low_count<3)++s->low_count;}else s->low_count=0;
  if(s->low_count>=3||mv<3160){s->asleep=true;reset_transient(s);}
@@ -337,7 +371,7 @@ static void contest(struct ep *s,const uint8_t *p,int db){
  }
 }
 bool ep_receive(struct ep *s,const uint8_t *p,size_t n,int db){
- if(!can_rx(s)||!p||n!=EP_LEN||p[0]>>4!=EP_VERSION||db< -100||db>10)return false;
+ if(s->cfg.mode==EP_SOLO||s->cfg.mode==EP_PAUSED||!can_rx(s)||!p||n!=EP_LEN||p[0]>>4!=EP_VERSION||db< -100||db>10)return false;
  unsigned m=p[0]&15;
  if(m==0||m>EP_ANCHOR||eq(p+1,zero)||eq(p+1,s->id))return false;
  if(m==EP_TEAM||s->cfg.mode==EP_TEAM){
@@ -379,12 +413,16 @@ void ep_tick(struct ep *s,uint32_t now){
  if(s->alert&&!alive(now,s->alert_at,30000))s->alert=false;
  if(s->cue_row&&!alive(now,s->cue_at,EP_CUE_MS))s->cue_row=0;
  if(s->tone&&!alive(now,s->tone_at,700))s->tone=false;
+ if(s->tone_used&&!alive(now,s->last_tone,1000))s->tone_used=false;
+ if(s->peek_band&&!alive(now,s->peek_at,EP_PEEK_MS))s->peek_band=0;
  if(s->feedback&&!alive(now,s->feedback_at,300))s->feedback=false;
  if(s->book&&!alive(now,s->book_at,2000))s->book=false;
  if(s->locating&&!alive(now,s->locate_at,10000))s->locating=false;
  if(s->timer_on&&!alive(now,s->timer_at,s->timer_ms)){
-  s->timer_on=false;s->reminding=true;s->feature_at=now;buzz(s,3);
-  if(!s->connected&&s->bound&&!s->asleep)record(s,zero,0,EP_TIMER,0,(uint8_t)(s->timer_ms/60000u));
+  s->timer_on=false;s->peek_band=0;s->feature_at=now;
+  s->reminding=s->cfg.mode!=EP_PAUSED;
+  if(s->reminding)buzz(s,3);
+  if(s->reminding&&s->cfg.mode!=EP_SOLO&&!s->connected&&s->bound&&!s->asleep)record(s,zero,0,EP_TIMER,0,(uint8_t)(s->timer_ms/60000u));
  }
  if(s->reminding&&!alive(now,s->feature_at,8000))s->reminding=false;
  if(s->team_rx&&!alive(now,s->team_seen,4000))s->trend=0;

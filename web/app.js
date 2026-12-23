@@ -21,6 +21,7 @@ import { api, StationError, stage, syncRow, listLocal, removeLocal, portableBatc
 import * as V from './views.js'
 import * as C from './controls.js'
 import * as A from './agenda.js'
+import * as Solo from './solo.js'
 import { readPlan, planView } from './energy.js'
 import { paper, blankPaper, drawCard, paperGuide, importArt, pack } from './paper.js'
 import { drawInsert, drawLegend, printModels, printSheet } from './insert.js'
@@ -155,7 +156,7 @@ async function run(fn) {
     }
     const msg =
       err.name === 'NotFoundError'
-        ? '未选择设备，请短按右键再试。'
+        ? '未选择设备，请短按右键再试。独行时需长按右键两秒。'
         : err.name === 'NetworkError'
           ? '蓝牙错误。请检查系统配对并尝试兼容短写入。'
           : err.name === 'NotAllowedError'
@@ -705,6 +706,30 @@ async function act(action, ds) {
       return confirmFn?.()
     case 'guide':
       return modal('按键速查', C.guide())
+    case 'solo': {
+      const link = d.session
+      const s = d.session?.state?.next ? await session().info() : null
+      const items = await Solo.lessons(s?.model || V.current(d)?.model || 'AK50')
+      if (d.session !== link) return
+      modal('独行 · 下一声', Solo.lessonBody(s))
+      return Solo.startLesson($('.solo-practice', dialog), items)
+    }
+    case 'solo-pick':
+    case 'solo-feel':
+    case 'solo-quiz':
+    case 'solo-answer':
+      return Solo.lessonAction($('.solo-practice', dialog), action, Number(ds.index))
+    case 'solo-refresh': {
+      const link = session()
+      const s = await link.info()
+      if (link !== d.session) return
+      const el = $('[data-solo-real]', dialog)
+      if (el) {
+        el.innerHTML = Solo.soloSummary(s)
+        $('[data-action="solo-refresh"]', el)?.focus({ preventScroll: true })
+      }
+      return render()
+    }
     case 'connect':
       return connect()
     case 'disconnect':
@@ -777,7 +802,7 @@ async function act(action, ds) {
       return
     }
     case 'configure':
-      return modal('设备设置', C.configForm(session().state.cfg))
+      return modal('设备设置', C.configForm(session().state.cfg, !!session().state.next))
     case 'diagnose':
       return modal('设备诊断', C.diagnose(d))
     case 'refresh-device':
@@ -1065,10 +1090,12 @@ async function submitForm(form, trigger) {
     case 'config': {
       const s = session(),
         cfg = C.decodeSettings(data)
-      await s.configure(cfg)
+      const saved = await s.configure(cfg)
       if (cfg.mode === 4 && Number(values.call)) await s.call(OP.CALL, bytes(+values.call))
       d.lab?.persist()
-      return done('设置已保存，断开后生效')
+      return done(
+        saved.next?.soloLock ? '已核对，断开后生效。重新连接请长按右键两秒' : '设置已保存，断开后生效'
+      )
     }
     case 'timer':
       return control(OP.TIMER, bytes(+values.minutes), '计时已开始，断开后仍然运行')
@@ -1200,8 +1227,15 @@ document.addEventListener('input', (ev) => {
     if (!el.checked) touch.checked = false
     touch.disabled = !el.checked
   }
+  if (['mode', 'opt1', 'opt2'].includes(el.name) && $('[data-solo-warning]', dialog)) {
+    $('[data-solo-warning]', dialog).hidden =
+      $('[name="opt1"]', dialog).checked || !$('[name="opt2"]', dialog).checked
+  }
   if (el.name === 'mode') {
     $('#mode-note').textContent = MODES_NOTE[+el.value]
+    all('[data-social]', dialog).forEach((g) => {
+      g.hidden = el.value === '6'
+    })
     all('[data-only]').forEach((g) => {
       g.hidden = g.dataset.only !== el.value
     })

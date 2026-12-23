@@ -63,6 +63,9 @@ static bool motor(const struct y_device *d){
  return (c->options&EP_HAPTIC)&&!(d->faults&(YF_GUARD|YF_HAPTIC|YF_ADC))&&y_may_start(s,Y_LOAD_MOTOR);
 }
 static bool ring(const struct y_device *d){
+ const struct ep *s=d->s;
+ const struct ep_config *c=s->connected?&s->pending:&s->cfg;
+ if(c->mode==EP_SOLO&&(c->options&EP_QUIET))return false;
  return !d->lamp_missing&&!d->lamp_hold&&!(d->faults&(YF_GUARD|YF_ADC))&&y_may_start(d->s,Y_LOAD_RING);
 }
 void y_agenda_info(const struct y_device *d,uint8_t b[Y_AGENDA_INFO_BYTES]){
@@ -125,7 +128,7 @@ static bool stamp(struct y_device *d,unsigned i,bool send){
  else p->skipped|=(uint16_t)(1u<<i);
  return true;
 }
-void y_agenda_poll(struct y_device *d){
+static void reminders(struct y_device *d){
  struct y_agenda *a=&d->agenda;
  struct ep *s=d->s;
  if((!a->count&&!a->deferred)||a->error||!s->bound||d->reboot||d->released||d->job||
@@ -154,4 +157,60 @@ void y_agenda_poll(struct y_device *d){
  bool pulse=motor(d),light=!a->dark&&ring(d);
  if(!(pulse||light)||!stamp(d,chosen,true))return;
  ep_cue(s,(uint8_t)(chosen%Y_AGENDA_ROWS+1),chosen>=Y_AGENDA_ROWS,!light,pulse);
+}
+
+/* An on-demand snapshot, not a fourth state for alarm delivery. Compare the
+ * next unconsumed appointment edge with the independent monotonic timer. */
+struct upcoming {uint32_t ms;uint8_t kind,row;};
+static struct upcoming nearest(const struct y_device *d){
+ const struct ep *s=d->s;
+ const struct y_agenda *a=&d->agenda;
+ const struct ep_plan *p=&a->plan;
+ struct upcoming next={.ms=UINT32_MAX};
+ if(a->error)return (struct upcoming){.kind=Y_PLAN_LOST};
+ uint32_t now=ep_time(s);
+ for(unsigned i=0;i<EP_STAMPS;i++){
+  unsigned j=i%Y_AGENDA_ROWS;
+  bool lead=i>=Y_AGENDA_ROWS;
+  if(j>=a->count||(lead&&!a->lead[j])||((p->dispatched|p->skipped)&(1u<<i)))continue;
+  if(!clock_ok(d)||now<p->issued)return (struct upcoming){.kind=Y_CLOCK_LOST};
+  uint32_t due=a->due[j]-(lead?60u*a->lead[j]:0u);
+  if(now>=due&&now-due>=Y_AGENDA_GRACE)continue;
+  /* Issued-to-last is bounded by 48 h. Subtract the same subsecond
+   * remainder used by ep_time so a boundary can't overstate a time band. */
+  uint32_t left=now>=due?0:(due-now)*1000u-(s->now-s->wall_ms)%1000u;
+  if(left<next.ms)next=(struct upcoming){left,lead?Y_DEPARTURE:Y_OPENING,(uint8_t)(j+1)};
+ }
+ if(s->timer_on&&s->now-s->timer_at<s->timer_ms){
+  uint32_t left=s->timer_ms-(s->now-s->timer_at);
+  if(left<=next.ms)next=(struct upcoming){left,Y_COUNTDOWN,0};
+ }
+ if(next.kind==Y_NO_ALERT)next.ms=0;
+ return next;
+}
+void y_next_info(const struct y_device *d,uint8_t b[Y_NEXT_BYTES]){
+ struct upcoming next=nearest(d);
+ bool plan=next.kind==Y_OPENING||next.kind==Y_DEPARTURE;
+ b[0]=1;
+ b[1]=!plan&&next.kind!=Y_COUNTDOWN?EP_SPLIT:
+      next.ms<=300000u?1:next.ms<=900000u?2:3;
+ b[2]=next.kind;b[3]=next.row;
+ ep_put32(b+4,next.ms);
+ const struct ep *s=d->s;
+ unsigned mode=s->connected?s->pending.mode:s->cfg.mode;
+ bool lock=mode==EP_SOLO||(mode==EP_PAUSED&&(s->connected?s->pending_solo:ep_solo_lock(s)));
+ b[8]=motor(d)|((ring(d)&&(!d->agenda.dark||next.kind==Y_COUNTDOWN))<<1)|(lock<<2);
+}
+void y_agenda_poll(struct y_device *d){
+ struct ep *s=d->s;
+ bool ask=(s->actions&EP_W_PEEK)!=0;
+ s->actions&=~EP_W_PEEK;
+ reminders(d);
+ if(!ask||s->cfg.mode!=EP_SOLO||!s->bound||s->asleep||d->reboot||d->released||
+    d->job||d->screen==Y_DRAWING||!ep_high_load(s)||busy(d))return;
+ if(s->peek_band&&s->now-s->peek_at<1200u)return;
+ uint8_t b[Y_NEXT_BYTES];y_next_info(d,b);
+ /* A scheduled cue always takes precedence over a manual check. */
+ if(!(b[8]&3)||(b[1]!=EP_SPLIT&&ep_get32(b+4)<=2000u))return;
+ ep_peek(s,b[1],b[3],b[2]==Y_DEPARTURE,!(b[8]&2),b[8]&1);
 }

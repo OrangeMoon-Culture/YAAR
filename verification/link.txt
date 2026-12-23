@@ -7,12 +7,14 @@ test_durable_ack (tests.test_link.TestLink) ... ok
 test_handshake (tests.test_link.TestLink) ... ok
 test_health_no_hardware (tests.test_link.TestLink) ... ok
 test_interrupted_reply (tests.test_link.TestLink) ... ok
+test_next (tests.test_link.TestLink) ... ok
 test_offline_copy_and_safe_retry (tests.test_link.TestLink) ... ok
 test_owner_page (tests.test_link.TestLink) ... ok
+test_solo_write_failure (tests.test_link.TestLink) ... ok
 test_two_cards_and_minimum_mtu (tests.test_link.TestLink) ... ok
 test_upgrade_transport (tests.test_link.TestLink) ... ok
 
 ----------------------------------------------------------------------
-Ran 13 tests
+Ran 15 tests
 
 OK

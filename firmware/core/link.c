@@ -51,6 +51,10 @@ int y_restore(struct y_device *d){
  if(!v)return 0;
  struct ep_config c;
  if(v[0]!=YAAR_FORMAT||v[1]!=d->model||v[2]>1||v[3]>1||!decode(&c,v+20))return -1;
+ if(ep_saved_page(v[31])>1||c.mode==EP_SOLO||
+    (v[31]>1&&(c.mode!=EP_PAUSED||!v[2])))return -1;
+ if(v[31]&EP_SAVED_SOLO)c.mode=EP_SOLO;
+ if(v[31]&EP_SAVED_PAUSE)d->s->resume_mode=EP_SOLO;
  d->s->bound=v[2];d->panel=v[3];memcpy(d->salt,v+4,16);d->s->page=v[31]&1;
  d->s->cfg=d->s->pending=c;
  if(!d->s->bound&&ep_retire_previous(d->n,EP_SETTINGS))return -1;
@@ -62,7 +66,12 @@ int y_restore(struct y_device *d){
 int y_persist(struct y_device *d){
  struct ep *s=d->s;
  uint8_t r[32]={YAAR_FORMAT,d->model,s->bound,d->panel};
- memcpy(r+4,d->salt,16);encode(r+20,s->connected?&s->pending:&s->cfg);r[31]=d->view.page;
+ struct ep_config saved=s->connected?s->pending:s->cfg;
+ r[31]=d->view.page;
+ if(s->bound&&saved.mode==EP_SOLO){
+  saved.mode=EP_PAUSED;r[31]|=EP_SAVED_SOLO;
+ }else if(s->bound&&saved.mode==EP_PAUSED&&(s->connected?s->pending_solo:ep_solo_lock(s)))r[31]|=EP_SAVED_PAUSE;
+ memcpy(r+4,d->salt,16);encode(r+20,&saved);
  const struct ep_revision *proof=d->panel&&s->bound&&d->view.approved?&d->view.revision:NULL;
  if(ep_save_plan(d->n,r,proof,s->bound?&d->agenda.plan:NULL)){d->faults|=YF_STORE;return -1;}
  return 0;
@@ -213,14 +222,22 @@ static int dispatch(struct y_device *d,unsigned op,const uint8_t *p,unsigned n,u
   return transfer(d,(uint8_t)op,p,n,b,len);
  if(d->job!=Y_IDLE)return Y_BUSY;
  switch(op){
+ case Y_NEXT:
+  if(n)return Y_ARGUMENT;
+  y_next_info(d,b);*len=Y_NEXT_BYTES;return Y_OK;
  case Y_AGENDA:return y_agenda_set(d,p,n);
  case Y_AGENDA_INFO:
   if(n)return Y_ARGUMENT;
   y_agenda_info(d,b);*len=Y_AGENDA_INFO_BYTES;return Y_OK;
  case Y_CONFIG:{
-  struct ep_config old=s->pending,next;
+  struct ep_config old=s->pending,next;bool old_lock=s->pending_solo;
   if(n!=11||!decode(&next,p)||!ep_configure(s,&next))return Y_ARGUMENT;
-  if(y_persist(d)){s->pending=old;return Y_IO;}
+  if(y_persist(d)){
+   /* Report the failed write, but do not put the radio back on when the
+    * owner requested privacy. Applying on disconnect also retries flash. */
+   if(next.mode!=EP_SOLO){s->pending=old;s->pending_solo=old_lock;}
+   return Y_IO;
+  }
   return Y_OK;
  }
  case Y_LOCATE:ep_locate(s);return Y_OK;

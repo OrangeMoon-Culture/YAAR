@@ -19,7 +19,7 @@ static const struct bt_data ctrl_ad[]={
 static const struct bt_data scan_rsp[]={BT_DATA(BT_DATA_NAME_COMPLETE,YAAR_LABEL,sizeof(YAAR_LABEL)-1)};
 struct sighting { uint32_t at; uint8_t p[EP_LEN]; int8_t db; };
 K_MSGQ_DEFINE(sightings,sizeof(struct sighting),80,4);
-static atomic_t discarded,security_error;
+static atomic_t discarded,security_error,accepting;
 static uint8_t data[16+EP_LEN]={UUID_BYTES(0x56934100)};
 static const struct bt_data beacon_ad[]={BT_DATA(BT_DATA_SVC_DATA128,data,sizeof data)};
 BUILD_ASSERT(sizeof data+2==31);
@@ -31,7 +31,7 @@ static struct {
  uint8_t request[YAAR_RX],reply[YAAR_TX];
  uint16_t written,length;
 } pipe;
-static bool ready,controlling,advertising,scanning,attempted,stopping;
+static bool ready,controlling,advertising,scanning,attempted,stopping,closing;
 static unsigned current;
 static uint32_t control_at,activity,last_ad,last_try,reboot_at;
 
@@ -103,6 +103,7 @@ BT_GATT_SERVICE_DEFINE(control_service,
 
 static void received(const bt_addr_le_t *addr,int8_t db,uint8_t type,struct net_buf_simple *buf){
  ARG_UNUSED(addr);ARG_UNUSED(type);
+ if(!atomic_get(&accepting))return;
  const uint8_t *f=buf->data;
  if(buf->len!=31||f[0]!=30||f[1]!=BT_DATA_SVC_DATA128||memcmp(f+2,discover_uuid,16)||
     (f[18]>>4)!=EP_VERSION||db< -100||db>10)return;
@@ -133,14 +134,25 @@ static bool service(uint32_t now){
  k_spin_unlock(&pipe.lock,lk);
  bool error=atomic_set(&security_error,0)!=0;
  if(!conn){
-  if(error&&current==EP_CONTROL){current=EP_OFF;advertising=false;}
+  if(error&&current==EP_CONTROL)closing=true;
   return false;
  }
- advertising=false;current=EP_OFF;controlling=false;
+ bool consent=controlling&&current==EP_CONTROL;
+ if(current==EP_CONTROL){advertising=false;current=EP_OFF;}
+ controlling=false;
  if(drop){
   if(pass.connected)y_close(&badge);
   bt_conn_unref(conn);stopping=false;attempted=false;
   return false;
+ }
+ /* A late callback after timeout or a local cancellation cannot open a
+  * configuration session. Do not consume a nonce or process a command. */
+ if(!pass.connected&&!consent){
+  if(!stopping){
+   int rc=bt_conn_disconnect(conn,BT_HCI_ERR_REMOTE_USER_TERM_CONN);
+   if(!rc||rc==-ENOTCONN)stopping=true;
+  }
+  return true;
  }
  if(!pass.connected&&!stopping){
   uint8_t nonce[16]={0};
@@ -166,11 +178,20 @@ static bool service(uint32_t now){
  return true;
 }
 
-static void stop_adv(void){
- if(scanning){(void)bt_le_scan_stop();scanning=false;}
- if(advertising){(void)bt_le_adv_stop();advertising=false;}
+static bool stop_adv(void){
+ atomic_set(&accepting,0);
+ /* Failure is not an acknowledgement. Retry the outstanding controller
+  * operation before considering any new role, even if EP_OFF was selected. */
+ if(advertising&&!bt_le_adv_stop())advertising=false;
+ if(scanning&&!bt_le_scan_stop())scanning=false;
  k_msgq_purge(&sightings);
- current=EP_OFF;
+ if(advertising||scanning){
+  if(!closing)k_sem_give(&y_wake);
+  closing=true;badge.faults|=YF_RADIO;
+  return false;
+ }
+ closing=false;current=EP_OFF;
+ return true;
 }
 static int start_adv(unsigned next){
  const struct ep_profile *p=&ep_profiles[next];
@@ -193,7 +214,7 @@ static int start_adv(unsigned next){
                                        .interval=p->interval,.window=p->window};
   rc=bt_le_scan_start(&param,received);
   if(rc){stop_adv();return rc;}
-  scanning=true;
+  scanning=true;atomic_set(&accepting,1);
  }
  current=next;last_ad=k_uptime_get_32();return 0;
 }
@@ -210,11 +231,15 @@ bool radio_control_active(void){return controlling;}
 void radio_poll(void){
  if(!ready)return;
  uint32_t now=k_uptime_get_32();
- if(service(now))return;
+ if(pass.actions&EP_W_CANCEL){
+  pass.actions&=~EP_W_CANCEL;
+  controlling=false;
+ }
  if(pass.asleep||now-control_at>=90000u)controlling=false;
+ if(service(now))return;
  unsigned next=controlling?EP_CONTROL:ep_profile_id(&pass);
- if(next!=current){
-  stop_adv();
+ if(next!=current||closing){
+  if(!stop_adv())return;
   if(next==EP_OFF)return;
   if(attempted&&now-last_try<500)return;
   int rc=start_adv(next);

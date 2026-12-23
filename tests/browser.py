@@ -184,6 +184,74 @@ def layout(v):
     passed("6 pages at 21 widths (320 to 1920 CSS px), signed-in synthetic station")
 
 
+def solo(v):
+    v.tab("desk")
+    v.page.evaluate("""() => {
+        window.buzzes=[]
+        Object.defineProperty(navigator,'vibrate',{value: p=>{buzzes.push(p);return true},configurable:true})
+    }""")
+    v.act("solo")
+    assert "暂无提醒" in v.texts("[data-solo-real]")
+    v.snapshot("solo")
+    patterns = [[85], [85, 135, 85], [85, 135, 85, 135, 85], [85, 465, 85]]
+    lights = [[0, 7], [0, 1, 8], [0, 1, 2, 5, 6, 7, 8, 9], [4, 5]]
+    for i in range(4):
+        v.dlg("solo-pick", f'[data-index="{i}"]')
+        assert v.l("[data-solo-pixel].on").evaluate_all("els=>els.map(x=>+x.dataset.soloPixel)") == lights[i]
+        assert v.page.evaluate("buzzes.length") == i
+        v.dlg("solo-feel")
+        assert v.page.evaluate("buzzes.at(-1)") == patterns[i]
+    v.dlg("solo-quiz")
+    assert v.page.evaluate("document.activeElement.dataset.action") == "solo-answer"
+    assert not v.l("[data-solo-pixel].on").count()
+    v.audit("solo-quiz")
+    v.page.keyboard.press("Enter")
+    v.idle()
+    assert v.page.evaluate("document.activeElement.dataset.action") == "solo-quiz"
+    assert v.page.evaluate("buzzes.length") == 4
+    v.page.evaluate("Object.defineProperty(navigator,'vibrate',{value:undefined})")
+    v.dlg("solo-feel")
+    assert "未提供振动" in v.texts(".solo-note")
+    v.dlg("solo-refresh")
+    v.dlg("solo-pick", '[data-index="2"]')
+    for width in [428, 375, 320]:
+        v.check_width(width)
+    v.snapshot("solo-small")
+    v.dlg("configure")
+    original = v.l("[name^=topic],[name=color],[name=opt3]").evaluate_all("els=>els.map(x=>x.checked)")
+    v.click("dialog label.solo-option")
+    assert not v.l("[data-social]:visible").count()
+    v.check_width(320)
+    v.snapshot("solo-config")
+    for name, target in [("opt1", False), ("opt2", True)]:
+        v.l("dialog input[name=" + name + "]").set_checked(target)
+    assert v.l("[data-solo-warning]").is_visible()
+    v.click("dialog input[name=opt1]")
+    assert not v.l("[data-solo-warning]").is_visible()
+    v.fill("timer", "17")
+    v.submit("config")
+    v.done()
+    v.act("disconnect")
+    v.act("connect")
+    v.act("solo")
+    assert "重新连接需长按右键" in v.texts("[data-solo-real]")
+    v.dlg("configure")
+    assert v.l("dialog label.solo-option input").is_checked()
+    assert v.l("dialog input[name=timer]").input_value() == "17"
+    v.click("#cfg .modes label:nth-child(3)")
+    assert v.l("[data-social]:visible").count()
+    assert original == v.l("[name^=topic],[name=color],[name=opt3]").evaluate_all("els=>els.map(x=>x.checked)")
+    v.close()
+    v.act("disconnect")
+    v.context.set_offline(True)
+    v.act("solo")
+    v.dlg("solo-pick", '[data-index="3"]')
+    assert "时间未知" in v.texts("[data-solo-signal]")
+    v.close()
+    v.context.set_offline(False)
+    passed("Solo lesson isolation, four explicit vibration requests, missing API, keyboard quiz, 320 px, silent warning, reconnect, retained options and offline practice")
+
+
 def agenda(v):
     v.tab("desk")
     v.act("agenda")
@@ -944,6 +1012,12 @@ def main():
                 card_studio(v)
                 journal_and_friends(v)
                 offline(v, db)
+                audits.extend(v.audits)
+                v.finish()
+            with serve() as (url, db):
+                v = Visit(browser, url, axe=args.axe)
+                v.act("demo", "[data-as=owner]")
+                solo(v)
                 audits.extend(v.audits)
                 v.finish()
             with serve() as (url, db):

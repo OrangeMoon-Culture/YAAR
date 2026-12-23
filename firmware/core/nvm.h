@@ -9,6 +9,13 @@
 #define EP_CONFIG_ADDR (EP_PAPER_ADDR+32768u)
 #define EP_STORAGE_SIZE (EP_CONFIG_ADDR+8192u)
 #define EP_ITEM 32u
+/* Byte 31 is still a one-bit page to pre-1.7 readers. Both flags are
+ * only written with PAUSED in the old mode nibble, never with a beacon. */
+#define EP_SAVED_SOLO 0x80u
+#define EP_SAVED_PAUSE 0x40u
+static inline unsigned ep_saved_page(uint8_t b){
+ return (b&0x3eu)||(b&0xc0u)==0xc0u?2u:b&1u;
+}
 struct ep_nvm {
  const uint8_t *base;
  void *ctx;

@@ -1,4 +1,4 @@
-"""Marginal charge of five departure and five opening cues. See docs/10."""
+"""Marginal charge of a day of reminders or 100 manual checks. See docs/10 and docs/11."""
 import csv
 import os
 from pathlib import Path
@@ -12,27 +12,27 @@ HEADER = (
 )
 
 
-def trace():
+def trace(solo):
     with tempfile.TemporaryDirectory() as tmp:
         exe = Path(tmp) / "trace"
         subprocess.run(
             [os.getenv("CC", "cc"), "-std=c11", "-Wall", "-Wextra", "-Werror", "-O2",
-             "-Ifirmware/core", "-Ifirmware/simulator", "engineering/agenda_trace.c",
+             "-Ifirmware/core", "-iquote", "firmware/simulator", "engineering/agenda_trace.c",
              "firmware/simulator/mock_ring.c", "firmware/core/echo.c",
              "firmware/core/lights.c", "firmware/core/lamp_policy.c", "firmware/core/ring.c",
              "-o", exe], cwd=ROOT, check=True
         )
-        return subprocess.check_output([exe], cwd=ROOT, text=True).splitlines()
+        return subprocess.check_output([exe, 'solo'] if solo else [exe], cwd=ROOT, text=True).splitlines()
 
 
-def run():
+def run(solo=False):
     data = []
     members = ["AK50", "EF47", "AK50D", "EF47D"]
-    for line in trace():
+    for line in trace(solo):
         values = list(map(int, line.split(",")))
         model, br, lights, pulse, n, starts, frames, rail, lit, bumps, ms, codes, peak = values
         assert 0 <= lit == rail and 0 <= peak <= 12 * br + 15
-        assert bumps == 15 * pulse and starts == 10 * lights
+        assert bumps == (200 if solo else 15) * pulse and starts == (100 if solo else 10) * lights
         current = 5 if model <= 2 else 73.5 / 37.4
         led = (6.57 * rail + current * codes / 255 * 4.90 / (3.70 * .82) + frames * 9) / 3600000
         # Nominal and sensitivity assumptions, not measured motor current.
@@ -49,7 +49,8 @@ def run():
     assert len(data) == 36
     for i in (0,18):
         assert [r[1:] for r in data[i:i+9]] == [r[1:] for r in data[i+9:i+18]]
-    with (ROOT / "verification/agenda-cost.csv").open("w", encoding="utf8", newline="") as f:
+    name = "solo" if solo else "agenda"
+    with (ROOT / f"verification/{name}-cost.csv").open("w", encoding="utf8", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(HEADER.split(","))
         writer.writerows(data)
@@ -57,3 +58,4 @@ def run():
 
 if __name__ == "__main__":
     run()
+    run(solo=True)

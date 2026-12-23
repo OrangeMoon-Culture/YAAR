@@ -83,7 +83,7 @@ bool y_screen_due(struct y_device *d){
  if(d->view.approved&&s->now-d->refreshed>=Y_REFRESH_DAILY&&
     (d->screen==Y_DONE||d->screen==Y_NONE))d->screen=Y_WAITING;
  if(d->screen!=Y_WAITING&&d->screen!=Y_NEED_POWER)return false;
- if(d->job||d->test||s->tone||s->cue_row||s->armed||s->confirmed||s->locating)return false;
+ if(d->job||d->test||s->tone||s->cue_row||s->peek_band||s->armed||s->confirmed||s->locating)return false;
  if(!y_may_start(s,Y_LOAD_PAPER)){d->screen=Y_NEED_POWER;return false;}
  d->screen=Y_WAITING;
  return remaining(d)==0;

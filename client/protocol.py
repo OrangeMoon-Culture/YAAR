@@ -16,7 +16,7 @@ from enum import IntEnum
 SERVICE = "56934110-6497-4a4c-8f17-2d452fd4db7b"
 CONTROL = "56934111-6497-4a4c-8f17-2d452fd4db7b"
 from .models import MODELS
-MODES = ["暂停", "信标", "雷达", "同频", "组队", "灯塔"]
+MODES = ["暂停", "信标", "雷达", "同频", "组队", "灯塔", "独行"]
 KINDS = ["无效", "相遇", "贴贴", "队友", "灯塔", "书签", "计时"]
 ERRORS = [
     "成功",
@@ -63,6 +63,7 @@ class Op(IntEnum):
     LAMP_CHECK = 67
     AGENDA = 68
     AGENDA_INFO = 69
+    NEXT = 70
 
 
 class ProtocolError(Exception):
@@ -110,7 +111,7 @@ class Config:
     def pack(self):
         if (
             not all(type(i) is int for i in asdict(self).values())
-            or self.mode not in range(6)
+            or self.mode not in range(7)
             or self.effect not in range(3)
             or not 1 <= self.brightness <= 255
             or self.color not in range(8)
@@ -252,6 +253,29 @@ def agenda_bytes(rows, motor_only=False, issued=None):
         prev = start
     data[8:] = high.to_bytes(3, "little")
     return bytes(data)
+
+
+def next_report(b):
+    if len(b) != 9:
+        raise ProtocolError("下一次提醒应答长度错误")
+    version, band, kind, row, ms, flags = struct.unpack("<BBBBIB", b)
+    scheduled = kind in (1, 2)
+    maximum = 172800000 if scheduled else 10800000 if kind == 3 else 0
+    expected = 4 if not maximum else 1 if ms <= 300000 else 2 if ms <= 900000 else 3
+    if (version != 1 or kind > 5 or flags > 7 or ms > maximum or band != expected
+            or (row not in range(1, 6) if scheduled else row != 0)):
+        raise ProtocolError("下一次提醒的类型、灯位或剩余时间不一致")
+    return {
+        "source": ["暂无提醒", "出发", "开场", "倒计时", "时钟失效", "行程异常"][kind],
+        "row": row or None,
+        "milliseconds": ms if maximum else None,
+        "band": band,
+        "response": ["五分钟内 · 一振", "十五分钟内 · 两振", "超过十五分钟 · 三振",
+                     "无法给出时间 · 两次分开的振动"][band - 1],
+        "lights": bool(flags & 2),
+        "motor": bool(flags & 1),
+        "hold_right_to_connect": bool(flags & 4),
+    }
 
 
 def agenda_report(b):
@@ -460,6 +484,9 @@ class Session:
 
     async def screen_info(self):
         return screen_report(await self.call(Op.SCREEN_INFO))
+
+    async def next_alert(self):
+        return next_report(await self.call(Op.NEXT))
 
     async def agenda(self):
         return agenda_report(await self.call(Op.AGENDA_INFO))

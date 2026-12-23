@@ -1,5 +1,5 @@
-Node v24.11.1 / WASM 81631af19dbccd12cd0f9c9c8bbb0823271315b1aea7493a39e5521e8d845019
-Firmware 1.6.1
+Node v24.11.1 / WASM 793b1598cf4922f22b7525019afebcbba61def158254ec20501f4f76e0d565ef
+Firmware 1.7.0
 ok 1 - charged BAT reading must cover unplugging bias before every high-load start
 ok 2 - wire primitives and ownership QR match the factory encoding
 ok 3 - AK50 · handshake, applied on close, durable configuration, 20-byte transport
@@ -39,12 +39,15 @@ ok 36 - EF47 · retained ink, overwrite, low power, erase and restored panel rec
 ok 37 - AK50D · retained ink, overwrite, low power, erase and restored panel receipts
 ok 38 - EF47D · retained ink, overwrite, low power, erase and restored panel receipts
 ok 39 - reject contradictory, stale or incomplete screen reports
-ok 40 - agenda encodes the same eleven bytes as the Python client and rejects contradictory status
-ok 41 - four virtual badges, agenda at MTU 23, same-frame collision, no encounter log and no retry replay
-ok 42 - motor-only agenda stays dark in sync, refuses disabled haptics, expires offline and leaves only time data
-ok 43 - local agenda rejects DST gaps, repeated wall times and misleading labels
-ok 44 - temporary agenda edits survive only one unit, repeated saves preserve progress and switching wipes staged paper
-# tests 44
-# pass 44
+ok 40 - solo status rejects contradictory bands, rows, ranges and capability flags
+ok 41 - solo lessons sample real firmware signals without touching a connected badge or its itinerary
+ok 42 - solo lock survives reboot and pause, rejects discovery, and permits only deliberate maintenance
+ok 43 - agenda encodes the same eleven bytes as the Python client and rejects contradictory status
+ok 44 - four virtual badges, agenda at MTU 23, same-frame collision, no encounter log and no retry replay
+ok 45 - motor-only agenda stays dark in sync, refuses disabled haptics, expires offline and leaves only time data
+ok 46 - local agenda rejects DST gaps, repeated wall times and misleading labels
+ok 47 - temporary agenda edits survive only one unit, repeated saves preserve progress and switching wipes staged paper
+# tests 47
+# pass 47
 # fail 0
 # skipped 0

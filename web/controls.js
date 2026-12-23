@@ -27,7 +27,7 @@ import { flagNames, current } from './views.js'
 export function connectForm() {
   const ok = !!navigator.bluetooth && isSecureContext && globalThis.crypto?.subtle
   return `<form data-form="connect" class="stack">
-    <p>短按右键，在蓝灯开始快闪后的 90 秒内选中这台 YAAR。首次连接可能需要系统配对。</p>
+    <p>短按右键，独行及其暂停状态请长按右键两秒。在蓝灯快闪后的 90 秒内选中这台 YAAR。首次连接可能需要系统配对。</p>
     ${!ok ? hint('当前环境无法使用网页蓝牙。请尝试桌面 Chrome 或 Edge、Android Chrome 的本机或 HTTPS 页面，或使用随项目提供的 Python 客户端。', 'alert', 'warn') : ''}
     ${field('设备归属码', 'owner', '', 100, 'password', 'required autocomplete="off" spellcheck="false" placeholder="32 位十六进制，或完整 YAAR1 码"')}
     <label class="upload btn">${icon('file', 17)} 从 owner.json ${'BarcodeDetector' in globalThis ? '或二维码图片' : ''}导入
@@ -46,10 +46,7 @@ export function boardForm(d, b, bind = false) {
     ${swatches(b.color ?? d.home.me.color)}
     ${
       bind
-        ? hint(
-            '仅关联当前登录档案。设备会收到新的本机身份。若写入站点时断网，重新连接后可再次关联。',
-            'link'
-          )
+        ? hint('仅关联当前登录档案。设备会收到新的本机身份。若写入站点时断网，重新连接后可再次关联。', 'link')
         : hint('这里修改挂件在本站的名片。发光颜色由设备设置单独控制。', 'info')
     }
     ${submit(bind ? '确认关联' : '保存名片')}
@@ -82,6 +79,9 @@ export function guide() {
   return `<div class="stack">
     ${hint('配置连接中暂停扫描和按键交互。请先断开，再试以下操作。', 'bluetooth')}
     <dl class="details key-list">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    <h3>独行时查下一声</h3>
+    <p>固件 1.7 起，长按双键暂停后再长按左键即可独行。握住挂件，短按左键查下一次提醒。重新连接需长按右键两秒，切回社交模式请在设备设置中选择。</p>
+    ${button('solo', '试试独行提醒', 'offline', 'wide')}
     <h3>两台互相确认</h3>
     <p>都开雷达，双方各点一次左键，远离其他正在贴贴的人，靠近并保持约 5 至 10 秒。看紫色灯逐渐点满。若附近有人信号相近，先分开再重试。</p>
     <h3>组队时按键会改变</h3>
@@ -93,22 +93,33 @@ export function guide() {
 const opts = [
   ['自动表达贴贴意愿', '关闭时双方都需逐次按下左键。'],
   ['振动提醒', '低电时自动停止。'],
-  ['安静灯光', '关闭普通相遇和同频灯效。贴贴、计时和组队仍可见。'],
+  ['安静灯光', '关闭普通相遇和同频灯效。独行时也关闭行程、查询和计时灯。'],
   ['组队代传', '有条件地转发短报，最多三跳。'],
   ['减少闪烁', '用渐变和进度光代替快速闪动。'],
   ['雷达省电', '缩短监听时间，可能错过快速经过的人。'],
   ['隐藏话题', '不广播，也不匹配下方话题。'],
   ['队友弱联提醒', '曾经相连、随后失联 45 秒时提醒。'],
 ]
-export function configForm(c) {
+export function configForm(c, supportsSolo = false) {
   return `<form data-form="config" class="stack" id="cfg">
     <div class="modes">
-      ${MODES.map(
-        (m, i) => `<label><input type="radio" name="mode" value="${i}"${checked(c.mode === i)}>
-      <span>${icon(['stop', 'signal', 'radar', 'light', 'users', 'pin'][i])}${m}</span></label>`
-      ).join('')}
+      ${MODES.slice(0, supportsSolo ? 7 : 6)
+        .map(
+          (
+            m,
+            i
+          ) => `<label ${i === 6 ? 'class="solo-option"' : ''}><input type="radio" name="mode" value="${i}"${checked(c.mode === i)}>
+      <span>${icon(['stop', 'signal', 'radar', 'light', 'users', 'pin', 'offline'][i])}${m}${i === 6 ? ' · 只提醒自己' : ''}</span></label>`
+        )
+        .join('')}
     </div>
     <p id="mode-note">${MODES_NOTE[c.mode]}</p>
+    <div class="solo-help" data-only="6" ${c.mode === 6 ? '' : 'hidden'}>
+      <b>左键查下一次提醒</b>
+      <p>5 分钟内一振，超过 5 至 15 分钟两振，更久三振。两次分开的振动表示没有可用时间。</p>
+      <p>重新连接需长按右键两秒，双键长按可暂停或恢复。练习入口在首页的快捷操作。</p>
+      <small data-solo-warning role="status" ${(c.options & 6) === 4 ? '' : 'hidden'}>振动已关闭，又选了安静灯光。独行时将没有提醒输出。</small>
+    </div>
     <div data-only="4" class="box stack" ${c.mode === 4 ? '' : 'hidden'}>
       ${field('四位临时队号', 'team', c.team ? String(c.team).padStart(4, '0') : '', 4, 'text', 'inputmode="numeric" placeholder="0001 至 9999"')}
       ${hint('队号由现场伙伴口头约定，附近任何人都可能加入。代传仅限四种灯光信号。')}
@@ -124,14 +135,23 @@ export function configForm(c) {
       </select></label>
     </div>
     <label class="range"><span>亮度</span><input type="range" name="brightness" min="1" max="255" value="${c.brightness}"><output>${c.brightness}</output></label>
+    <div class="stack" data-social ${c.mode === 6 ? 'hidden' : ''}>
     ${swatches(c.color)}
     <div class="divider"></div>
     <h3>遇见想聊的话题</h3>
     <p>你带来的小物或能做的事，遇到刚好需要它的人时，对应位置会亮起。灯光从上到下依次对应四项。</p>
     ${['我可以提供', '我正在找'].map((name, row) => `<div class="topics"><b>${name}</b>${TOPICS.map((s, i) => `<label><input type="checkbox" name="topic${4 * row + i}"${checked(c.topics & (1 << (4 * row + i)))}><span>${s}</span></label>`).join('')}</div>`).join('')}
     <div class="divider"></div>
+    </div>
     ${field('双击右键计时，单位为分钟', 'timer', c.timer, 3, 'number', 'min="1" max="180" required')}
-    ${opts.map(([t, n], i) => toggle('opt' + i, t, n, c.options & (1 << i))).join('')}
+    ${opts
+      .map(([t, n], i) => {
+        const control = toggle('opt' + i, t, n, c.options & (1 << i))
+        return i === 1 || i === 2
+          ? control
+          : `<div data-social ${c.mode === 6 ? 'hidden' : ''}>${control}</div>`
+      })
+      .join('')}
     <div class="sticky-action">${submit('保存到设备', 'save')}</div>
   </form>`
 }
@@ -167,9 +187,7 @@ export function diagnose(d) {
       ? (s.charging ? 'USB · 充电信号有效' : 'USB 接入') + (s.high ? ' · 高电流档' : ' · 限流档')
       : '电池',
     ...(s.usb && s.health?.usb ? { 接电趋势: energyNote(s.health) } : {}),
-    ...(s.usbLimit
-      ? { 灯光预算: s.health?.usbHold ? '曾检测到掉电，限亮至拔线' : '当前供电档位限亮' }
-      : {}),
+    ...(s.usbLimit ? { 灯光预算: s.health?.usbHold ? '曾检测到掉电，限亮至拔线' : '当前供电档位限亮' } : {}),
     校时: s.clock ? stamp(s.epoch) : '时间无效',
     ...(s.health
       ? {

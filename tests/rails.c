@@ -338,7 +338,7 @@ static void lamp_test(void){
  assert(rises[P(light_en)]==n+1);
  pass.cfg.mode=EP_BEACON;render();
  assert(!pins[P(light_en)]&&io_next_wait()==1000);
- for(unsigned pulses=1;pulses<=3;pulses++){
+ for(unsigned pulses=1;pulses<=EP_SPLIT;pulses++){
   for(unsigned step=1;step<=24;step++){
    advance(1500);
    pass.locating=pass.tone=true;pass.haptic=pulses;
@@ -346,14 +346,14 @@ static void lamp_test(void){
    unsigned boosts=rises[P(light_en)],motors=rises[P(motor)];
    while(ms-start<900){
     uint32_t t=ms-start;render();
-    if(t<(pulses-1)*220u+140u)assert(!pins[P(light_en)]);
+    if(t<(pulses==EP_SPLIT?700u:(pulses-1)*220u+140u))assert(!pins[P(light_en)]);
     advance(step);
    }
-   assert(!badge.faults&&rises[P(light_en)]==boosts+1&&rises[P(motor)]==motors+pulses);
+   assert(!badge.faults&&rises[P(light_en)]==boosts+1&&rises[P(motor)]==motors+(pulses==EP_SPLIT?2u:pulses));
    pass.locating=false;render();assert(!pins[P(light_en)]);
   }
  }
- puts("PASS PG interrupt, disable failure, 200 ms heartbeat gaps, 72 one/two/three-pulse patterns, one boost start each");
+ puts("PASS PG interrupt, disable failure, 200 ms heartbeat gaps, 96 one/two/three-pulse and split patterns, one boost start each");
 }
 static uint8_t flash[EP_STORAGE_SIZE],image[EP_PAPER_BYTES];
 static int write_nv(void *ctx,uint32_t off,const void *p,size_t n){

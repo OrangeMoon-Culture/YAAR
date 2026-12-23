@@ -11,7 +11,9 @@
 #define EP_PIXELS 10
 #define EP_VERSION 1
 #define EP_CUE_MS 6500u
-enum ep_mode { EP_PAUSED, EP_BEACON, EP_RADAR, EP_SYNC, EP_TEAM, EP_ANCHOR };
+#define EP_PEEK_MS 3400u
+#define EP_SPLIT 4u
+enum ep_mode { EP_PAUSED, EP_BEACON, EP_RADAR, EP_SYNC, EP_TEAM, EP_ANCHOR, EP_SOLO };
 enum ep_effect { EP_HEART, EP_BREATHE, EP_SOLID };
 enum ep_option {
  EP_AUTO=1, EP_HAPTIC=2, EP_QUIET=4, EP_RELAY=8, EP_REDUCE_FLASH=16,
@@ -22,7 +24,7 @@ enum ep_signal { EP_CALL=1, EP_READY, EP_PHOTO, EP_WAIT };
 enum ep_button { EP_LEFT, EP_RIGHT, EP_LEFT_LONG, EP_RIGHT_LONG, EP_BOTH, EP_BOTH_LONG, EP_DOUBLE, EP_RIGHT_DOUBLE };
 enum ep_id { EP_OFF, EP_PASSIVE, EP_ECO, EP_NORMAL, EP_BURST, EP_SQUAD_RX, EP_SYNC_RX, EP_CONTROL, EP_REST };
 enum ep_ind { EP_DARK, EP_BLUE, EP_GREEN, EP_AMBER };
-enum ep_action { EP_W_PAGE=1, EP_W_LINK=2, EP_W_SAVE=4, EP_W_FORGET=8 };
+enum ep_action { EP_W_PAGE=1, EP_W_LINK=2, EP_W_SAVE=4, EP_W_FORGET=8, EP_W_PEEK=16, EP_W_CANCEL=32 };
 struct ep_config {
  uint8_t mode, effect, brightness, options;
  uint16_t team;
@@ -59,7 +61,7 @@ struct ep {
  struct ep_record records[EP_CAP];
  uint16_t map[EP_MAP];
  uint16_t count, battery, leader, phase, touch_index;
- uint32_t generation, cue_at;
+ uint32_t generation, cue_at, peek_at;
  uint32_t now, last, last_sync, wall, wall_ms, armed_at, near_at, touched_at;
  uint32_t alert_at, tone_at, last_alert, last_boost, boost_at, target_at;
  uint32_t timer_at, timer_ms, check_at, team_seen, locate_at, feedback_at;
@@ -69,7 +71,7 @@ struct ep {
  uint8_t haptic, relay_pos, touch_count, guard_state, low_count, relay_allowance;
  uint8_t conserve, trend, strong_streak, alert_repeats, peer_ack;
  int8_t filtered;
- bool bound, connected, valid_time, usb, restricted, low, asleep, io_fault, stationary, edge_lights;
+ bool bound, connected, pending_solo, valid_time, usb, restricted, low, asleep, io_fault, stationary, edge_lights;
  bool armed, boosting, targeting, confirmed, reminding, alert, tone, locating;
  bool timer_on, guard_armed, feedback, team_rx, book, boost_used, tone_used;
  struct ep_slot close[8];
@@ -77,7 +79,8 @@ struct ep {
  struct ep_recent recent[12];
  uint32_t relay_start, last_forward, msg_at, signal_at;
  bool forwarding, message_visible, cue_lead, cue_dark, cue_pulse;
- uint8_t cue_row;
+ uint8_t cue_row,peek_band,peek_row;
+ bool peek_lead,peek_dark;
  uint16_t counter;
 };
 extern const struct ep_profile ep_profiles[];
@@ -105,6 +108,8 @@ void ep_render(const struct ep *,struct ep_output *);
 void ep_arm(struct ep *);
 void ep_locate(struct ep *);
 void ep_timer(struct ep *,unsigned minutes);
+bool ep_solo_lock(const struct ep *);
+void ep_peek(struct ep *,uint8_t band,uint8_t row,bool lead,bool dark,bool pulse);
 void ep_cue(struct ep *,uint8_t row,bool lead,bool dark,bool pulse);
 uint8_t ep_match(uint8_t a,uint8_t b);
 void ep_put16(uint8_t *,uint16_t);

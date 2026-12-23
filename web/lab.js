@@ -264,6 +264,7 @@ export class Lab {
           if (v.guard === 2 && was.guard !== 2) note('同队信号中断')
           if (v.signal && was.signal !== v.signal) note(signals[v.signal])
           if (v.motor && !was.motor) note('振动脉冲')
+          if (v.peek && v.peek !== was.peek) note(peekText(v))
           if (v.cue && (v.cue !== was.cue || v.departure !== was.departure)) note(reminderText(v))
           if (v.conserve !== was.conserve) note(energyStages[v.conserve])
           if (v.usbLimit !== was.usbLimit) note(v.usbLimit ? '灯光限亮' : '解除供电限亮')
@@ -414,6 +415,14 @@ export function lab(d) {
 function reminderText(v) {
   return '第 ' + v.cue + ' 场 · ' + (v.departure ? '出发' : '开场') + (v.dark ? ' · 仅振动' : '')
 }
+function peekText(v) {
+  if (v.peek === 4) return '暂无可用时间 · 两次分开'
+  return (
+    (v.peekRow ? '第 ' + v.peekRow + ' 场' + (v.peekLead ? '出发' : '开场') : '倒计时') +
+    ' · ' +
+    ['', '≤ 5 分钟', '5 至 15 分钟', '> 15 分钟'][v.peek]
+  )
+}
 function status(v) {
   if (v.restricted) return '供电受限 · 大负载暂停'
   if (v.asleep) return '低压休眠'
@@ -428,6 +437,8 @@ function status(v) {
   if (v.signal) return '信号 · ' + signals[v.signal]
   if (v.guard === 2) return '同队信号中断'
   if (v.cue) return reminderText(v)
+  if (v.peek) return peekText(v)
+  if (v.mode === 6) return '独行 · 左键查提醒'
   if (v.trend) return '同队强度 ' + v.trend + ' / 4'
   if (v.topic) return TOPICS.filter((_, i) => v.topic & (1 << i)).join(' · ')
   if (v.conserve) return energyStages[v.conserve] + ' · ' + powerLabels[v.profile]

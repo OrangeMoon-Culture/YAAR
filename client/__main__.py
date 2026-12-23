@@ -39,6 +39,7 @@ def parser():
         ("scan", "扫描"),
         ("info", "电量、故障与设置"),
         ("health", "仪表读数、时钟与保电计划"),
+        ("next", "查询下一声提醒的来源与剩余时间，需固件 1.7.0 或更新版本"),
         ("screen", "查看电子纸回执和剩余等待时间"),
         ("bind", "初次绑定"),
         ("locate", "寻物灯"),
@@ -124,7 +125,7 @@ async def execute(args):
         for dev, adv in devices:
             print(dev.address, adv.local_name or dev.name or "YAAR", adv.rssi, "dBm")
         if not devices:
-            print("未发现设备，请短按右键后重试")
+            print("未发现设备，请短按右键后重试。独行及其暂停状态须长按右键两秒")
         return
     unit = json.loads(args.unit.read_text("utf8")) if args.unit else None
     key = bytes.fromhex(unit["owner"] if unit else getpass.getpass("归属码（输入隐藏） "))
@@ -133,6 +134,11 @@ async def execute(args):
             raise ValueError("归属码文件与板型不匹配")
         state = await s.login()
         cmd = args.cmd
+        if cmd == "next":
+            if tuple(map(int, state.version.split("."))) < (1, 7, 0):
+                raise ValueError("下一声需要 1.7.0 或更新固件")
+            print(json.dumps(await s.next_alert(), ensure_ascii=False, indent=2))
+            return
         if cmd == "agenda":
             if args.motor_only and not args.at:
                 raise ValueError("仅在设置行程时使用 --motor-only")
@@ -180,7 +186,14 @@ async def execute(args):
                 for k, v in vars(args).items()
                 if k in Config.__dataclass_fields__ and v is not None
             }
-            await s.call(Op.CONFIG, replace(state.config, **values).pack())
+            cfg = replace(state.config, **values)
+            if cfg.mode == 6 and tuple(map(int, state.version.split("."))) < (1, 7, 0):
+                raise ValueError("独行需要 1.7.0 或更新固件")
+            await s.call(Op.CONFIG, cfg.pack())
+            if (await s.info()).config != cfg:
+                raise ProtocolError("设置回读不一致，请重连检查")
+            if cfg.mode == 6:
+                print("断开后独行。按左键查下一声提醒，重新连接须长按右键两秒。")
         elif cmd in ("timer", "call", "panel", "show", "test"):
             await s.call(Op[cmd.upper()], bytes([args.value]))
         elif cmd == "release":

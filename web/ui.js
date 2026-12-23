@@ -28,6 +28,7 @@ export const MODES_NOTE = [
   '跟随同款灯效的节奏',
   '只收发同队信号',
   '播发活动签到编号',
+  '独行时停止相遇广播和扫描，不新增相遇、书签或计时记录。',
 ]
 export const MODEL_NAMES = {
   AK50: '明日方舟',

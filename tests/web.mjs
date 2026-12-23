@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { lessons, nextLabel } from '../web/solo.js'
 import { Bench, chooseBadge, DEFAULT_CFG } from '../web/device.js'
 import {
   WireError,
@@ -11,12 +12,14 @@ import {
   configBytes,
   agendaBytes,
   parseAgenda,
+  parseNext,
   ownerCode,
   hex,
   unhex,
   unb64,
   crc32,
   bytes,
+  u32,
   verifyImage,
   parseHealth,
   parseScreen,
@@ -295,7 +298,7 @@ test('Web Bluetooth API adapter handles busy responses, DataView offsets and dis
   globalThis.isSecureContext = true
   const s = await chooseBadge({ key }, false, () => drops++, bt)
   assert.equal(s.state.model, 'AK50')
-  assert.deepEqual(writes, [OP.AUTH, OP.CLOCK, OP.INFO, OP.HEALTH, OP.AGENDA_INFO])
+  assert.deepEqual(writes, [OP.AUTH, OP.CLOCK, OP.INFO, OP.HEALTH, OP.AGENDA_INFO, OP.NEXT])
   device.dispatchEvent(new Event('gattserverdisconnected'))
   assert.equal(drops, 1)
   await assert.rejects(s.info(), WireError)
@@ -826,6 +829,113 @@ const stops = [7, 19, 270, 773, 1447].map((x, i) => ({
   start: day + 60 * (x + 1),
   lead: [5, 15, 30, 0, 45][i],
 }))
+test('solo status rejects contradictory bands, rows, ranges and capability flags', () => {
+  for (const ms of [0, 1999, 2000, 59999, 60000, 300000, 300001, 900000, 900001, 10800000, 172800000]) {
+    const band = ms <= 300000 ? 1 : ms <= 900000 ? 2 : 3
+    const b = bytes(1, band, 2, 4, ...u32(ms), 5)
+    const n = parseNext(b)
+    assert.deepEqual(n, { band, kind: 2, row: 4, ms, motor: true, lights: false, soloLock: true })
+    assert.match(nextLabel(n), /第 4 场 · 开场/)
+    for (const [i, x] of [
+      [0, 2],
+      [1, band + 1],
+      [2, 0],
+      [2, 4],
+      [2, 8],
+      [3, 0],
+      [3, 6],
+      [8, 8],
+    ]) {
+      const bad = b.slice()
+      bad[i] = x
+      assert.throws(() => parseNext(bad), WireError)
+    }
+    for (let n = 0; n < 9; n++) assert.throws(() => parseNext(b.slice(0, n)), WireError)
+  }
+  for (const [k, row, ms] of [
+    [1, 1, 172800001],
+    [3, 0, 10800001],
+    [3, 1, 900001],
+    [4, 0, 1],
+  ]) {
+    assert.throws(() => parseNext(bytes(1, k === 4 ? 4 : 3, k, row, ...u32(ms), 3)), WireError)
+  }
+})
+
+test('solo lessons sample real firmware signals without touching a connected badge or its itinerary', async () => {
+  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D']) {
+    const b = await bench(model)
+    b.boot(false, 1800000000)
+    const s = await b.connect(true)
+    await s.setAgenda([{ start: 1800001200, lead: 10 }])
+    const before = await s.info()
+    const flash = b.nv.slice()
+    assert.equal(before.next.ms, 600000)
+    assert.equal(before.next.soloLock, false)
+    const cases = await lessons(model, binary)
+    assert.deepEqual(
+      cases.map((c) => [c.band, c.row, c.lead, c.pattern]),
+      [
+        [1, 3, true, [85]],
+        [2, 2, false, [85, 135, 85]],
+        [3, 0, false, [85, 135, 85, 135, 85]],
+        [4, 0, false, [85, 465, 85]],
+      ]
+    )
+    assert.deepEqual(
+      cases.map((c) => c.colors.flatMap((col, i) => (col ? [i] : []))),
+      [
+        [0, 7],
+        [0, 1, 8],
+        [0, 1, 2, 5, 6, 7, 8, 9],
+        [4, 5],
+      ]
+    )
+    assert.deepEqual(b.nv, flash)
+    assert.deepEqual((await s.info()).next, before.next)
+    assert.deepEqual(s.state.cfg, before.cfg)
+    s.close()
+  }
+})
+test('solo lock survives reboot and pause, rejects discovery, and permits only deliberate maintenance', async () => {
+  for (const model of ['AK50', 'EF47', 'AK50D', 'EF47D']) {
+    const b = await bench(model)
+    const s = await b.connect(true)
+    const c = { ...s.state.cfg, mode: 6, topics: 207 }
+    assert.ok((await s.configure(c)).next.soloLock)
+    assert.ok((await s.configure({ ...c, mode: 0 })).next.soloLock)
+    s.close()
+    b.boot(true)
+    assert.equal(b.state().mode, 0)
+    b.press(0, 5)
+    assert.equal(b.state().mode, 6)
+    b.press(0, 1)
+    for (let i = 1; i < 4; i++) b.link(0, i, -32)
+    b.advance(120000)
+    const q = b.state()
+    assert.ok(q.soloLock && !q.profile && !q.window && !q.count)
+    for (let i = 1; i < 4; i++) assert.equal(b.state(i).count, 0)
+    b.press(0, 3)
+    assert.equal(b.state().window, 1)
+    b.press(0, 0)
+    assert.equal(b.state().window, 0)
+    assert.equal(b.state().peek, 4)
+    b.press(0, 3)
+    b.advance(89999)
+    assert.equal(b.state().window, 1)
+    b.advance(1)
+    assert.equal(b.state().window, 0)
+    const r = await b.connect(true)
+    assert.equal(r.state.cfg.topics, 207)
+    await r.configure({ ...c, mode: 2 })
+    r.close()
+    assert.ok(!b.state().soloLock && b.state().profile)
+    const erased = b.nv.slice()
+    erased.fill(255, erased.length - 8192)
+    const lost = await bench(model, erased)
+    assert.ok(!lost.state().bound && !lost.state().profile)
+  }
+})
 test('agenda encodes the same eleven bytes as the Python client and rejects contradictory status', () => {
   assert.equal(hex(agendaBytes(stops, true, day + 6)), '88c3c9510c07fea0602cf4')
   for (const pair of [

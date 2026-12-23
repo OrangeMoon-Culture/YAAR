@@ -3,7 +3,7 @@ export const SERVICE = '56934110-6497-4a4c-8f17-2d452fd4db7b'
 export const CONTROL = '56934111-6497-4a4c-8f17-2d452fd4db7b'
 export const MODELS = ['', 'AK50', 'EF47', 'AK50D', 'EF47D']
 export const revision = (name) => (MODELS.indexOf(name) > 2 ? 'D' : MODELS.indexOf(name) > 0 ? 'C' : null)
-export const MODES = ['暂停', '信标', '雷达', '同频', '组队', '灯塔']
+export const MODES = ['暂停', '信标', '雷达', '同频', '组队', '灯塔', '独行']
 export const OP = Object.freeze({
   AUTH: 1,
   INFO: 2,
@@ -34,6 +34,7 @@ export const OP = Object.freeze({
   LAMP_CHECK: 67,
   AGENDA: 68,
   AGENDA_INFO: 69,
+  NEXT: 70,
 })
 const errors = [
   '完成',
@@ -115,7 +116,7 @@ async function hmac(key, data) {
 export function configBytes(c) {
   const check = (n, min, max) => Number.isInteger(n) && n >= min && n <= max
   if (
-    !check(c.mode, 0, 5) ||
+    !check(c.mode, 0, 6) ||
     !check(c.effect, 0, 2) ||
     !check(c.brightness, 1, 255) ||
     !check(c.options, 0, 255) ||
@@ -215,6 +216,25 @@ export function parseAgenda(b) {
     conflict: !!(flags & 64),
     cleanup: !!(flags & 128),
   }
+}
+export function parseNext(b) {
+  const [v, band, kind, row] = b
+  const ms = get32(b, 4),
+    flags = b[8]
+  const scheduled = kind === 1 || kind === 2
+  const timed = scheduled || kind === 3
+  const expected = !timed ? 4 : ms <= 300000 ? 1 : ms <= 900000 ? 2 : 3
+  if (
+    b.length !== 9 ||
+    v !== 1 ||
+    band !== expected ||
+    kind > 5 ||
+    flags > 7 ||
+    (scheduled ? row < 1 || row > 5 : row !== 0) ||
+    ms > (scheduled ? 172800000 : kind === 3 ? 10800000 : 0)
+  )
+    throw new WireError('下一次提醒的回读不一致')
+  return { band, kind, row, ms, motor: !!(flags & 1), lights: !!(flags & 2), soloLock: !!(flags & 4) }
 }
 export function thresholds(s) {
   const [major, minor, patch] = String(s?.version || '0.0.0')
@@ -528,6 +548,7 @@ export class Session {
     }
     if (status.bound && !status.job && !status.reboot && (major > 1 || (major === 1 && minor >= 6))) {
       status.agenda = parseAgenda(await this.call(OP.AGENDA_INFO))
+      if (major > 1 || minor >= 7) status.next = parseNext(await this.call(OP.NEXT))
     }
     this.state = status
     return status
@@ -559,8 +580,13 @@ export class Session {
     return hex(await hmac(this.key, join(utf8('SEED'), this.state.salt)))
   }
   async configure(cfg) {
-    await this.call(OP.CONFIG, configBytes(cfg))
-    return this.info()
+    if (cfg.mode === 6 && !this.state?.next) throw Error('独行需要 1.7.0 或更新固件')
+    const data = configBytes(cfg)
+    await this.call(OP.CONFIG, data)
+    const s = await this.info()
+    if (!equal(data, configBytes(s.cfg)) || (cfg.mode === 6 && !s.next?.soloLock))
+      throw new WireError('设备设置未能核对，请重连检查')
+    return s
   }
   async download(onProgress = () => {}) {
     const s = await this.info()

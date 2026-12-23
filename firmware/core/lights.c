@@ -36,6 +36,22 @@ static void pattern(const struct ep *s,struct ep_output *o,bool *cue){
  bool reduced=s->cfg.options&EP_REDUCE_FLASH;
  if(s->locating){fill(o,2,80+ease(p)*2/3);return;}
  if(s->connected||!s->bound||s->cfg.mode==EP_PAUSED)return;
+ if(s->cfg.mode==EP_SOLO){
+  if(s->cfg.options&EP_QUIET)return;
+  if(s->peek_band){
+   if(s->peek_dark)return;
+   /* Right column from the top = time band. Left = matching itinerary row,
+    * or the entire left column for the standalone timer. */
+   if(s->peek_band==EP_SPLIT){
+    set(o,4,3,180);set(o,5,3,180);
+   }else{
+    if(s->peek_row)set(o,10u-s->peek_row,s->peek_lead?2:1,220);
+    else for(unsigned i=5;i<10;i++)set(o,i,4,170);
+    for(unsigned i=0;i<s->peek_band;i++)set(o,i,0,230);
+   }
+   return;
+  }
+ }
  if(s->confirmed){
   uint32_t t=now-s->touched_at;
   if(t<1200) {
@@ -81,7 +97,7 @@ static void pattern(const struct ep *s,struct ep_output *o,bool *cue){
   for(unsigned i=0;i<n&&i<10;i++)set(o,i,3,160);
   return;
  }
- if(s->cfg.options&EP_QUIET)return;
+ if(s->cfg.mode==EP_SOLO||(s->cfg.options&EP_QUIET))return;
  if(s->cfg.mode==EP_SYNC){
   unsigned br=s->cfg.effect==EP_HEART?heart(p,reduced):
               s->cfg.effect==EP_BREATHE?102+ease(p)*3/5:255;
@@ -124,6 +140,10 @@ void ep_render(const struct ep *s,struct ep_output *o){
  else if(s->cfg.mode==EP_SYNC&&t%2000<120)o->indicator=EP_GREEN;
  uint32_t pulse=t-s->tone_at;
  if(s->tone&&s->haptic&&y_may_start(s,Y_LOAD_MOTOR)&&pulse<700){
+  if(s->haptic==EP_SPLIT){
+   o->motor=(pulse<85||(pulse>=550&&pulse<635));
+   return;
+  }
   if(pulse/220u<s->haptic&&pulse%220u<85)o->motor=1;
   /* The gaps are part of one tactile signal, not separate opportunities
    * for a boost inrush. Reserve another 55 ms after the final pulse. */
@@ -145,12 +165,13 @@ void ep_render(const struct ep *s,struct ep_output *o){
  unsigned div=total>12*255?total:12*255;
  for(unsigned i=0;i<EP_PIXELS;i++){
   uint8_t *v=o->pixel[i];
+  bool peek=s->peek_band&&(v[0]|v[1]|v[2]);
   unsigned peak=v[0]>=v[1]?0:1;
   if(v[2]>v[peak])peak=2;
   for(int k=0;k<3;k++)v[k]=(uint8_t)(((uint32_t)v[k]*brightness*12u+div/2)/div);
   /* Preserve a single PWM count at the selected pair when all three channels
    * round to zero. Never lift an intentionally blank, busy or motor frame. */
-  if(cue&&brightness&&(i+1==s->cue_row||EP_PIXELS-i==s->cue_row)&&
+  if(brightness&&(peek||(cue&&(i+1==s->cue_row||EP_PIXELS-i==s->cue_row)))&&
      !(v[0]|v[1]|v[2]))v[peak]=1;
  }
 }

@@ -171,7 +171,7 @@ export class Bench {
     this.x.press(i, code)
   }
   state(i = 0) {
-    const v = this.view(this.x.state(i), 77)
+    const v = this.view(this.x.state(i), 82)
     return {
       pixels: v.slice(0, 30),
       indicator: v[30],
@@ -215,12 +215,17 @@ export class Bench {
       cue: v[74],
       departure: !!v[75],
       dark: !!v[76],
+      peek: v[77],
+      peekRow: v[78],
+      peekLead: !!v[79],
+      peekDark: !!v[80],
+      soloLock: !!v[81],
     }
   }
   transport(small = false) {
     if (this.state().connected) throw new Error('虚拟设备已连接')
     const seq = ++this.seq
-    if (!this.state().window) this.press(0, 1)
+    if (!this.state().window) this.press(0, this.state().soloLock ? 3 : 1)
     const check = () => {
       if (this.seq !== seq) throw new WireError('试验台已重启或断开')
     }

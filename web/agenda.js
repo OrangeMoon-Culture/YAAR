@@ -200,6 +200,7 @@ export function overview(d, verified = false) {
  <div class="actions">
  ${button('disconnect', a.paused ? '断开连接' : '断开并启用', 'bluetooth', 'orange')}
  ${button('agenda-edit', '编辑行程', 'edit')}
+ ${s.next ? button('solo', '查下一声', 'offline') : ''}
  ${d.version?.demo && next ? button('agenda-try', '去试验台演练', 'lab') : ''}
  </div>
  <small>已发起指固件已提交提醒。连接、暂停、低电或忙碌持续 45 秒时可能错过。已发起和已错过的项目不会因重启而重复。</small>

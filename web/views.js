@@ -282,8 +282,12 @@ export function preflight(d) {
   add(
     false,
     'signal',
-    s.cfg.mode === 0 ? '已选暂停模式' : '出发前断开连接',
-    s.cfg.mode === 0 ? '不接收，停止广播' : '配置中暂停收发，断开后恢复',
+    s.cfg.mode === 0 ? '已选暂停模式' : s.cfg.mode === 6 ? '断开后开始独行' : '出发前断开连接',
+    s.next?.soloLock
+      ? '停止扫描和广播 · 长按右键再连接'
+      : s.cfg.mode === 0
+        ? '不接收，停止广播'
+        : '配置中暂停收发，断开后恢复',
     'disconnect'
   )
   return tasks
@@ -385,6 +389,7 @@ export function desk(d) {
          .map(([i, a, n]) => `<button data-action="${a}">${icon(i, 22)}${n}</button>`)
          .join('')}
        </div>
+       ${button('solo', '独行 · 试试下一声', 'offline', 'wide solo-entry')}
      </section>
     </div>
   </div>`

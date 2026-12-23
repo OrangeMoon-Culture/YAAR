@@ -4,7 +4,7 @@ import base64
 import json
 import hmac
 from client.archive import save_offline
-from client.protocol import health_report, agenda_bytes, agenda_report
+from client.protocol import health_report, agenda_bytes, agenda_report, next_report
 from client.__main__ import appointment
 import argparse
 from client.ble import Transport
@@ -31,6 +31,43 @@ class TestLink(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(DeviceError) as ctx:
             await self.s.call(op, body)
         self.assertEqual(ctx.exception.code, code)
+
+    async def test_next(self):
+        await self.owner()
+        await self.s.call(Op.CONFIG, Config(mode=6).pack())
+        self.assertEqual((await self.s.info()).public()["mode"], "独行")
+        self.assertEqual((await self.s.next_alert())["band"], 4)
+        await self.s.call(Op.TIMER, bytes([5]))
+        timer = await self.s.next_alert()
+        self.assertTrue(timer["hold_right_to_connect"])
+        self.assertEqual((timer["source"], timer["band"]), ("倒计时", 1))
+        await self.s.call(Op.TIMER, bytes([0]))
+        await self.rejects(Op.AGENDA, agenda_bytes([((NOW // 60 + 16) * 60, 3)]), 4)
+        self.b.hw.fixture_epoch(NOW)
+        await self.s.set_agenda([((NOW // 60 + 16) * 60, 3)])
+        event = await self.s.next_alert()
+        self.assertEqual((event["source"], event["band"], event["row"]), ("出发", 2, 1))
+        self.assertEqual(event["milliseconds"], 774000)
+        await self.rejects(Op.NEXT, b"x", 3)
+        for i in range(10):
+            b = bytearray([1, 2, 1, 1, *u32(700000), 3])
+            if i == 9:
+                b.pop()
+            else:
+                b[i] = 255
+                if i in (4, 5):
+                    continue
+            with self.assertRaises(ProtocolError):
+                next_report(b)
+
+    async def test_solo_write_failure(self):
+        await self.owner()
+        self.b.hw.fixture_fail(1)
+        await self.rejects(Op.CONFIG, Config(mode=6).pack(), 6)
+        self.assertTrue((await self.s.next_alert())["hold_right_to_connect"])
+        self.b.hw.fixture_close()
+        self.assertEqual(self.b.hw.fixture_mode(), 6)
+        self.b.hw.fixture_fail(0)
 
     def test_cable_flow(self):
         body = bytearray(44)

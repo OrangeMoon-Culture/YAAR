@@ -140,7 +140,8 @@ EXPORT(boot) int sim_boot(unsigned model,unsigned resume,uint32_t epoch,uint32_t
  window=false;flash_rev=0;advertised=false;cc_at=0;cc=(struct y_cc){0};
  for(unsigned i=0;i<N;i++){
   uint8_t id[6]={0xee,0x10,0x01,0x02,0x00,(uint8_t)(i+1)};
-  ep_init(&nodes[i],id,0,generation,true);
+  /* On resume a missing settings sector means unbound, like main.c. */
+  ep_init(&nodes[i],id,0,generation,i!=0||!resume);
   lamp_init(&lamps[i],&nodes[i]);
   ep_clock(&nodes[i],epoch);
   y_keys_init(&keys[i],0,0);
@@ -167,6 +168,7 @@ static void actions(unsigned i){
  if(!i){
   energy_poll();
   if(s->actions&EP_W_LINK){window=true;window_at=s->now;}
+  if(s->actions&EP_W_CANCEL)window=false;
   y_agenda_poll(&control);
   y_screen_keys(&control);
   /* A simulated panel has no physical BUSY line. It still observes the same
@@ -257,7 +259,9 @@ EXPORT(state) uint8_t *sim_state(unsigned i){
  if(!i&&window)out.indicator=s->now%500<250?EP_BLUE:EP_DARK;
  struct lamp_model *m=&lamps[i];
  if(!i)y_test_pattern(&control,&out);
- memset(io,0,77);
+ memset(io,0,82);
+ io[77]=s->peek_band;io[78]=s->peek_row;io[79]=s->peek_lead;
+ io[80]=s->peek_dark;io[81]=ep_solo_lock(s);
  io[74]=s->cue_row;io[75]=s->cue_lead;io[76]=s->cue_dark;
  if(s->edge_lights)y_apfa_reverse(io,m->regs+0x14);
  else memcpy(io,m->regs+0x14,30);
